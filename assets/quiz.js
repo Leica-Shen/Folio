@@ -1,0 +1,709 @@
+/* ============================================================
+   quiz.js — 九种题型的答题引擎
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var U = window.U;
+  var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, icon = U.icon;
+
+  var TYPE_NAME = {
+    mcq: '单项选择', tf: '判断对错', fill: '概念填空', numeric: '计算',
+    journal: '借贷分录', table: '填表', match: '术语配对', order: '步骤排序', short: '简答'
+  };
+  var TYPE_HINT = {
+    mcq: '选一个最合适的', tf: '判断下面这句话对不对', fill: '在空格里填术语（中英文都接受）',
+    numeric: '算出数字，不用写单位', journal: '为下面的交易编制分录：选科目、选借贷、填金额',
+    table: '把空格填上', match: '左右各点一个，配对', order: '把步骤排成正确顺序',
+    short: '自己写，再看参考答案对照'
+  };
+
+  function D() { return window.App.D; }
+  function S() { return window.App.S; }
+
+  /* ---------------- session ---------------- */
+  var session = null;
+  var mountEl = null;
+
+  function poolFor(cfg) {
+    var Dd = D();
+    var out = [];
+    if (cfg.wrong) {
+      Object.keys(S().wrong).forEach(function (id) {
+        var q = Dd.qs.find(function (x) { return x.id === id; });
+        if (q) out.push(q);
+      });
+      return U.shuffle(out);
+    }
+    var types = cfg.type === 'all' ? null : cfg.type;
+    Dd.qs.forEach(function (q) {
+      if (cfg.ch && q.ch !== cfg.ch) return;
+      if (types && q.type !== types) return;
+      out.push(q);
+    });
+    // top up with generated questions where supported
+    var genTypes = ['numeric', 'journal', 'table'];
+    var wanted = cfg.type === 'all' ? null : cfg.type;
+    var canGen = genTypes.filter(function (g) { return (!wanted || wanted === g) && Dd.gen[g]; });
+    var need = cfg.count - out.length;
+    var genPool = [];
+    if (canGen.length && cfg.count) {
+      var tries = 0;
+      while (genPool.length < Math.max(need, 3) && tries < 80) {
+        tries++;
+        var g = canGen[genPool.length % canGen.length];
+        var ch = cfg.ch || (1 + Math.floor(Math.random() * 27));
+        try {
+          var made = Dd.gen[g]({ ch: ch });
+          if (made) { made._gen = true; genPool.push(made); }
+        } catch (e) { /* ignore */ }
+      }
+    }
+    out = U.shuffle(out);
+    if (out.length >= cfg.count) return out.slice(0, cfg.count);
+    var merged = out.concat(U.shuffle(genPool));
+    return merged.slice(0, cfg.count);
+  }
+
+  function begin(cfg) {
+    var items = poolFor(cfg);
+    if (!items.length) {
+      var el0 = document.getElementById('quizMount') || document.getElementById('view');
+      if (el0) el0.innerHTML = '<div class="empty">' + U.icon('search') +
+        '<div class="empty-title">这个组合暂时没有题目</div>' +
+        '<div class="small muted">换一个题型，或者把范围改成「全书混合」。</div>' +
+        '<div class="mt-16"><a class="btn btn-ghost" href="#/practice">重新选择</a></div></div>';
+      return;
+    }
+    session = {
+      cfg: cfg, items: items, idx: 0, results: [], mode: cfg.mode || 'practice',
+      startedAt: Date.now()
+    };
+    window.__quizSession = session;
+    if (location.hash.indexOf('/practice') < 0) location.hash = '#/practice';
+    else window.App.render();
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------------- render ---------------- */
+  function mount(el, sess) {
+    if (sess) session = sess;
+    mountEl = el;
+    render();
+  }
+
+  function render() {
+    if (!session) return;
+    var el = mountEl || $('#quizMount');
+    if (!el) return;
+    mountEl = el;
+    if (session.idx >= session.items.length) { renderSummary(el); return; }
+
+    var q = session.items[session.idx];
+    var answered = session.results[session.idx];
+    var pct = Math.round(session.idx / session.items.length * 100);
+
+    var h = '<div class="quiz-shell">' +
+      '<div class="quiz-head-row">' +
+      '<button class="btn btn-quiet btn-sm" id="quitQuiz">退出</button>' +
+      '<div class="row gap-12 flex1" style="justify-content:flex-end">' +
+      '<span class="quiz-progress-text">' + (session.idx + 1) + ' / ' + session.items.length + '</span>' +
+      '<span class="chip chip-ok tnum" id="liveScore">' + session.results.filter(function (r) { return r && r.ok; }).length + ' 对</span>' +
+      '</div></div>' +
+      '<div class="bar thin mb-20"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="quiz-card">' +
+      '<div class="row gap-8 mb-8"><span class="q-badge">' + (TYPE_NAME[q.type] || q.type) + '</span>' +
+      '<span class="micro faint">Ch' + q.ch + (q._gen ? ' · 生成题' : '') + '</span>' +
+      (q.paper ? '<span class="chip chip-outline micro">' + esc(q.paper) + '</span>' : '') +
+      '<span class="q-mark">' + (q.marks ? q.marks + ' 分' : '') + '</span></div>' +
+      '<div id="qBody"></div>' +
+      '</div></div>';
+
+    el.innerHTML = h;
+    $('#quitQuiz').addEventListener('click', function () {
+      session = null; window.__quizSession = null;
+      location.hash = '#/practice'; window.App.render();
+    });
+    var body = $('#qBody');
+    body.innerHTML = renderStem(q) + renderInput(q, answered);
+    wire(q, answered);
+  }
+
+  function renderStem(q) {
+    var s = q.stem || '';
+    if (q.type === 'fill') {
+      s = s.replace(/\{\{(\d+)\}\}/g, '<span class="blank-slot" data-b="' + '$1' + '">（ ＿ ）</span>');
+    }
+    return '<div class="q-stem">' + inline(s) + '</div>' +
+      (TYPE_HINT[q.type] && q.type !== 'mcq' ? '<div class="q-sub">' + TYPE_HINT[q.type] + '</div>' : '');
+  }
+
+  /* ---------------- per-type input ---------------- */
+  function renderInput(q, answered) {
+    var done = !!answered;
+    switch (q.type) {
+
+      case 'mcq':
+        return '<div id="optWrap">' + q.options.map(function (o, i) {
+          var cls = 'opt';
+          if (done) {
+            if (i === q.answer) cls += ' correct';
+            else if (answered.pick === i) cls += ' wrong';
+            else cls += ' dim';
+          }
+          return '<button class="' + cls + '" data-opt="' + i + '"' + (done ? ' disabled' : '') + '>' +
+            '<span class="opt-key">' + 'ABCD'[i] + '</span><span>' + inline(o) + '</span></button>';
+        }).join('') + '</div>' + (done ? feedbackHtml(q, answered.ok) : '');
+
+      case 'tf':
+        return '<div class="tf-row" id="optWrap">' +
+          [['对 True', true], ['错 False', false]].map(function (p) {
+            var cls = 'opt';
+            if (done) {
+              if (p[1] === q.answer) cls += ' correct';
+              else if (answered.pick === p[1]) cls += ' wrong';
+              else cls += ' dim';
+            }
+            return '<button class="' + cls + '" data-tf="' + p[1] + '"' + (done ? ' disabled' : '') + '>' +
+              '<span>' + p[0] + '</span></button>';
+          }).join('') + '</div>' + (done ? feedbackHtml(q, answered.ok) : '');
+
+      case 'fill':
+        var n = (q.stem.match(/\{\{\d+\}\}/g) || []).length;
+        var inputs = '';
+        for (var i = 1; i <= n; i++) {
+          inputs += '<div class="fill-row"><span class="micro faint">空 ' + i + '</span>' +
+            '<input class="input fill-in" data-bi="' + i + '" placeholder="填写术语" ' +
+            (done ? 'value="' + esc(answered.vals[i - 1] || '') + '" disabled' : '') +
+            ' style="' + (done && answered.detail[i - 1] ? 'border-color:var(--ok)' : (done ? 'border-color:var(--bad)' : '')) + '">' +
+            (done ? '<span class="micro ' + (answered.detail[i - 1] ? 'faint' : '') + '" style="color:' + (answered.detail[i - 1] ? 'var(--ok)' : 'var(--bad)') + '">' +
+              (answered.detail[i - 1] ? '对' : '应为 ' + esc(answered.correct[i - 1])) + '</span>' : '') +
+            '</div>';
+        }
+        return '<div class="mt-12">' + inputs + '</div>' +
+          (done ? '' : '<div class="mt-16"><button class="btn btn-primary" id="submitQ">提交答案</button></div>') +
+          (done ? feedbackHtml(q, answered.ok) : '');
+
+      case 'numeric':
+        return '<div class="row gap-10 mt-12">' +
+          (q.prefix ? '<span class="mono muted">' + esc(q.prefix) + '</span>' : '') +
+          '<input class="input" id="numIn" style="max-width:190px;text-align:right;font-family:var(--mono)" ' +
+          'placeholder="0" value="' + (done ? esc(answered.val) : '') + '"' + (done ? ' disabled' : '') + '>' +
+          (q.unit ? '<span class="muted small">' + esc(q.unit) + '</span>' : '') +
+          (done ? '<span class="chip ' + (answered.ok ? 'chip-ok' : 'chip-bad') + '">答案 ' + esc(q.prefix || '') + U.num(q.answer) + '</span>' : '') +
+          '</div>' +
+          (done ? '' : '<div class="mt-16"><button class="btn btn-primary" id="submitQ">提交答案</button></div>') +
+          (done ? feedbackHtml(q, answered.ok) : '');
+
+      case 'journal':
+        return journalUI(q, answered);
+
+      case 'table':
+        return tableUI(q, answered);
+
+      case 'match':
+        return matchUI(q, answered);
+
+      case 'order':
+        return orderUI(q, answered);
+
+      case 'short':
+        return shortUI(q, answered);
+    }
+    return '';
+  }
+
+  function feedbackHtml(q, ok) {
+    var ex = q.explain || '';
+    return '<div class="feedback ' + (ok ? 'ok' : 'bad') + '">' +
+      '<div class="feedback-head">' + icon(ok ? 'check' : 'x') + (ok ? '答对了' : '再看一眼') + '</div>' +
+      '<div class="feedback-body">' + (ex ? window.App.rich(ex) : '') + '</div></div>';
+  }
+
+  /* ---- journal ---- */
+  var jState = null;
+  function journalUI(q, answered) {
+    if (!jState || jState.qid !== q.id) {
+      jState = { qid: q.id, rows: [{ a: '', s: 'dr', v: '' }, { a: '', s: 'cr', v: '' }] };
+    }
+    if (answered) jState.rows = answered.rows;
+    var done = !!answered;
+    var opts = '<option value="">选择科目…</option>' + (q.accounts || []).map(function (a) {
+      return '<option value="' + esc(a) + '">' + esc(a) + '</option>';
+    }).join('');
+
+    var h = '<div class="jtable">' +
+      '<div class="jrow jrow-head"><span></span><span>科目 Account</span><span style="text-align:center">方向</span><span style="text-align:right">金额</span><span></span></div>' +
+      jState.rows.map(function (r, i) {
+        return '<div class="jrow" data-jrow="' + i + '">' +
+          '<span class="micro faint">' + (i + 1) + '</span>' +
+          '<select class="select acct-sel" data-jsel="' + i + '"' + (done ? ' disabled' : '') + '>' +
+          opts.replace('value="' + esc(r.a) + '"', 'value="' + esc(r.a) + '" selected') + '</select>' +
+          '<button class="side-pill ' + (r.s === 'dr' ? 'dr' : '') + '" data-jside="' + i + '"' + (done ? ' disabled' : '') + '>' +
+          (r.s === 'dr' ? 'Dr 借' : 'Cr 贷') + '</button>' +
+          '<input class="jamt" data-jamt="' + i + '" inputmode="decimal" value="' + esc(r.v) + '"' + (done ? ' disabled' : '') + '>' +
+          (done ? '<span></span>' : '<button class="jremove" data-jdel="' + i + '">' + icon('x') + '</button>') +
+          '</div>';
+      }).join('') +
+      '</div>';
+    if (!done) {
+      h += '<button class="btn btn-ghost btn-sm" id="jAdd">' + icon('plus') + '增加一行</button>' +
+        '<div class="jsum" id="jSum"></div>' +
+        '<div class="mt-10"><button class="btn btn-primary" id="submitQ">提交分录</button></div>';
+    } else {
+      h += '<div class="jsum">' + jSummary(answered.rows) + '</div>';
+      h += '<div class="mt-16"><div class="micro faint mb-8">参考答案</div>' +
+        '<div class="acct-wrap"><table class="acct"><thead><tr><th>科目</th><th>Dr</th><th>Cr</th></tr></thead><tbody>' +
+        q.entries.map(function (e) {
+          return '<tr><td>' + esc(e.a) + '</td><td class="num">' + (e.s === 'dr' ? U.num(e.v) : '') + '</td>' +
+            '<td class="num">' + (e.s === 'cr' ? U.num(e.v) : '') + '</td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+      h += feedbackHtml(q, answered.ok);
+    }
+    return h;
+  }
+  function jSummary(rows) {
+    var dr = 0, cr = 0;
+    rows.forEach(function (r) {
+      var v = parseFloat(String(r.v).replace(/[^0-9.\-]/g, '')) || 0;
+      if (r.s === 'dr') dr += v; else cr += v;
+    });
+    var bal = Math.abs(dr - cr) < 0.005;
+    return '<span>借方合计 <b>' + U.num(dr) + '</b></span>' +
+      '<span>贷方合计 <b>' + U.num(cr) + '</b></span>' +
+      '<span class="' + (bal ? '' : 'bad') + '">' + (bal ? '借贷平衡 ' + icon('check') : '差 ' + U.num(Math.abs(dr - cr))) + '</span>';
+  }
+
+  /* ---- table ---- */
+  function tableUI(q, answered) {
+    var done = !!answered;
+    var ai = 0;
+    var h = '<div class="acct-wrap mt-12"><table class="fill-table"><thead><tr>' +
+      q.head.map(function (x, i) { return '<th' + (i > 0 ? ' class="num"' : '') + '>' + esc(x) + '</th>'; }).join('') +
+      '</tr></thead><tbody>';
+    q.rows.forEach(function (r) {
+      if (r.type === 'sec') {
+        h += '<tr class="sec"><td colspan="' + q.head.length + '">' + esc(r.label) + '</td></tr>';
+        return;
+      }
+      var cls = r.type === 'total' ? 'total' : '';
+      h += '<tr class="' + cls + '">' + r.cells.map(function (c, ci) {
+        if (c.in != null) {
+          var idx = ai++;
+          var ok = done ? answered.detail[idx] : null;
+          var v = done ? (answered.vals[idx] == null ? '' : answered.vals[idx]) : '';
+          return '<td class="num"><input class="cell-input' + (done ? (ok ? ' correct' : ' wrong') : '') +
+            '" data-cell="' + idx + '" inputmode="decimal" value="' + esc(v) + '"' + (done ? ' disabled' : '') + '>' +
+            (done && !ok ? '<span class="micro" style="color:var(--bad);margin-left:5px">' + U.num(c.in) + '</span>' : '') +
+            '</td>';
+        }
+        var txt = c.t != null ? c.t : (c.n != null ? c.n : '');
+        return '<td class="' + (c.indent ? 'indent' : '') + (ci > 0 ? ' num' : '') + '">' + inline(txt) + '</td>';
+      }).join('') + '</tr>';
+    });
+    h += '</tbody></table></div>';
+    h += done ? feedbackHtml(q, answered.ok)
+      : '<div class="mt-16"><button class="btn btn-primary" id="submitQ">提交表格</button></div>';
+    return h;
+  }
+
+  /* ---- match ---- */
+  var mState = null;
+  function matchUI(q, answered) {
+    if (!mState || mState.qid !== q.id) {
+      mState = { qid: q.id, lefts: U.shuffle(q.pairs.map(function (p, i) { return { i: i, t: p[0] }; })),
+        rights: U.shuffle(q.pairs.map(function (p, i) { return { i: i, t: p[1] }; })),
+        sel: null, done: {} };
+    }
+    var st = mState;
+    var fin = !!answered || Object.keys(st.done).length === q.pairs.length;
+    var h = '<div class="match-grid mt-12"><div><div class="match-col-h">术语</div><div class="match-col" id="mLeft">' +
+      st.lefts.map(function (p) {
+        var cls = 'match-item';
+        if (st.done[p.i]) cls += ' done';
+        if (st.sel === 'L' + p.i) cls += ' sel';
+        return '<button class="' + cls + '" data-ml="' + p.i + '">' + inline(p.t) + '</button>';
+      }).join('') + '</div></div>' +
+      '<div><div class="match-col-h">含义</div><div class="match-col" id="mRight">' +
+      st.rights.map(function (p) {
+        var cls = 'match-item';
+        if (st.done[p.i]) cls += ' done';
+        return '<button class="' + cls + '" data-mr="' + p.i + '">' + inline(p.t) + '</button>';
+      }).join('') + '</div></div></div>';
+    if (fin && answered) h += feedbackHtml(q, answered.ok);
+    else if (fin && !answered) h += '<div class="mt-16"><button class="btn btn-primary" id="submitQ">提交</button></div>';
+    return h;
+  }
+
+  /* ---- order ---- */
+  var oState = null;
+  function orderUI(q, answered) {
+    if (!oState || oState.qid !== q.id) {
+      var idxs = q.items.map(function (_, i) { return i; });
+      var shown = U.shuffle(idxs);
+      if (shown.join(',') === idxs.join(',')) shown = shown.reverse();
+      oState = { qid: q.id, order: shown };
+    }
+    var st = oState;
+    var done = !!answered;
+    var h = '<div class="mt-12" id="orderList">' + st.order.map(function (itemIdx, pos) {
+      var okCls = '';
+      if (done) okCls = (itemIdx === pos) ? ' style="border-color:var(--ok);background:var(--ok-soft)"'
+        : ' style="border-color:var(--bad);background:var(--bad-soft)"';
+      return '<div class="order-item" draggable="' + (!done) + '" data-oidx="' + itemIdx + '"' + okCls + '>' +
+        '<span class="order-handle">' + icon('menu') + '</span>' +
+        '<span class="order-idx">' + (pos + 1) + '</span>' +
+        '<span class="flex1 small">' + inline(q.items[itemIdx]) + '</span>' +
+        (done ? '' : '<span class="row gap-4"><button class="icon-btn" data-oup="' + pos + '" style="width:24px;height:24px">▲</button>' +
+          '<button class="icon-btn" data-odn="' + pos + '" style="width:24px;height:24px">▼</button></span>') +
+        '</div>';
+    }).join('') + '</div>';
+    h += done ? feedbackHtml(q, answered.ok)
+      : '<div class="mt-16"><button class="btn btn-primary" id="submitQ">提交顺序</button></div>';
+    return h;
+  }
+
+  /* ---- short ---- */
+  function shortUI(q, answered) {
+    var done = !!answered;
+    var h = '<textarea class="sa-input' + '" id="saIn" placeholder="用中文或英文作答都可以…"' +
+      (done ? ' disabled' : '') + '>' + (done ? esc(answered.val) : '') + '</textarea>';
+    if (!done) h += '<div class="mt-12"><button class="btn btn-primary" id="submitQ">提交，看参考答案</button></div>';
+    if (done) {
+      h += '<div class="mt-16"><div class="micro faint mb-8">参考答案（' + (q.marks || 2) + ' 分）</div>' +
+        '<div class="model-answer">' + window.App.rich(q.model) + '</div>';
+      if (q.keywords && q.keywords.length) {
+        var low = (answered.val || '').toLowerCase();
+        h += '<div class="mt-12"><div class="micro faint mb-8">评分关键词</div><div>' +
+          q.keywords.map(function (k) {
+            var hit = low.indexOf(k.toLowerCase()) >= 0;
+            return '<span class="kw' + (hit ? '' : ' miss') + '">' + esc(k) + (hit ? ' ✓' : '') + '</span>';
+          }).join('') + '</div></div>';
+      }
+      h += '<div class="mt-16 row gap-10"><span class="small muted">对照参考答案，你给自己打几分？</span>' +
+        '<button class="btn btn-ghost btn-sm" data-self="1">算对</button>' +
+        '<button class="btn btn-ghost btn-sm" data-self="0">算错，再看一遍</button></div>';
+    }
+    return h;
+  }
+
+  /* ---------------- wiring ---------------- */
+  function wire(q, answered) {
+    var body = $('#qBody');
+    if (!body) return;
+
+    /* mcq */
+    $$('[data-opt]', body).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var pick = parseInt(b.getAttribute('data-opt'), 10);
+        finish(q, { pick: pick, ok: pick === q.answer });
+      });
+    });
+    /* tf */
+    $$('[data-tf]', body).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var pick = b.getAttribute('data-tf') === 'true';
+        finish(q, { pick: pick, ok: pick === q.answer });
+      });
+    });
+
+    /* submit handlers */
+    var sub = $('#submitQ');
+    if (sub) sub.addEventListener('click', function () {
+      switch (q.type) {
+        case 'fill': return doFill(q);
+        case 'numeric': return doNumeric(q);
+        case 'journal': return doJournal(q);
+        case 'table': return doTable(q);
+        case 'match': return doMatch(q);
+        case 'order': return doOrder(q);
+        case 'short': return doShort(q);
+      }
+    });
+
+    /* journal builder */
+    if (q.type === 'journal' && !answered) {
+      var add = $('#jAdd');
+      if (add) add.addEventListener('click', function () {
+        jState.rows.push({ a: '', s: jState.rows.length % 2 ? 'dr' : 'cr', v: '' });
+        rerender();
+      });
+      body.addEventListener('change', function (e) {
+        var sel = e.target.closest('[data-jsel]');
+        if (sel) { jState.rows[+sel.getAttribute('data-jsel')].a = sel.value; return; }
+        var amt = e.target.closest('[data-jamt]');
+        if (amt) { jState.rows[+amt.getAttribute('data-jamt')].v = amt.value; updateSum(); }
+      });
+      body.addEventListener('input', function (e) {
+        var amt = e.target.closest('[data-jamt]');
+        if (amt) { jState.rows[+amt.getAttribute('data-jamt')].v = amt.value; updateSum(); }
+      });
+      body.addEventListener('click', function (e) {
+        var sd = e.target.closest('[data-jside]');
+        if (sd) {
+          var i = +sd.getAttribute('data-jside');
+          jState.rows[i].s = jState.rows[i].s === 'dr' ? 'cr' : 'dr';
+          rerender(); return;
+        }
+        var del = e.target.closest('[data-jdel]');
+        if (del) {
+          jState.rows.splice(+del.getAttribute('data-jdel'), 1);
+          if (!jState.rows.length) jState.rows.push({ a: '', s: 'dr', v: '' });
+          rerender(); return;
+        }
+      });
+      updateSum();
+    }
+
+    /* order arrows + drag */
+    if (q.type === 'order' && !answered) {
+      body.addEventListener('click', function (e) {
+        var up = e.target.closest('[data-oup]');
+        var dn = e.target.closest('[data-odn]');
+        if (!up && !dn) return;
+        var pos = +(up ? up.getAttribute('data-oup') : dn.getAttribute('data-odn'));
+        var to = up ? pos - 1 : pos + 1;
+        if (to < 0 || to >= oState.order.length) return;
+        var t = oState.order[pos]; oState.order[pos] = oState.order[to]; oState.order[to] = t;
+        rerender();
+      });
+      var dragEl = null;
+      body.addEventListener('dragstart', function (e) {
+        var it = e.target.closest('.order-item');
+        if (!it) return;
+        dragEl = it; it.classList.add('dragging');
+      });
+      body.addEventListener('dragend', function (e) {
+        var it = e.target.closest('.order-item');
+        if (it) it.classList.remove('dragging');
+      });
+      body.addEventListener('dragover', function (e) {
+        var it = e.target.closest('.order-item');
+        if (!it || !dragEl) return;
+        e.preventDefault();
+        $$('.order-item', body).forEach(function (x) { x.classList.remove('over'); });
+        it.classList.add('over');
+      });
+      body.addEventListener('drop', function (e) {
+        var it = e.target.closest('.order-item');
+        if (!it || !dragEl) return;
+        e.preventDefault();
+        var from = +dragEl.getAttribute('data-oidx');
+        var to = +it.getAttribute('data-oidx');
+        var a = oState.order.indexOf(from), b = oState.order.indexOf(to);
+        oState.order.splice(a, 1); oState.order.splice(b, 0, from);
+        it.classList.remove('over');
+        rerender();
+      });
+    }
+
+    /* match */
+    if (q.type === 'match' && !answered) {
+      body.addEventListener('click', function (e) {
+        var l = e.target.closest('[data-ml]');
+        var r = e.target.closest('[data-mr]');
+        if (l) { mState.sel = (mState.sel === 'L' + l.getAttribute('data-ml')) ? null : 'L' + l.getAttribute('data-ml'); rerender(); return; }
+        if (r && mState.sel && mState.sel[0] === 'L') {
+          var li = +mState.sel.slice(1), ri = +r.getAttribute('data-mr');
+          if (li === ri) {
+            mState.done[li] = 1; mState.sel = null;
+            if (Object.keys(mState.done).length === q.pairs.length) finish(q, { ok: true, matched: true });
+            else rerender();
+          } else {
+            r.classList.add('bad'); mState.sel = null;
+            setTimeout(rerender, 320);
+          }
+        }
+      });
+    }
+
+    /* short self assess */
+    body.addEventListener('click', function (e) {
+      var s = e.target.closest('[data-self]');
+      if (!s) return;
+      var ok = s.getAttribute('data-self') === '1';
+      finish(q, { ok: ok, self: true, val: (answered && answered.val) || '' }, true);
+    });
+  }
+
+  function updateSum() {
+    var el = $('#jSum');
+    if (el) el.innerHTML = jSummary(jState.rows);
+  }
+
+  function rerender() {
+    var el = mountEl || $('#quizMount');
+    var q = session.items[session.idx];
+    var answered = session.results[session.idx];
+    // preserve in-progress journal state by re-rendering input only
+    var body = $('#qBody');
+    if (!body) { render(); return; }
+    body.innerHTML = renderStem(q) + renderInput(q, answered);
+    wire(q, answered);
+  }
+
+  /* ---------------- checkers ---------------- */
+  function doFill(q) {
+    var vals = $$('.fill-in').map(function (i) { return i.value.trim(); });
+    var detail = [], correct = [], ok = true;
+    vals.forEach(function (v, i) {
+      var accepts = (q.answers[i] || []).map(function (s) { return String(s).toLowerCase().replace(/[\s\-_]/g, ''); });
+      var norm = v.toLowerCase().replace(/[\s\-_]/g, '');
+      var hit = accepts.indexOf(norm) >= 0;
+      detail.push(hit); correct.push((q.answers[i] || [])[0]);
+      if (!hit) ok = false;
+    });
+    finish(q, { ok: ok, vals: vals, detail: detail, correct: correct });
+  }
+
+  function doNumeric(q) {
+    var raw = $('#numIn').value.replace(/[^0-9.\-]/g, '');
+    var v = parseFloat(raw);
+    var tol = q.tol == null ? 0.01 : q.tol;
+    var ok = !isNaN(v) && Math.abs(v - q.answer) <= tol;
+    finish(q, { ok: ok, val: $('#numIn').value });
+  }
+
+  function doJournal(q) {
+    var rows = jState.rows.filter(function (r) { return r.a && String(r.v).trim() !== ''; });
+    var norm = function (s) { return String(s || '').toLowerCase().replace(/[\s\-_、]/g, ''); };
+    var exp = q.entries.map(function (e) { return norm(e.a) + '|' + e.s + '|' + (Number(e.v) || 0); });
+    var got = rows.map(function (r) {
+      return norm(r.a) + '|' + r.s + '|' + (parseFloat(String(r.v).replace(/[^0-9.\-]/g, '')) || 0);
+    });
+    var ok = exp.length === got.length && exp.slice().sort().join(';') === got.slice().sort().join(';');
+    finish(q, { ok: ok, rows: JSON.parse(JSON.stringify(jState.rows)) });
+  }
+
+  function doTable(q) {
+    var inputs = $$('[data-cell]');
+    var vals = [], detail = [], ok = true;
+    var ai = 0;
+    q.rows.forEach(function (r) {
+      if (r.type === 'sec') return;
+      r.cells.forEach(function (c) {
+        if (c.in == null) return;
+        var el = inputs[ai];
+        var raw = el ? el.value : '';
+        var v = parseFloat(String(raw).replace(/[^0-9.\-]/g, ''));
+        var good = !isNaN(v) && Math.abs(v - c.in) < 0.005;
+        vals.push(raw); detail.push(good);
+        if (!good) ok = false;
+        ai++;
+      });
+    });
+    finish(q, { ok: ok, vals: vals, detail: detail });
+  }
+
+  function doMatch(q) { finish(q, { ok: Object.keys(mState.done).length === q.pairs.length, matched: true }); }
+
+  function doOrder(q) {
+    var ok = oState.order.every(function (v, i) { return v === i; });
+    finish(q, { ok: ok });
+  }
+
+  function doShort(q) {
+    var val = $('#saIn').value.trim();
+    // replace current answer in place (no scoring yet)
+    var el = mountEl || $('#quizMount');
+    var body = $('#qBody');
+    body.innerHTML = renderStem(q) + shortUI(q, { val: val, ok: false, valSet: true });
+    wire(q, { val: val, ok: false });
+  }
+
+  /* ---------------- finish & advance ---------------- */
+  function finish(q, payload, isSelf) {
+    var ok = !!payload.ok;
+    session.results[session.idx] = Object.assign({ ok: ok }, payload);
+    if (session.mode === 'practice' || isSelf) {
+      window.App.recordAnswer(q.ch, ok);
+      if (!ok && !q._gen) {
+        var w = window.App.S.wrong[q.id] || { n: 0 };
+        w.n++; w.at = Date.now();
+        window.App.S.wrong[q.id] = w;
+        window.App.save();
+      }
+      render();
+      // scroll to feedback
+      setTimeout(function () {
+        var f = $$('.feedback');
+        if (f.length) f[f.length - 1].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 60);
+      // practice mode: auto "next" button appears
+      if (session.idx < session.items.length) addNextButton();
+    } else {
+      session.idx++;
+      if (session.idx >= session.items.length) render();
+      else render();
+    }
+  }
+
+  function addNextButton() {
+    var body = $('#qBody');
+    if (!body || $('.next-btn-wrap')) return;
+    var d = document.createElement('div');
+    d.className = 'next-btn-wrap mt-16';
+    d.style.display = 'flex';
+    d.style.justifyContent = 'flex-end';
+    d.innerHTML = '<button class="btn btn-primary" id="nextQ">' +
+      (session.idx === session.items.length - 1 ? '看结果' : '下一题') + ' ' + icon('arrow') + '</button>';
+    body.appendChild(d);
+    $('#nextQ').addEventListener('click', function () {
+      session.idx++;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  function renderSummary(el) {
+    var total = session.items.length;
+    var correct = session.results.filter(function (r) { return r && r.ok; }).length;
+    var pct = Math.round(correct / total * 100);
+    var byType = {};
+    session.items.forEach(function (q, i) {
+      var t = q.type;
+      byType[t] = byType[t] || { c: 0, n: 0 };
+      byType[t].n++;
+      if (session.results[i] && session.results[i].ok) byType[t].c++;
+    });
+    var wrongItems = session.items.filter(function (q, i) { return session.results[i] && !session.results[i].ok; });
+
+    var h = '<div class="quiz-shell"><div class="quiz-card quiz-done">' +
+      '<div class="micro faint mb-12">本次练习</div>' +
+      '<div class="quiz-score">' + correct + ' <small>/ ' + total + '</small></div>' +
+      '<div class="mt-12"><span class="chip ' + (pct >= 80 ? 'chip-ok' : pct >= 60 ? 'chip-warn' : 'chip-bad') + '">' +
+      pct + '% 正确</span> <span class="chip">' + Object.keys(byType).length + ' 种题型</span></div>' +
+      '<div class="row gap-10 mt-24" style="justify-content:center">' +
+      '<button class="btn btn-primary" id="againBtn">再来一组</button>' +
+      '<button class="btn btn-ghost" id="backBtn">返回题库</button>' +
+      '</div>' +
+      '<div class="divider"></div>' +
+      '<div class="grid grid-3 gap-10" style="text-align:left">' +
+      Object.keys(byType).map(function (t) {
+        var v = byType[t];
+        return '<div class="stat"><div class="stat-num" style="font-size:1.1rem">' + v.c + '/' + v.n + '</div>' +
+          '<div class="stat-label">' + (TYPE_NAME[t] || t) + '</div></div>';
+      }).join('') + '</div>' +
+      (wrongItems.length ? '<div class="mt-24" style="text-align:left"><div class="micro faint mb-8">做错的题（' + wrongItems.length + '）</div>' +
+        '<div class="stack gap-8">' + wrongItems.map(function (q) {
+          return '<div class="card" style="padding:12px 14px;box-shadow:none">' +
+            '<div class="row gap-8 mb-4"><span class="chip chip-outline micro">' + TYPE_NAME[q.type] + '</span>' +
+            '<span class="micro faint">Ch' + q.ch + '</span></div>' +
+            '<div class="small">' + inline((q.stem || '').replace(/\{\{\d+\}\}/g, '＿')) + '</div></div>';
+        }).join('') + '</div></div>' : '') +
+      '</div></div>';
+
+    el.innerHTML = h;
+    $('#againBtn').addEventListener('click', function () {
+      var cfg = session.cfg; session = null; window.__quizSession = null;
+      begin(cfg);
+    });
+    $('#backBtn').addEventListener('click', function () {
+      session = null; window.__quizSession = null;
+      location.hash = '#/practice'; window.App.render();
+    });
+  }
+
+  window.Quiz = { begin: begin, mount: mount, TYPE_NAME: TYPE_NAME };
+})();

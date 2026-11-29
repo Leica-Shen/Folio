@@ -1,0 +1,1508 @@
+/* ============================================================
+   app.js — 路由、视图、教学块渲染
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var U = window.U;
+  var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
+    store = U.store, toast = U.toast, icon = U.icon, go = U.go, href = U.href;
+
+  /* ---------------- data index ---------------- */
+  var D = {
+    terms: window.GLOSSARY || [],
+    lessons: window.LESSONS || [],
+    qs: window.QUESTIONS || [],
+    eps: window.EXAMPTS || [],
+    gen: window.GENERATORS || {},
+    cw: window.COMMANDWORDS || [],
+    cur: window.CURRICULUM
+  };
+
+  var termById = {}, lessonByNo = {}, qById = {}, epById = {};
+  D.terms.forEach(function (t) { termById[t.id] = t; });
+  D.lessons.forEach(function (l) { lessonByNo[l.no] = l; });
+  D.qs.forEach(function (q) { qById[q.id] = q; });
+  D.eps.forEach(function (e) { epById[e.id] = e; });
+
+  var CH = D.cur.chapters;
+  var SEC = D.cur.sections;
+
+  var SEC_HUE = { 1: '#3b6ea5', 2: '#4b7a5a', 3: '#8a6a3b', 4: '#7a4f6e', 5: '#2f6f7a', 6: '#6a5a8a', 7: '#7a6a4f' };
+
+  /* ---------------- state ---------------- */
+  var DEFAULT_STATE = {
+    read: {}, stars: {}, cards: {}, wrong: {}, quiz: {}, check: {}, streak: { last: '', days: 0 }
+  };
+  var S = Object.assign({}, DEFAULT_STATE, store.get('state', {}));
+  if (!S.check) S.check = {};
+  function save() { store.set('state', S); }
+
+  function markRead(no) {
+    if (!S.read[no]) {
+      S.read[no] = { at: Date.now() };
+      touchStreak();
+      save();
+      renderRail();
+    }
+  }
+  function isRead(no) { return !!S.read[no]; }
+
+  function touchStreak() {
+    var today = new Date().toISOString().slice(0, 10);
+    if (S.streak.last === today) return;
+    var y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    S.streak.days = S.streak.last === y ? (S.streak.days || 0) + 1 : 1;
+    S.streak.last = today;
+  }
+
+  /* chapter quiz stats */
+  function quizStat(no) {
+    var q = S.quiz[no];
+    if (!q) return null;
+    return { correct: q.correct || 0, total: q.total || 0, rate: q.total ? Math.round(q.correct / q.total * 100) : 0 };
+  }
+  function recordAnswer(no, ok) {
+    var q = S.quiz[no] || (S.quiz[no] = { correct: 0, total: 0 });
+    q.total++; if (ok) q.correct++;
+    save();
+  }
+
+  function chapterProgress(no) {
+    var r = isRead(no) ? 50 : 0;
+    var st = quizStat(no);
+    if (st && st.total > 0) r += 20 + Math.round(Math.min(1, st.rate / 80) * 30);
+    return Math.min(100, r);
+  }
+  function overallProgress() {
+    var s = 0;
+    CH.forEach(function (c) { s += chapterProgress(c.no); });
+    return Math.round(s / CH.length);
+  }
+
+  /* ============================================================
+     Rich text
+     ============================================================ */
+  /* ---------- automatic term linking ----------
+     在正文里把本章术语的首次出现变成可点击的术语锚点。
+     做法：先在原文上算出互不重叠的匹配区间，再一次性重建字符串，
+     用控制字符作标记，保证不会被 inline() 的 HTML 转义破坏。 */
+  var LM_OPEN = '\u0001', LM_MID = '\u0003', LM_CLOSE = '\u0004';
+
+  function isLatinWord(ch) { return /[A-Za-z0-9]/.test(ch || ''); }
+
+  function findNeedles(text, nd, latin) {
+    var out = [], from = 0, lower = text.toLowerCase(), nl = nd.toLowerCase();
+    while (true) {
+      var i = lower.indexOf(nl, from);
+      if (i < 0) break;
+      var ok = true;
+      if (latin) {
+        if (isLatinWord(text[i - 1]) || isLatinWord(text[i + nd.length])) ok = false;
+      }
+      if (ok) out.push(i);
+      from = i + 1;
+    }
+    return out;
+  }
+
+  function buildTermMap(chNo) {
+    var list = D.terms.filter(function (t) { return t.ch === chNo; })
+      .sort(function (a, b) { return b.w - a.w; });
+    var map = [];
+    list.forEach(function (t) {
+      if ((t.w || 0) < 6) return;
+      var needles = [];
+      if (t.zh && t.zh.length >= 2) needles.push({ t: t.zh, latin: false });
+      if (t.en && t.en.length >= 4) needles.push({ t: t.en, latin: true });
+      if (needles.length) map.push({ id: t.id, needles: needles });
+    });
+    return map;
+  }
+
+  function linkify(text, tm, budget, seen) {
+    seen = seen || {};
+    if (!tm || !tm.length || !text) return text;
+    var cands = [];
+    tm.forEach(function (e) {
+      e.needles.forEach(function (nd) {
+        findNeedles(text, nd.t, nd.latin).forEach(function (i) {
+          cands.push({ s: i, e: i + nd.t.length, id: e.id, len: nd.t.length });
+        });
+      });
+    });
+    if (!cands.length) return text;
+    cands.sort(function (a, b) { return b.len - a.len; });
+    var picked = [], usedId = {}, used = 0;
+    for (var i = 0; i < cands.length && used < budget; i++) {
+      var c = cands[i];
+      if (usedId[c.id] || seen[c.id]) continue;
+      var clash = false;
+      for (var j = 0; j < picked.length; j++) {
+        if (c.s < picked[j].e && c.e > picked[j].s) { clash = true; break; }
+      }
+      if (clash) continue;
+      picked.push(c); usedId[c.id] = 1; seen[c.id] = 1; used++;
+    }
+    if (!picked.length) return text;
+    picked.sort(function (a, b) { return a.s - b.s; });
+    var out = '', pos = 0;
+    picked.forEach(function (r) {
+      out += text.slice(pos, r.s) +
+        LM_OPEN + r.id + LM_MID + text.slice(r.s, r.e) +
+        LM_OPEN + '/' + r.id + LM_CLOSE;
+      pos = r.e;
+    });
+    return out + text.slice(pos);
+  }
+
+  function unwrapLinks(html) {
+    if (html.indexOf(LM_OPEN) < 0) return html;
+    return html
+      .replace(new RegExp(LM_OPEN + '/([a-z0-9_-]+)' + LM_CLOSE, 'g'),
+        '</span>')
+      .replace(new RegExp(LM_OPEN + '([a-z0-9_-]+)' + LM_MID, 'g'),
+        '<span class="term-ref" data-term="$1">');
+  }
+
+  function rich(text, tm) {
+    if (!text) return '';
+    var blocks = String(text).split(/\n\n+/);
+    var seenLinks = {};
+    function one(raw, budget) {
+      var cap = budget == null ? 1 : budget;
+      return unwrapLinks(inline(tm ? linkify(raw, tm, cap, seenLinks) : raw));
+    }
+    return blocks.map(function (b) {
+      var lines = b.split('\n').filter(function (l) { return l.trim() !== ''; });
+      if (!lines.length) return '';
+      var allOl = lines.every(function (l) { return /^\s*\d+[.)]\s/.test(l); });
+      var allUl = lines.every(function (l) { return /^\s*[-•]\s/.test(l); });
+      if (allOl && lines.length > 1) {
+        return '<ol>' + lines.map(function (l) {
+          return '<li>' + one(l.replace(/^\s*\d+[.)]\s*/, '')) + '</li>';
+        }).join('') + '</ol>';
+      }
+      if (allUl) {
+        return '<ul>' + lines.map(function (l) {
+          return '<li>' + one(l.replace(/^\s*[-•]\s*/, '')) + '</li>';
+        }).join('') + '</ul>';
+      }
+      return '<p>' + lines.map(function (l) { return one(l); }).join('<br>') + '</p>';
+    }).join('');
+  }
+
+  /* ============================================================
+     Block renderers
+     ============================================================ */
+  function bProse(b, tm) {
+    return '<section class="blk">' +
+      (b.title ? '<h3 class="blk-h">' + inline(b.title) + '</h3>' : '') +
+      '<div class="prose">' + rich(b.body, tm) + '</div></section>';
+  }
+
+  function bCallout(b, tm) {
+    var map = { analogy: 'bulb', pitfall: 'alert', exam: 'target', mnemonic: 'spark', tip: 'info' };
+    return '<div class="callout ' + (b.variant || 'tip') + '">' +
+      '<div class="callout-title">' + icon(map[b.variant] || 'info') + esc(b.title || '提示') + '</div>' +
+      '<div class="callout-body">' + rich(b.body, tm) + '</div></div>';
+  }
+
+  function bSteps(b) {
+    return '<section class="blk">' + (b.title ? '<h3 class="blk-h">' + inline(b.title) + '</h3>' : '') +
+      '<ol class="steps">' + b.items.map(function (s) {
+        return '<li>' + inline(s) + '</li>';
+      }).join('') + '</ol></section>';
+  }
+
+  function bWorked(b, tm) {
+    return '<div class="worked"><div class="worked-head">' + icon('pen') + '分步演算' +
+      (b.title ? ' · ' + esc(b.title) : '') + '</div><div class="worked-body">' +
+      rich(b.body, tm) +
+      (b.steps && b.steps.length ? '<ol class="worked-steps">' + b.steps.map(function (s) {
+        return '<li>' + inline(s) + '</li>';
+      }).join('') + '</ol>' : '') +
+      (b.answer ? '<div class="worked-answer">' + rich(b.answer, tm) + '</div>' : '') +
+      '</div></div>';
+  }
+
+  function cellCls(c, ci, align) {
+    var out = [];
+    if (align && align[ci] === 'r') out.push('num');
+    if (c && typeof c === 'object') {
+      if (c.c) out.push(c.c);
+      if (c.c === 'num') out.push('num');
+    }
+    return out.join(' ');
+  }
+  function cellVal(c) {
+    if (c == null) return '';
+    if (typeof c === 'object') return c.v == null ? '' : c.v;
+    return c;
+  }
+
+  function bTable(b, tm) {
+    var align = b.align || [];
+    var head = (b.head || []).map(function (h, i) {
+      return '<th' + (align[i] === 'r' ? ' class="num"' : '') + '>' + inline(h) + '</th>';
+    }).join('');
+    var body = (b.rows || []).map(function (r, ri) {
+      var rc = (b.cls || [])[ri] || '';
+      var isSec = rc === 'section' || (r[0] && typeof r[0] === 'object' && r[0].c === 'sec');
+      if (isSec) {
+        return '<tr class="section"><td colspan="' + (b.head || [1]).length + '">' + inline(cellVal(r[0])) + '</td></tr>';
+      }
+      return '<tr' + (rc ? ' class="' + rc + '"' : '') + '>' + r.map(function (c, ci) {
+        var cl = cellCls(c, ci, align);
+        return '<td' + (cl ? ' class="' + cl + '"' : '') + '>' + inline(cellVal(c)) + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    return '<div class="tbl-block">' + (b.title ? '<div class="tbl-title">' + inline(b.title) + '</div>' : '') +
+      '<div class="acct-wrap"><table class="acct"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+      (b.notes ? '<div class="tbl-note">' + rich(b.notes, tm) + '</div>' : '') + '</div>';
+  }
+
+  function bLedger(b) {
+    function side(s) {
+      return '<div class="ledger-side"><div class="ledger-side-head"><span>' + esc(s.head) + '</span><span>金额</span></div>' +
+        s.rows.map(function (r, i) {
+          var last = i === s.rows.length - 1;
+          return '<div class="ledger-row' + (last && /合计/.test(String(r[0])) ? ' total' : '') + '">' +
+            '<span>' + inline(r[0]) + '</span><span class="amt">' + esc(r[1]) + '</span></div>';
+        }).join('') + '</div>';
+    }
+    return '<div class="ledger"><div class="ledger-title"><span>' + esc(b.title || 'T 型账户') +
+      '</span><span class="micro faint">借方 = 左 · 贷方 = 右</span></div>' +
+      side(b.left) + side(b.right) + '</div>' +
+      (b.foot ? '<div class="tbl-note">' + rich(b.foot) + '</div>' : '');
+  }
+
+  function bEquation() {
+    return '<div class="equation">' +
+      '<div class="eq-side"><b>资产</b><span>Assets</span></div>' +
+      '<div class="eq-op">=</div>' +
+      '<div class="eq-side"><b>负债</b><span>Liabilities</span></div>' +
+      '<div class="eq-op">+</div>' +
+      '<div class="eq-side"><b>所有者权益</b><span>Owner’s equity</span></div>' +
+      '</div>';
+  }
+
+  function bTerms(b) {
+    var items = (b.ids || []).map(function (id) { return termById[id]; }).filter(Boolean);
+    if (!items.length) return '';
+    return '<div class="term-strip"><div class="term-strip-h">' + icon('book') + '本章关键术语</div>' +
+      '<div class="term-strip-list">' + items.map(function (t) {
+        return '<button class="term-chip" data-term="' + t.id + '">' +
+          '<b>' + esc(t.en) + '</b><span>' + esc(t.zh) + '</span></button>';
+      }).join('') + '</div></div>';
+  }
+
+  function bCheckpoint(b, tm) {
+    return '<details class="checkpoint"><summary>' + icon('target') +
+      '<span>' + rich(b.q) + '</span><i>点开看答案</i></summary>' +
+      '<div class="cp-answer">' + rich(b.a, tm) + '</div></details>';
+  }
+
+  function renderBlock(b, tm) {
+    switch (b.t) {
+      case 'prose': return bProse(b, tm);
+      case 'callout': return bCallout(b, tm);
+      case 'steps': return bSteps(b);
+      case 'worked': return bWorked(b, tm);
+      case 'table': return bTable(b, tm);
+      case 'ledger': return bLedger(b);
+      case 'equation': return bEquation();
+      case 'terms': return bTerms(b);
+      case 'checkpoint': return bCheckpoint(b, tm);
+      default: return '';
+    }
+  }
+
+  /* ============================================================
+     Shell
+     ============================================================ */
+  var NAV = [
+    { group: '学', items: [
+      { view: 'home', label: '学习路径', icon: 'home' },
+      { view: 'learn', label: '课程精讲', icon: 'book' }
+    ] },
+    { group: '词', items: [
+      { view: 'glossary', label: '中英词库', icon: 'layers' },
+      { view: 'cloud', label: '术语词云', icon: 'cloud' },
+      { view: 'export', label: '导出词汇表', icon: 'download' }
+    ] },
+    { group: '练', items: [
+      { view: 'practice', label: '题库练习', icon: 'target' },
+      { view: 'methods', label: '答题方法', icon: 'pen' },
+      { view: 'exams', label: '考点地图', icon: 'flag' },
+      { view: 'review', label: '闪卡复习', icon: 'cards' }
+    ] },
+    { group: '看', items: [
+      { view: 'progress', label: '学习进度', icon: 'chart' }
+    ] }
+  ];
+
+  function renderTopbar() {
+    var theme = store.get('theme', 'auto');
+    return '<header class="topbar">' +
+      '<button class="icon-btn" id="railToggle" style="display:none" aria-label="菜单">' + icon('menu') + '</button>' +
+      '<a class="brand" href="#/home" style="color:inherit;text-decoration:none">' +
+      '<span class="brand-mark">星</span>' +
+      '<span>Accounting Studio</span>' +
+      '<span class="brand-sub">星辰咖啡 · 从零学会计</span></a>' +
+      '<div class="topbar-spacer"></div>' +
+      '<button class="search-trigger" id="searchBtn">' + icon('search') +
+      '<span>搜索章节、术语、考点</span><kbd>⌘K</kbd></button>' +
+      '<button class="icon-btn" id="themeBtn" title="切换外观" aria-label="切换外观">' +
+      icon(theme === 'dark' ? 'sun' : 'moon') + '</button>' +
+      '</header>';
+  }
+
+  function renderRail() {
+    var host = $('#rail');
+    if (!host) return;
+    var overall = overallProgress();
+    var h = '';
+    NAV.forEach(function (g) {
+      h += '<div class="rail-group"><div class="rail-group-title">' + esc(g.group) + '</div>';
+      g.items.forEach(function (it) {
+        h += '<a class="rail-link" data-nav="' + it.view + '" href="' + href(it.view) + '">' +
+          icon(it.icon) + '<span>' + esc(it.label) + '</span>' +
+          (it.view === 'learn' ? '<span class="badge-count">' + CH.length + '</span>' : '') +
+          (it.view === 'glossary' ? '<span class="badge-count">' + D.terms.length + '</span>' : '') +
+          '</a>';
+      });
+      h += '</div>';
+    });
+    h += '<div class="rail-progress">' +
+      '<div class="row" style="gap:8px"><div class="flex1">' +
+      '<div class="micro faint">整体进度</div>' +
+      '<div style="font-size:1.3rem;font-weight:600;letter-spacing:-.02em" class="tnum">' + overall + '%</div>' +
+      '</div><div class="ring" data-ring="' + overall + '"></div></div>' +
+      '<div class="bar mt-8"><i style="width:' + overall + '%"></i></div>' +
+      '<div class="micro faint mt-8">已学 ' + CH.filter(function (c) { return isRead(c.no); }).length + ' / ' + CH.length + ' 章</div>' +
+      '</div>';
+    host.innerHTML = h;
+    // rings
+    $$('.ring', host).forEach(function (el) {
+      var v = parseInt(el.getAttribute('data-ring'), 10) || 0;
+      var r = 15, c = 2 * Math.PI * r;
+      el.innerHTML = '<svg width="38" height="38" viewBox="0 0 38 38">' +
+        '<circle class="ring-track" cx="19" cy="19" r="' + r + '" fill="none" stroke-width="3"/>' +
+        '<circle class="ring-fill" cx="19" cy="19" r="' + r + '" fill="none" stroke-width="3" ' +
+        'stroke-dasharray="' + c + '" stroke-dashoffset="' + (c - c * v / 100) + '"/></svg>';
+    });
+    highlightNav();
+  }
+
+  function highlightNav() {
+    var v = U.parseHash().view;
+    $$('.rail-link').forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-nav') === v);
+    });
+  }
+
+  /* ============================================================
+     Views
+     ============================================================ */
+  /* ---------- 章末速测（内联 3 题） ---------- */
+  function miniPool(no) {
+    return D.qs.filter(function (q) {
+      return q.ch === no && (q.type === 'mcq' || q.type === 'tf');
+    }).slice(0, 3);
+  }
+
+  function miniQuizHTML(no) {
+    var pool = miniPool(no);
+    if (!pool.length) return '';
+    var h = '<div class="miniq mt-32"><div class="miniq-h">' + icon('target') +
+      '章末速测 <span class="micro faint">' + pool.length + ' 题 · 点选项即时判分</span></div>';
+    pool.forEach(function (q, qi) {
+      h += '<div class="miniq-item" data-mq="' + qi + '">' +
+        '<div class="miniq-stem"><b>' + (qi + 1) + '.</b> ' + inline(q.stem) + '</div>' +
+        '<div class="miniq-opts">';
+      if (q.type === 'mcq') {
+        h += q.options.map(function (o, oi) {
+          return '<button class="miniq-opt" data-mqi="' + qi + '" data-oi="' + oi + '">' + inline(o) + '</button>';
+        }).join('');
+      } else {
+        h += '<button class="miniq-opt" data-mqi="' + qi + '" data-tf="1">对 True</button>' +
+          '<button class="miniq-opt" data-mqi="' + qi + '" data-tf="0">错 False</button>';
+      }
+      h += '</div><div class="miniq-fb" hidden></div></div>';
+    });
+    return h + '</div>';
+  }
+
+  var VIEWS = {};
+
+  /* ---------- home ---------- */
+  VIEWS.home = function () {
+    var overall = overallProgress();
+    var readCount = CH.filter(function (c) { return isRead(c.no); }).length;
+    var nextCh = CH.find(function (c) { return !isRead(c.no); }) || CH[CH.length - 1];
+    var answered = 0, correct = 0;
+    Object.keys(S.quiz).forEach(function (k) { answered += S.quiz[k].total || 0; correct += S.quiz[k].correct || 0; });
+    var starred = Object.keys(S.stars).length;
+    var due = 0;
+
+    var h = '<div class="view-in"><div class="hero"><div class="hero-grid">' +
+      '<div class="hero-copy">' +
+      '<div class="eyebrow accent">Cambridge IGCSE · O Level Accounting 0452 / 7707</div>' +
+      '<h1 class="display">从一杯咖啡开始，<br>学会整套会计。</h1>' +
+      '<p class="lead">27 章、' + D.terms.length + ' 条中英术语、9 种题型的完整学习系统。' +
+      '所有例子都来自同一家店——星辰咖啡。你会看着它从开张、记账、算利润，一路走到被银行评估。</p>' +
+      '<div class="row gap-10 mt-24">' +
+      '<a class="btn btn-primary btn-lg" href="' + href('lesson', String(nextCh.no)) + '">' +
+      (readCount ? '继续学第 ' + nextCh.no + ' 章' : '从第 1 章开始') + icon('arrow') + '</a>' +
+      '<a class="btn btn-ghost btn-lg" href="' + href('practice') + '">直接做题</a>' +
+      '</div></div>' +
+      '<div class="ring" data-ring="' + overall + '" data-big="1"></div>' +
+      '</div></div>';
+
+    h += '<div class="grid grid-4 mb-32">' +
+      statCard(readCount + '<span class="faint" style="font-size:1rem"> / 27</span>', '已学完章节') +
+      statCard(D.terms.length, '中英术语条目') +
+      statCard(answered ? Math.round(correct / answered * 100) + '%' : '—', '答题正确率') +
+      statCard(starred, '收藏的术语') +
+      '</div>';
+
+    /* section path */
+    h += '<div class="spread mb-16"><h2 class="h2 mb-0">七个板块，一条路径</h2>' +
+      '<a class="btn-quiet btn" href="' + href('learn') + '">全部章节' + icon('chevron') + '</a></div>';
+    h += '<div class="path">';
+    SEC.forEach(function (sec) {
+      var done = sec.chapters.filter(isRead).length;
+      var pctv = Math.round(done / sec.chapters.length * 100);
+      h += '<div class="path-sec">' +
+        '<div class="path-sec-head"><span class="path-dot" style="background:' + SEC_HUE[sec.no] + '"></span>' +
+        '<div class="flex1"><div class="path-sec-title">板块 ' + sec.no + ' · ' + esc(sec.zh) + '</div>' +
+        '<div class="micro faint">' + esc(sec.en) + '</div></div>' +
+        '<div class="micro tnum faint">' + done + '/' + sec.chapters.length + '</div></div>' +
+        '<div class="bar thin mb-12"><i style="width:' + pctv + '%;background:' + SEC_HUE[sec.no] + '"></i></div>' +
+        '<div class="path-chs">' + sec.chapters.map(function (n) {
+          var c = D.cur.byNo[n];
+          var cp = chapterProgress(n);
+          return '<a class="path-ch" href="' + href('lesson', String(n)) + '">' +
+            '<span class="path-ch-no">' + n + '</span>' +
+            '<span class="flex1"><span class="path-ch-t">' + esc(c.zh) + '</span>' +
+            '<span class="path-ch-e">' + esc(c.en) + '</span></span>' +
+            (isRead(n) ? '<span class="chip chip-ok">已学</span>' : (cp > 0 ? '<span class="chip chip-warn">' + cp + '%</span>' : '')) +
+            '</a>';
+        }).join('') + '</div></div>';
+    });
+    h += '</div>';
+
+    /* exam formats */
+    h += '<div class="grid grid-2 mt-32">' + D.cur.book.papers.map(function (p) {
+      return '<div class="card card-pad"><div class="eyebrow">' + esc(p.id) + ' · ' + esc(p.zh) + '</div>' +
+        '<div class="h2 mb-8">' + esc(p.name) + '</div>' +
+        '<div class="small muted">' + esc(p.time) + ' · ' + esc(p.count) + '</div>' +
+        '<div class="spread mt-12"><span class="small">满分 ' + p.marks + ' 分</span>' +
+        '<span class="chip chip-accent">占 ' + p.weight + '%</span></div></div>';
+    }).join('') + '</div>';
+
+    h += '</div>';
+    return h;
+  };
+
+  function statCard(v, l) {
+    return '<div class="stat"><div class="stat-num">' + v + '</div><div class="stat-label">' + esc(l) + '</div></div>';
+  }
+
+  /* ---------- learn ---------- */
+  VIEWS.learn = function () {
+    var h = '<div class="view-in"><div class="eyebrow accent">课程精讲</div>' +
+      '<h1 class="h1">27 章，按板块推进</h1>' +
+      '<p class="lead mb-24">每章 = 通俗讲解 + 分步演算 + 易错点 + 课堂提问。' +
+      '建议顺序学，因为后面的例子会用前面的结论。</p>';
+
+    var filter = store.get('learnFilter', 'all');
+    h += '<div class="row row-wrap gap-10 mb-24">' +
+      ['all', 'todo', 'done'].map(function (f) {
+        var label = f === 'all' ? '全部' : f === 'todo' ? '未学' : '已学';
+        return '<button class="pill-tab' + (filter === f ? ' on' : '') + '" data-learn-filter="' + f + '">' + label + '</button>';
+      }).join('') + '</div>';
+
+    SEC.forEach(function (sec) {
+      var chs = sec.chapters.map(function (n) { return D.cur.byNo[n]; }).filter(function (c) {
+        if (filter === 'done') return isRead(c.no);
+        if (filter === 'todo') return !isRead(c.no);
+        return true;
+      });
+      if (!chs.length) return;
+      h += '<div class="sec-block"><div class="sec-head">' +
+        '<span class="path-dot" style="background:' + SEC_HUE[sec.no] + '"></span>' +
+        '<div class="flex1"><div class="sec-title">板块 ' + sec.no + ' · ' + esc(sec.zh) + '</div>' +
+        '<div class="micro faint">' + esc(sec.en) + '</div></div></div>' +
+        '<p class="sec-blurb">' + esc(sec.blurb) + '</p>';
+      h += '<div class="stack gap-8">' + chs.map(function (c) {
+        var l = lessonByNo[c.no];
+        var cp = chapterProgress(c.no);
+        var st = quizStat(c.no);
+        return '<a class="chapter-card" href="' + href('lesson', String(c.no)) + '">' +
+          '<span class="chapter-no">' + String(c.no).padStart(2, '0') + '</span>' +
+          '<span><span class="chapter-title">' + esc(c.zh) + '</span>' +
+          '<span class="chapter-title-zh">' + esc(c.en) + '</span>' +
+          (c.hook ? '<span class="chapter-hook">' + esc(c.hook) + '</span>' : '') + '</span>' +
+          '<span class="chapter-meta">' +
+          (st ? '<span class="chip chip-teal tnum">' + st.rate + '%</span>' : '') +
+          (isRead(c.no) ? '<span class="chip chip-ok">' + icon('check') + '</span>'
+            : ('<span class="chip chip-outline tnum">' + (c.minutes || 20) + ' 分钟</span>')) +
+          icon('chevron') + '</span></a>';
+      }).join('') + '</div></div>';
+    });
+    h += '</div>';
+    return h;
+  };
+
+  /* ---------- lesson ---------- */
+  VIEWS.lesson = function (param) {
+    var no = parseInt(param, 10);
+    var c = D.cur.byNo[no];
+    if (!c) return '<div class="empty"><div class="empty-title">没有这一章</div></div>';
+    var l = lessonByNo[no];
+    if (!l) {
+      return '<div class="view-in"><a class="btn-quiet btn" href="' + href('learn') + '">' + icon('chevron') + ' 返回课程</a>' +
+        '<h1 class="h1 mt-16">第 ' + no + ' 章 · ' + esc(c.zh) + '</h1>' +
+        '<div class="empty"><div class="empty-title">这章的讲义还在写</div>' +
+        '<div class="small">词库和考点已经可以看了。</div></div></div>';
+    }
+
+    var sec = SEC.find(function (s) { return s.no === c.sec; });
+    var idx = CH.findIndex(function (x) { return x.no === no; });
+    var prev = CH[idx - 1], next = CH[idx + 1];
+    var chTerms = D.terms.filter(function (t) { return t.ch === no; });
+    var tm = buildTermMap(no);
+    var coreTerms = chTerms.slice().sort(function (a, b) { return b.w - a.w; }).slice(0, 4);
+
+    var h = '<div class="view-in">' +
+      '<div class="lesson-head">' +
+      '<div class="row gap-8 mb-12"><a class="btn-quiet btn" href="' + href('learn') + '">' + icon('chevron') + ' 课程</a>' +
+      '<span class="faint micro">·</span>' +
+      '<span class="micro faint">板块 ' + c.sec + ' ' + esc(c.secZh) + '</span></div>' +
+      '<div class="eyebrow accent">Chapter ' + no + '</div>' +
+      '<h1 class="display" style="font-size:clamp(1.8rem,3.4vw,2.5rem)">' + esc(c.zh) + '</h1>' +
+      '<div class="lesson-en">' + esc(c.en) + '</div>' +
+      '<div class="row row-wrap gap-8 mt-16">' +
+      '<span class="chip">' + (c.minutes || l.est) + ' 分钟</span>' +
+      '<span class="chip">' + (l.blocks.length) + ' 个教学块</span>' +
+      '<span class="chip">' + chTerms.length + ' 条术语</span>' +
+      (isRead(no) ? '<span class="chip chip-ok">' + icon('check') + '已学完</span>' : '') +
+      '</div>' +
+      (c.objectives ? '<div class="obj-box mt-24"><div class="obj-h">学完你能</div><ul>' +
+        c.objectives.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul></div>' : '') +
+      '</div>';
+
+    /* 知识地图：从哪来、这一章、到哪去 + 核心术语 */
+    h += '<div class="kmap mt-24">' +
+      '<div class="kmap-main">' +
+      (prev ? '<a class="kmap-node" href="' + href('lesson', String(prev.no)) + '">' +
+        '<span class="kmap-lab">先看这个</span><b>' + esc(prev.zh) + '</b><span class="kmap-en">' + esc(prev.en) + '</span></a>'
+        : '<div class="kmap-node ghost"><span class="kmap-lab">起点</span><b>从零开始</b><span class="kmap-en">没有前置章节</span></div>') +
+      '<span class="kmap-arrow">' + icon('chevron') + '</span>' +
+      '<div class="kmap-node current"><span class="kmap-lab">这一章</span><b>' + esc(c.zh) + '</b>' +
+      '<span class="kmap-en">' + esc(c.en) + '</span></div>' +
+      '<span class="kmap-arrow">' + icon('chevron') + '</span>' +
+      (next ? '<a class="kmap-node" href="' + href('lesson', String(next.no)) + '">' +
+        '<span class="kmap-lab">接下来</span><b>' + esc(next.zh) + '</b><span class="kmap-en">' + esc(next.en) + '</span></a>'
+        : '<div class="kmap-node ghost"><span class="kmap-lab">终点</span><b>全书完结</b><span class="kmap-en">去题库综合练</span></div>') +
+      '</div>' +
+      (coreTerms.length ? '<div class="kmap-core"><span class="micro faint">本章最该记住</span>' +
+        coreTerms.map(function (t) {
+          return '<button class="chip chip-accent" data-term="' + t.id + '">' + esc(t.zh) + '</button>';
+        }).join('') + '</div>' : '') +
+      '</div>';
+
+    h += '<div class="reader mt-32">';
+    h += '<div class="lesson-body" id="lessonBody">';
+    if (l.lead) h += '<p class="lesson-lead">' + rich(l.lead, tm) + '</p>';
+    l.blocks.forEach(function (b, i) {
+      h += '<div class="blk-wrap" data-blk="' + i + '">' + renderBlock(b, tm) + '</div>';
+    });
+
+    /* summary */
+    if (l.summary && l.summary.length) {
+      h += '<div class="summary-box"><div class="summary-h">' + icon('check') + '这一章要带走的东西</div><ul>' +
+        l.summary.map(function (s) { return '<li>' + inline(s) + '</li>'; }).join('') + '</ul></div>';
+    }
+
+    /* 学完自检 */
+    if (l.summary && l.summary.length) {
+      var checks = (S.check[no] || []);
+      h += '<div class="selfcheck mt-32"><div class="selfcheck-h">' + icon('target') +
+        '学完自检 <span class="micro faint">能打勾的才是真会了</span></div><div class="selfcheck-list">' +
+        l.summary.map(function (t, i) {
+          var on = !!checks[i];
+          return '<label class="selfcheck-row' + (on ? ' on' : '') + '">' +
+            '<input type="checkbox" data-check="' + i + '"' + (on ? ' checked' : '') + '>' +
+            '<span>' + inline(t) + '</span></label>';
+        }).join('') + '</div></div>';
+    }
+
+    /* 章末速测 */
+    h += miniQuizHTML(no);
+
+    /* exam points */
+    var eps = D.eps.filter(function (e) { return e.ch === no; });
+    if (eps.length) {
+      h += '<div class="mt-32"><div class="eyebrow">考点</div><div class="stack gap-10">' +
+        eps.map(function (e) {
+          return '<div class="ep-card"><div class="spread"><div class="h3 mb-0">' + esc(e.title) + '</div>' +
+            '<span class="chip chip-warn">' + esc(e.paper) + '</span></div>' +
+            '<div class="small muted mt-8">' + rich(e.body) + '</div>' +
+            (e.trap ? '<div class="ep-trap">' + icon('alert') + '<span>' + inline(e.trap) + '</span></div>' : '') +
+            '</div>';
+        }).join('') + '</div></div>';
+    }
+
+    /* actions */
+    h += '<div class="lesson-actions mt-32">' +
+      (isRead(no) ? '<span class="chip chip-ok">' + icon('check') + '已标记学完</span>'
+        : '<button class="btn btn-primary" id="markRead" data-no="' + no + '">标记本章已学完</button>') +
+      '<a class="btn btn-ghost" href="' + href('practice', '', { ch: no }) + '">练这一章 ' + icon('arrow') + '</a>' +
+      '<a class="btn btn-ghost" href="' + href('glossary', '', { ch: no }) + '">本章术语</a>' +
+      '</div>';
+
+    /* prev next */
+    h += '<div class="lesson-nav">' +
+      (prev ? '<a class="lesson-nav-a" href="' + href('lesson', String(prev.no)) + '"><span class="micro faint">上一章</span><span>' + esc(prev.zh) + '</span></a>' : '<span></span>') +
+      (next ? '<a class="lesson-nav-a right" href="' + href('lesson', String(next.no)) + '"><span class="micro faint">下一章</span><span>' + esc(next.zh) + '</span></a>' : '') +
+      '</div>';
+
+    h += '</div>'; // lesson-body
+
+    /* side: TOC + terms */
+    h += '<aside class="sticky-side">' +
+      '<div class="micro faint mb-8">本章目录</div><div class="toc-list" id="tocList"></div>';
+    if (chTerms.length) {
+      h += '<div class="side-sep"></div><div class="micro faint mb-8">本章术语 · ' + chTerms.length + '</div>' +
+        '<div class="side-terms">' + chTerms.map(function (t) {
+          return '<button class="side-term" data-term="' + t.id + '"><b>' + esc(t.en) + '</b><span>' + esc(t.zh) + '</span></button>';
+        }).join('') + '</div>';
+    }
+    h += '</aside>';
+    h += '</div></div>';
+
+    return h;
+  };
+
+  function afterLesson(no) {
+    var markBtn = $('#markRead');
+    if (markBtn) {
+      markBtn.addEventListener('click', function () {
+        markRead(parseInt(markBtn.getAttribute('data-no'), 10));
+        markBtn.outerHTML = '<span class="chip chip-ok">' + icon('check') + '已标记学完</span>';
+        toast('第 ' + no + ' 章已标记完成');
+      });
+    }
+    // build TOC from headings
+    var list = $('#tocList');
+    if (list) {
+      var heads = $$('#lessonBody h3.blk-h, #lessonBody .tbl-title, #lessonBody .worked-head');
+      list.innerHTML = heads.map(function (hd, i) {
+        if (!hd.id) hd.id = 'sec-' + i;
+        var label = hd.textContent.replace(/^\s*分步演算\s*·?\s*/, '');
+        var isSub = hd.classList.contains('tbl-title') || hd.classList.contains('worked-head');
+        return '<button class="toc-item' + (isSub ? ' sub' : '') + '" data-toc="' + hd.id + '">' + esc(label) + '</button>';
+      }).join('');
+      list.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-toc]');
+        if (!t) return;
+        var el = document.getElementById(t.getAttribute('data-toc'));
+        if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 78, behavior: 'smooth' });
+      });
+    }
+    /* 学完自检 */
+    var sc = $('.selfcheck');
+    if (sc) sc.addEventListener('change', function (e) {
+      var cb = e.target.closest('[data-check]');
+      if (!cb) return;
+      var i = parseInt(cb.getAttribute('data-check'), 10);
+      var arr = S.check[no] || (S.check[no] = []);
+      arr[i] = cb.checked;
+      save();
+      cb.closest('.selfcheck-row').classList.toggle('on', cb.checked);
+    });
+
+    /* 章末速测 */
+    var mq = $('.miniq');
+    if (mq) {
+      var pool = miniPool(no);
+      mq.addEventListener('click', function (e) {
+        var b = e.target.closest('.miniq-opt');
+        if (!b || b.disabled) return;
+        var qi = parseInt(b.getAttribute('data-mqi'), 10);
+        var q = pool[qi];
+        if (!q) return;
+        var ok = q.type === 'mcq'
+          ? (parseInt(b.getAttribute('data-oi'), 10) === q.answer)
+          : ((b.getAttribute('data-tf') === '1') === q.answer);
+        var wrap = b.closest('.miniq-item');
+        $$('.miniq-opt', wrap).forEach(function (x) {
+          x.disabled = true;
+          var right = q.type === 'mcq'
+            ? parseInt(x.getAttribute('data-oi'), 10) === q.answer
+            : ((x.getAttribute('data-tf') === '1') === q.answer);
+          if (right) x.classList.add('ok');
+          else if (x === b) x.classList.add('bad');
+        });
+        recordAnswer(no, ok);
+        var fb = $('.miniq-fb', wrap);
+        fb.hidden = false;
+        fb.className = 'miniq-fb ' + (ok ? 'ok' : 'bad');
+        fb.innerHTML = '<b>' + (ok ? '答对了' : '不对') + '</b>　' + (q.explain ? inline(q.explain) : '');
+      });
+    }
+
+    /* reading progress: mark as read after 70% scroll */
+    var done = false;
+    var onScroll = function () {
+      if (done) return;
+      var el = $('#lessonBody');
+      if (!el) return;
+      var rect = el.getBoundingClientRect();
+      var total = rect.height - window.innerHeight;
+      var seen = -rect.top;
+      if (total <= 0 || seen / total > 0.75) { done = true; markRead(no); window.removeEventListener('scroll', onScroll); }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    setTimeout(onScroll, 600);
+  }
+
+  /* ---------- glossary ---------- */
+  VIEWS.glossary = function (param, query) {
+    var q = query || {};
+    var keyword = store.get('glossQ', '');
+    var chF = q.ch ? String(q.ch) : 'all';
+    var catF = 'all';
+    var view = store.get('glossView', 'rows');
+
+    var h = '<div class="view-in"><div class="spread mb-16">' +
+      '<div><div class="eyebrow accent">中英词库</div>' +
+      '<h1 class="h1 mb-4">' + D.terms.length + ' 条术语，中英对照</h1>' +
+      '<p class="lead" style="max-width:56ch">英文术语、原书定义、一句人话解释、一个例子、一条考试提示。' +
+      '点任意一条展开详情。</p></div>' +
+      '<a class="btn btn-ghost" href="' + href('export') + '">' + icon('download') + '导出</a></div>';
+
+    h += '<div class="gloss-toolbar">' +
+      '<div class="gloss-search">' + icon('search') +
+      '<input class="input" id="glossInput" placeholder="搜索英文或中文，例如 accrued / 应计" value="' + esc(keyword) + '"></div>' +
+      '<div class="seg" id="glossViewSeg">' +
+      '<button data-gv="rows" class="' + (view === 'rows' ? 'on' : '') + '">列表</button>' +
+      '<button data-gv="cards" class="' + (view === 'cards' ? 'on' : '') + '">卡片</button>' +
+      '</div></div>';
+
+    h += '<div class="gloss-filters">' +
+      '<div class="pill-tabs" id="glossChFilter">' +
+      '<button class="pill-tab' + (chF === 'all' ? ' on' : '') + '" data-gch="all">全部章节</button>' +
+      SEC.map(function (s) {
+        return '<button class="pill-tab' + (chF === 's' + s.no ? ' on' : '') + '" data-gch="s' + s.no + '">板块 ' + s.no + '</button>';
+      }).join('') + '</div>' +
+      '<select class="select" id="glossCat" style="max-width:170px"><option value="all">全部类别</option>' +
+      Array.from(new Set(D.terms.map(function (t) { return t.cat; }))).map(function (c) {
+        return '<option value="' + esc(c) + '">' + esc(c) + '</option>';
+      }).join('') + '</select></div>';
+
+    h += '<div id="glossList" class="gloss-list card" style="overflow:hidden"></div>';
+    h += '<div class="micro faint mt-16" id="glossCount"></div>';
+    h += '</div>';
+    return h;
+  };
+
+  function glossMatches(t, keyword, chF, catF) {
+    if (catF !== 'all' && t.cat !== catF) return false;
+    if (chF !== 'all') {
+      if (chF[0] === 's') {
+        var secNo = parseInt(chF.slice(1), 10);
+        var ch = D.cur.byNo[t.ch];
+        if (!ch || ch.sec !== secNo) return false;
+      } else if (String(t.ch) !== chF) return false;
+    }
+    if (!keyword) return true;
+    var k = keyword.toLowerCase();
+    return (t.en + ' ' + t.zh + ' ' + (t.zhDef || '') + ' ' + (t.enDef || '') + ' ' + (t.eg || '')).toLowerCase().indexOf(k) >= 0;
+  }
+
+  function afterGlossary() {
+    var input = $('#glossInput');
+    var chF = 'all', catF = 'all';
+    var viewMode = store.get('glossView', 'rows');
+    var list = $('#glossList');
+    var countEl = $('#glossCount');
+
+    function paint() {
+      var kw = input.value.trim();
+      store.set('glossQ', kw);
+      var items = D.terms.filter(function (t) { return glossMatches(t, kw, chF, catF); });
+      items.sort(function (a, b) { return a.ch - b.ch || a.en.localeCompare(b.en); });
+      countEl.textContent = '显示 ' + items.length + ' / ' + D.terms.length + ' 条';
+      if (!items.length) {
+        list.innerHTML = '<div class="empty">' + icon('search') + '<div class="empty-title">没有匹配的术语</div></div>';
+        return;
+      }
+      if (viewMode === 'rows') {
+        list.innerHTML = items.map(function (t) {
+          return '<div class="gloss-row" data-term="' + t.id + '">' +
+            '<div><div class="gloss-en">' + esc(t.en) + '</div><div class="gloss-zh">' + esc(t.zh) + '</div></div>' +
+            '<div class="gloss-short">' + esc((t.zhDef || '').slice(0, 62)) + '</div>' +
+            '<div class="row gap-6"><span class="chip chip-outline micro">Ch' + t.ch + '</span>' +
+            (S.stars[t.id] ? '<span class="chip chip-warn">' + icon('pin') + '</span>' : '') + '</div></div>';
+        }).join('');
+      } else {
+        list.innerHTML = '<div class="gloss-cards">' + items.map(function (t) {
+          return '<div class="gloss-card" data-term="' + t.id + '">' +
+            '<div class="spread"><div class="term-en">' + esc(t.en) + '</div>' +
+            '<span class="chip chip-outline micro">Ch' + t.ch + '</span></div>' +
+            '<div class="term-zh">' + esc(t.zh) + '</div>' +
+            '<div class="term-def">' + esc(t.zhDef) + '</div></div>';
+        }).join('') + '</div>';
+      }
+    }
+
+    input.addEventListener('input', U.debounce(paint, 120));
+    $('#glossChFilter').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-gch]');
+      if (!b) return;
+      chF = b.getAttribute('data-gch');
+      $$('#glossChFilter .pill-tab').forEach(function (x) { x.classList.toggle('on', x === b); });
+      paint();
+    });
+    $('#glossCat').addEventListener('change', function (e) { catF = e.target.value; paint(); });
+    $('#glossViewSeg').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-gv]');
+      if (!b) return;
+      viewMode = b.getAttribute('data-gv');
+      store.set('glossView', viewMode);
+      $$('#glossViewSeg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      paint();
+    });
+    // deep link chapter from lesson
+    var hq = U.parseHash().query;
+    if (hq.ch) { chF = String(hq.ch); }
+    paint();
+  }
+
+  /* ---------- word cloud ---------- */
+  VIEWS.cloud = function () {
+    return '<div class="view-in"><div class="spread mb-16">' +
+      '<div><div class="eyebrow accent">术语词云</div>' +
+      '<h1 class="h1 mb-4">一眼看出哪些词最重要</h1>' +
+      '<p class="lead" style="max-width:58ch">字号 = 该术语的考点权重；颜色 = 所属板块。' +
+      '点击任意词条直接打开解释。</p></div>' +
+      '<div class="seg" id="cloudLang"><button data-lang="zh" class="on">中文</button><button data-lang="en">English</button></div>' +
+      '</div>' +
+      '<div class="pill-tabs mb-16" id="cloudSec">' +
+      '<button class="pill-tab on" data-cs="all">全部板块</button>' +
+      SEC.map(function (s) { return '<button class="pill-tab" data-cs="' + s.no + '">' + s.no + ' ' + esc(s.zh) + '</button>'; }).join('') +
+      '</div>' +
+      '<div class="cloud-stage"><canvas class="cloud-canvas" id="cloudCanvas" width="1200" height="680"></canvas>' +
+      '<div class="cloud-tip" id="cloudTip"></div></div>' +
+      '<div class="row row-wrap gap-14 mt-16 micro faint">' + SEC.map(function (s) {
+        return '<span class="row gap-6"><span class="sec-dot" style="background:' + SEC_HUE[s.no] + '"></span>' + esc(s.zh) + '</span>';
+      }).join('') + '</div>' +
+      '<div class="micro faint mt-8" id="cloudNote"></div>' +
+      '<div class="card card-pad mt-24"><div class="row gap-8"><span class="eyebrow mb-0">怎么读</span></div>' +
+      '<p class="small muted mb-0 mt-8">字号越大，说明这条术语在考试里越核心。看到不认识的词，点一下就有解释。' +
+      '如果你发现某个大词很陌生，那就是你要优先补的地方。</p></div>' +
+      '</div>';
+  };
+
+  /* ---------- export ---------- */
+  VIEWS.export = function () {
+    var h = '<div class="view-in wrap-narrow"><div class="eyebrow accent">导出词汇表</div>' +
+      '<h1 class="h1 mb-4">把这 ' + D.terms.length + ' 条词带走</h1>' +
+      '<p class="lead mb-24">选好范围与字段，导出成 CSV（Excel 可直接打开）、Markdown、Anki 卡片或 JSON。</p>';
+
+    h += '<div class="card card-pad">' +
+      '<div class="field mb-16"><label>范围</label>' +
+      '<select class="select" id="expScope">' +
+      '<option value="all">全部 ' + D.terms.length + ' 条</option>' +
+      '<option value="star">仅我收藏的（' + Object.keys(S.stars).length + ' 条）</option>' +
+      SEC.map(function (s) { return '<option value="s' + s.no + '">板块 ' + s.no + ' · ' + esc(s.zh) + '</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="field mb-16"><label>字段</label><div class="row row-wrap gap-8" id="expFields">' +
+      [['en', '英文术语', true], ['zh', '中文', true], ['enDef', '英文定义', true], ['zhDef', '中文解释', true],
+      ['eg', '例子', true], ['exam', '考试提示', false], ['ch', '章节', true], ['cat', '类别', false]]
+        .map(function (f) {
+          return '<label class="chk"><input type="checkbox" value="' + f[0] + '"' + (f[2] ? ' checked' : '') + '><span>' + f[1] + '</span></label>';
+        }).join('') + '</div></div>' +
+      '<div class="field mb-20"><label>排序</label>' +
+      '<select class="select" id="expSort"><option value="ch">按章节顺序</option><option value="az">按英文 A–Z</option><option value="w">按重要度</option></select></div>' +
+      '<div class="row row-wrap gap-10">' +
+      '<button class="btn btn-primary" data-exp="csv">' + icon('download') + 'CSV（Excel）</button>' +
+      '<button class="btn btn-ghost" data-exp="md">' + icon('download') + 'Markdown</button>' +
+      '<button class="btn btn-ghost" data-exp="anki">' + icon('download') + 'Anki 卡片</button>' +
+      '<button class="btn btn-ghost" data-exp="json">' + icon('download') + 'JSON</button>' +
+      '<button class="btn btn-ghost" data-exp="print">' + icon('table') + '打印 / PDF</button>' +
+      '</div></div>';
+
+    h += '<div class="mt-24"><div class="micro faint mb-8">预览（前 8 条）</div>' +
+      '<div class="card" style="overflow:hidden"><table class="acct"><thead><tr><th>English</th><th>中文</th><th>Chapter</th></tr></thead><tbody id="expPreview"></tbody></table></div></div>';
+
+    var items0 = D.terms.length;
+    h += '<div class="card card-pad mt-24"><div class="row gap-8 mb-8">' + icon('info') + '<b class="small">Anki 怎么用</b></div>' +
+      '<p class="small muted mb-0">下载的 .txt 是「正面→背面」的制表符格式，在 Anki 里选「导入文件」，' +
+      '字段分隔符选 Tab，即可生成 ' + items0 + ' 张术语卡。中文释义在背面，适合考前突击。</p></div>';
+    h += '</div>';
+    return h;
+  };
+
+  function exportTerms() {
+    var scope = $('#expScope').value;
+    var fields = $$('#expFields input:checked').map(function (i) { return i.value; });
+    var sort = $('#expSort').value;
+    var items = D.terms.filter(function (t) {
+      if (scope === 'star') return !!S.stars[t.id];
+      if (scope[0] === 's') {
+        var sn = parseInt(scope.slice(1), 10);
+        var ch = D.cur.byNo[t.ch];
+        return ch && ch.sec === sn;
+      }
+      return true;
+    });
+    if (sort === 'az') items.sort(function (a, b) { return a.en.localeCompare(b.en); });
+    else if (sort === 'w') items.sort(function (a, b) { return b.w - a.w; });
+    else items.sort(function (a, b) { return a.ch - b.ch || a.en.localeCompare(b.en); });
+    return { items: items, fields: fields };
+  }
+
+  function doExport(kind) {
+    var ex = exportTerms();
+    var items = ex.items, fields = ex.fields;
+    if (!items.length) { toast('没有可导出的条目'); return; }
+    var label = { en: 'English', zh: '中文', enDef: 'English Definition', zhDef: '中文解释', eg: 'Example', exam: 'Exam Tip', ch: 'Chapter', cat: 'Category' };
+
+    if (kind === 'print') { window.print(); return; }
+
+    if (kind === 'csv') {
+      var rows = [fields.map(function (f) { return label[f]; })];
+      items.forEach(function (t) { rows.push(fields.map(function (f) { return t[f] == null ? '' : t[f]; })); });
+      U.download('accounting-glossary.csv', '\uFEFF' + U.toCSV(rows), 'text/csv');
+      toast('已导出 ' + items.length + ' 条 CSV');
+      return;
+    }
+    if (kind === 'md') {
+      var md = '# 星辰咖啡 · 会计中英词汇表\n\n> ' + items.length + ' 条 · 摘自 Cambridge IGCSE & O Level Accounting (2nd ed.) 术语体系\n\n';
+      md += '| ' + fields.map(function (f) { return label[f]; }).join(' | ') + ' |\n';
+      md += '|' + fields.map(function () { return '---'; }).join('|') + '|\n';
+      items.forEach(function (t) {
+        md += '| ' + fields.map(function (f) {
+          return String(t[f] == null ? '' : t[f]).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+        }).join(' | ') + ' |\n';
+      });
+      U.download('accounting-glossary.md', md, 'text/markdown');
+      toast('已导出 Markdown');
+      return;
+    }
+    if (kind === 'anki') {
+      var tsv = items.map(function (t) {
+        var front = t.en + (t.zh ? ' <br><span style="color:#86868b">' + t.zh + '</span>' : '');
+        var back = (t.zhDef || '') + (t.enDef ? '<br><br><i>' + t.enDef + '</i>' : '') + (t.eg ? '<br><br>例：' + t.eg : '');
+        return front.replace(/\t/g, ' ') + '\t' + back.replace(/\t/g, ' ');
+      }).join('\n');
+      U.download('accounting-anki.txt', tsv, 'text/plain');
+      toast('已导出 ' + items.length + ' 张 Anki 卡');
+      return;
+    }
+    if (kind === 'json') {
+      U.download('accounting-glossary.json', JSON.stringify(items, null, 2), 'application/json');
+      toast('已导出 JSON');
+    }
+  }
+
+  /* ---------- practice ---------- */
+  VIEWS.practice = function (param, query) {
+    var q = query || {};
+    // active session lives in memory only
+    if (window.__quizSession && q.restart !== '1') {
+      return '<div class="view-in"><div id="quizMount"></div></div>';
+    }
+    var chF = q.ch ? parseInt(q.ch, 10) : 0;
+    var types = ['mcq', 'tf', 'fill', 'numeric', 'journal', 'table', 'match', 'order', 'short'];
+    var typeNames = {
+      mcq: '单项选择', tf: '判断对错', fill: '概念填空', numeric: '计算',
+      journal: '借贷分录', table: '填表', match: '术语配对', order: '步骤排序', short: '简答'
+    };
+    var counts = {};
+    types.forEach(function (t) { counts[t] = D.qs.filter(function (x) { return x.type === t; }).length; });
+
+    var h = '<div class="view-in"><div class="eyebrow accent">题库练习</div>' +
+      '<h1 class="h1 mb-4">九种题型，' + D.qs.length + ' 道静态题 + 无限生成题</h1>' +
+      '<p class="lead mb-24">选择范围开始。计算、分录、填表类题目由生成器出题，数字每次都不同，答案由公式算出。</p>';
+
+    h += '<div class="card card-pad mb-20">' +
+      '<div class="grid grid-2 gap-20">' +
+      '<div class="field"><label>范围</label><select class="select" id="quizCh">' +
+      '<option value="0">全书混合</option>' +
+      CH.map(function (c) { return '<option value="' + c.no + '"' + (chF === c.no ? ' selected' : '') + '>Ch' + c.no + ' · ' + esc(c.zh) + '</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="field"><label>题型</label><select class="select" id="quizType">' +
+      '<option value="all">全部题型</option>' +
+      types.map(function (t) {
+        return '<option value="' + t + '">' + typeNames[t] + '（' + counts[t] + ' 静态' + (D.gen[t] ? ' + 生成' : '') + '）</option>';
+      }).join('') + '</select></div>' +
+      '<div class="field"><label>题量</label><select class="select" id="quizCount">' +
+      [5, 10, 15, 20, 40].map(function (n) { return '<option value="' + n + '"' + (n === 10 ? ' selected' : '') + '>' + n + ' 题</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="field"><label>模式</label><select class="select" id="quizMode">' +
+      '<option value="practice">即时解析（练习）</option>' +
+      '<option value="exam">交卷后看分（模拟）</option>' +
+      '</select></div>' +
+      '</div>' +
+      '<div class="row gap-10 mt-20">' +
+      '<button class="btn btn-primary" id="startQuiz">' + icon('target') + '开始练习</button>' +
+      '<button class="btn btn-ghost" id="startWrong">错题本（' + Object.keys(S.wrong).length + '）</button>' +
+      '</div></div>';
+
+    /* type showcase */
+    h += '<div class="grid grid-3 mt-24">' + types.map(function (t) {
+      return '<div class="type-card"><div class="type-name">' + typeNames[t] + '</div>' +
+        '<div class="type-count tnum">' + counts[t] + '<span class="faint micro"> 静态</span></div>' +
+        (D.gen[t] ? '<span class="chip chip-teal">生成式</span>' : '<span class="chip chip-outline">题库</span>') +
+        '</div>';
+    }).join('') + '</div>';
+
+    h += '</div>';
+    return h;
+  };
+
+  /* ---------- methods（command words） ---------- */
+  VIEWS.methods = function () {
+    var KIND = { recall: '记忆类', calc: '计算与制表', explain: '解释类', evaluate: '评价类' };
+    var h = '<div class="view-in"><div class="eyebrow accent">Paper 2 · 答题方法</div>' +
+      '<h1 class="h1 mb-4">同一个问题，动词决定怎么答</h1>' +
+      '<p class="lead mb-24">指令词（command word）不是客套话，它直接对应评分标准。' +
+      '看清题目用的是 State 还是 Explain，比多写两行字有用得多。</p>' +
+      '<div class="pill-tabs mb-20" id="cwFilter">' +
+      '<button class="pill-tab on" data-cw="all">全部 ' + D.cw.length + '</button>' +
+      Object.keys(KIND).map(function (k) {
+        var n = D.cw.filter(function (c) { return c.kind === k; }).length;
+        return '<button class="pill-tab" data-cw="' + k + '">' + KIND[k] + ' ' + n + '</button>';
+      }).join('') + '</div>' +
+      '<div id="cwList"></div>' +
+      '<div class="card card-pad mt-24"><div class="row gap-8 mb-8">' + icon('tip') +
+      '<b class="small">一条通用规则</b></div>' +
+      '<p class="small muted mb-0">分值 = 得分点数量。1 分的题写一句，4 分的题至少写两个「原因 + 后果」。' +
+      '宁可写短而准，不要写长而空。</p></div>' +
+      '</div>';
+    return h;
+  };
+
+  function afterMethods() {
+    var list = $('#cwList');
+    var filter = 'all';
+    function paint() {
+      var items = D.cw.filter(function (c) { return filter === 'all' || c.kind === filter; });
+      list.innerHTML = items.map(function (c) {
+        return '<div class="cw-card"><div class="cw-head">' +
+          '<div><span class="cw-en">' + esc(c.en) + '</span>' +
+          '<span class="cw-zh">' + esc(c.zh) + '</span></div>' +
+          '<div class="row gap-6"><span class="chip chip-outline micro">' + esc(c.marks) + '</span>' +
+          '<span class="chip chip-accent micro">' + esc(c.kind === 'recall' ? '记忆' : c.kind === 'calc' ? '计算' : c.kind === 'explain' ? '解释' : '评价') + '</span></div>' +
+          '</div>' +
+          '<div class="cw-def">' + inline(c.def) + '</div>' +
+          '<div class="cw-grid">' +
+          '<div><div class="cw-lab">怎么答</div><div class="cw-body">' + rich(c.how) + '</div></div>' +
+          '<div><div class="cw-lab bad">常见失分</div><div class="cw-body">' + rich(c.fail) + '</div></div>' +
+          '</div>' +
+          '<div class="cw-eg"><div class="cw-lab">例子</div>' +
+          '<div class="cw-q">' + inline(c.eg.q) + '</div>' +
+          '<div class="cw-a">' + inline(c.eg.a) + '</div></div>' +
+          '</div>';
+      }).join('');
+    }
+    $('#cwFilter').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-cw]');
+      if (!b) return;
+      filter = b.getAttribute('data-cw');
+      $$('#cwFilter .pill-tab').forEach(function (x) { x.classList.toggle('on', x === b); });
+      paint();
+    });
+    paint();
+  }
+
+  /* ---------- exams ---------- */
+  VIEWS.exams = function () {
+    var h = '<div class="view-in"><div class="eyebrow accent">考点地图</div>' +
+      '<h1 class="h1 mb-4">考试到底考什么</h1>' +
+      '<p class="lead mb-24">每条考点包含：考什么、怎么考、多少分、常见陷阱。按章节组织。</p>';
+    if (!D.eps.length) {
+      h += '<div class="empty"><div class="empty-title">考点数据还没加载</div></div>';
+    }
+    SEC.forEach(function (sec) {
+      var eps = D.eps.filter(function (e) {
+        var c = D.cur.byNo[e.ch];
+        return c && c.sec === sec.no;
+      });
+      if (!eps.length) return;
+      h += '<div class="sec-block"><div class="sec-head">' +
+        '<span class="path-dot" style="background:' + SEC_HUE[sec.no] + '"></span>' +
+        '<div class="flex1"><div class="sec-title">板块 ' + sec.no + ' · ' + esc(sec.zh) + '</div></div></div>' +
+        '<div class="stack gap-10">' + eps.map(function (e) {
+          return '<div class="ep-card"><div class="spread mb-8">' +
+            '<div class="row gap-8"><span class="chip chip-outline micro">Ch' + e.ch + '</span>' +
+            '<b>' + esc(e.title) + '</b></div>' +
+            '<span class="chip chip-warn">' + esc(e.paper) + '</span></div>' +
+            '<div class="small muted">' + rich(e.body) + '</div>' +
+            (e.trap ? '<div class="ep-trap">' + icon('alert') + '<span>' + inline(e.trap) + '</span></div>' : '') +
+            '</div>';
+        }).join('') + '</div></div>';
+    });
+    h += '</div>';
+    return h;
+  };
+
+  /* ---------- review (flashcards) ---------- */
+  VIEWS.review = function () {
+    var h = '<div class="view-in wrap-narrow"><div class="eyebrow accent">闪卡复习</div>' +
+      '<h1 class="h1 mb-4">间隔重复，把术语焊进脑子</h1>' +
+      '<p class="lead mb-24">每次只显示一张卡。想起来了点「记得」，想不起来点「忘了」——系统会安排下次出现的时间。</p>' +
+      '<div id="flashMount"></div></div>';
+    return h;
+  };
+
+  /* ---------- progress ---------- */
+  VIEWS.progress = function () {
+    var readCount = CH.filter(function (c) { return isRead(c.no); }).length;
+    var answered = 0, correct = 0;
+    Object.keys(S.quiz).forEach(function (k) { answered += S.quiz[k].total || 0; correct += S.quiz[k].correct || 0; });
+    var cards = Object.keys(S.cards).length;
+
+    var h = '<div class="view-in"><div class="eyebrow accent">学习进度</div>' +
+      '<h1 class="h1 mb-24">你的账，也记下来了</h1>';
+
+    h += '<div class="grid grid-4 mb-32">' +
+      statCard(readCount + '<span class="faint" style="font-size:1rem"> / 27</span>', '已学完章节') +
+      statCard(answered, '累计答题') +
+      statCard(answered ? Math.round(correct / answered * 100) + '%' : '—', '正确率') +
+      statCard(cards, '已复习卡片') + '</div>';
+
+    h += '<div class="card card-pad mb-24"><div class="spread mb-16"><b>各板块完成度</b>' +
+      '<span class="micro faint">按章节数计算</span></div>';
+    SEC.forEach(function (sec) {
+      var done = sec.chapters.filter(isRead).length;
+      var p = Math.round(done / sec.chapters.length * 100);
+      h += '<div class="mb-16"><div class="spread mb-4"><span class="small">' + esc(sec.zh) + '</span>' +
+        '<span class="micro tnum faint">' + done + '/' + sec.chapters.length + '</span></div>' +
+        '<div class="bar"><i style="width:' + p + '%;background:' + SEC_HUE[sec.no] + '"></i></div></div>';
+    });
+    h += '</div>';
+
+    h += '<div class="card card-pad"><div class="spread mb-16"><b>章节明细</b></div>' +
+      '<div class="stack gap-6">' + CH.map(function (c) {
+        var st = quizStat(c.no), cp = chapterProgress(c.no);
+        return '<div class="prog-row"><span class="chapter-no">' + String(c.no).padStart(2, '0') + '</span>' +
+          '<span class="flex1 small">' + esc(c.zh) + '</span>' +
+          (st ? '<span class="micro tnum faint" style="width:52px;text-align:right">' + st.rate + '%</span>' : '<span></span>') +
+          '<span class="bar" style="width:110px"><i style="width:' + cp + '%"></i></span></div>';
+      }).join('') + '</div></div>';
+
+    h += '<div class="mt-24 row gap-10"><button class="btn btn-ghost" id="resetAll">清空全部学习记录</button></div>';
+    h += '</div>';
+    return h;
+  };
+
+  /* ============================================================
+     Sheets
+     ============================================================ */
+  function openTerm(id) {
+    var t = termById[id];
+    if (!t) return;
+    var c = D.cur.byNo[t.ch];
+    var rel = (t.rel || []).map(function (r) { return termById[r]; }).filter(Boolean);
+    var h = '<div class="sheet-body">' +
+      '<div class="spread mb-4"><div>' +
+      '<div class="term-sheet-en">' + esc(t.en) + '</div>' +
+      '<div class="term-sheet-zh">' + esc(t.zh) + '</div></div>' +
+      '<button class="icon-btn" id="starTerm" data-id="' + t.id + '" title="收藏">' +
+      icon('pin') + '</button></div>' +
+      '<div class="row gap-6 mt-12 mb-20"><span class="chip chip-outline">第 ' + t.ch + ' 章 · ' + esc(c ? c.zh : '') + '</span>' +
+      '<span class="chip">' + esc(t.cat) + '</span></div>' +
+      '<div class="sheet-sec"><div class="sheet-sec-h">一句人话</div><p class="sheet-p">' + esc(t.zhDef) + '</p></div>' +
+      '<div class="sheet-sec"><div class="sheet-sec-h">English definition</div><p class="sheet-p en">' + esc(t.enDef) + '</p></div>' +
+      (t.eg ? '<div class="sheet-sec"><div class="sheet-sec-h">例子</div><p class="sheet-p">' + esc(t.eg) + '</p></div>' : '') +
+      (t.exam ? '<div class="sheet-sec exam"><div class="sheet-sec-h">' + icon('target') + '考试提示</div><p class="sheet-p">' + esc(t.exam) + '</p></div>' : '') +
+      (rel.length ? '<div class="sheet-sec"><div class="sheet-sec-h">相关术语</div><div class="row row-wrap gap-6">' +
+        rel.map(function (r) { return '<button class="chip chip-accent" data-term="' + r.id + '">' + esc(r.en) + '</button>'; }).join('') + '</div></div>' : '') +
+      '<div class="row gap-10 mt-24"><button class="btn btn-ghost btn-sm" data-term-nav="' + t.id + '" data-dir="-1">上一个</button>' +
+      '<button class="btn btn-ghost btn-sm" data-term-nav="' + t.id + '" data-dir="1">下一个</button>' +
+      '<a class="btn btn-quiet btn-sm" href="' + href('lesson', String(t.ch)) + '">去学这一章</a></div>' +
+      '</div>';
+    showSheet(h);
+  }
+
+  var sheetHost = null;
+  function showSheet(inner, wide) {
+    closeSheet();
+    var d = document.createElement('div');
+    d.className = 'scrim';
+    d.innerHTML = '<div class="sheet' + (wide ? ' sheet-wide' : '') + '">' + inner + '</div>';
+    d.addEventListener('click', function (e) { if (e.target === d) closeSheet(); });
+    document.body.appendChild(d);
+    sheetHost = d;
+    return d;
+  }
+  function closeSheet() {
+    if (sheetHost) { sheetHost.remove(); sheetHost = null; }
+  }
+
+  /* ============================================================
+     Command palette
+     ============================================================ */
+  function openSearch() {
+    var h = '<div class="sheet-head" style="padding:12px 18px">' + icon('search') +
+      '<input class="cmdk-input" id="cmdkInput" placeholder="搜索章节、术语、考点…" autocomplete="off">' +
+      '<kbd class="micro faint">ESC</kbd></div>' +
+      '<div class="cmdk-results" id="cmdkResults"></div>';
+    var d = showSheet(h, true);
+    var input = $('#cmdkInput', d);
+    var res = $('#cmdkResults', d);
+    input.focus();
+
+    function paint() {
+      var k = input.value.trim().toLowerCase();
+      var hits = [];
+      if (!k) {
+        hits = CH.slice(0, 6).map(function (c) {
+          return { kind: 'lesson', title: 'Ch' + c.no + ' · ' + c.zh, sub: c.en, no: c.no, icon: 'book' };
+        });
+        hits.push({ kind: 'view', title: '中英词库', sub: '浏览全部术语', view: 'glossary', icon: 'layers' });
+        hits.push({ kind: 'view', title: '术语词云', sub: '按权重可视化', view: 'cloud', icon: 'cloud' });
+      } else {
+        CH.forEach(function (c) {
+          if ((c.zh + ' ' + c.en).toLowerCase().indexOf(k) >= 0)
+            hits.push({ kind: 'lesson', title: 'Ch' + c.no + ' · ' + c.zh, sub: c.en, no: c.no, icon: 'book' });
+        });
+        D.terms.forEach(function (t) {
+          if ((t.en + ' ' + t.zh + ' ' + (t.zhDef || '')).toLowerCase().indexOf(k) >= 0)
+            hits.push({ kind: 'term', title: t.en + ' · ' + t.zh, sub: (t.zhDef || '').slice(0, 46), id: t.id, icon: 'layers' });
+        });
+        D.eps.forEach(function (e) {
+          if ((e.title + ' ' + (e.body || '')).toLowerCase().indexOf(k) >= 0)
+            hits.push({ kind: 'lesson', title: e.title, sub: '考点 · Ch' + e.ch, no: e.ch, icon: 'flag' });
+        });
+      }
+      res.innerHTML = hits.slice(0, 14).map(function (it, i) {
+        return '<button class="hit' + (i === 0 ? ' sel' : '') + '" data-hit="' + i + '">' +
+          '<span class="hit-icon">' + icon(it.icon) + '</span>' +
+          '<span class="hit-main"><span class="hit-title">' + esc(it.title) + '</span>' +
+          '<span class="hit-sub">' + esc(it.sub || '') + '</span></span></button>';
+      }).join('') || '<div class="empty"><div class="empty-title">没有结果</div></div>';
+      res._hits = hits.slice(0, 14);
+    }
+    input.addEventListener('input', paint);
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        var first = res.querySelector('.hit');
+        if (first) first.click();
+      }
+    });
+    res.addEventListener('click', function (e) {
+      var b = e.target.closest('.hit');
+      if (!b) return;
+      var it = res._hits[parseInt(b.getAttribute('data-hit'), 10)];
+      closeSheet();
+      if (it.kind === 'term') openTerm(it.id);
+      else if (it.kind === 'view') go(href(it.view));
+      else go(href('lesson', String(it.no)));
+    });
+    paint();
+  }
+
+  /* ============================================================
+     Router
+     ============================================================ */
+  function render() {
+    var r = U.parseHash();
+    var fn = VIEWS[r.view] || VIEWS.home;
+    var host = $('#view');
+    host.innerHTML = fn(r.param, r.query);
+    highlightNav();
+    window.scrollTo(0, 0);
+    // per-view wiring
+    if (r.view === 'lesson') afterLesson(parseInt(r.param, 10));
+    if (r.view === 'glossary') afterGlossary();
+    if (r.view === 'cloud' && window.Cloud) window.Cloud.mount();
+    if (r.view === 'export') afterExport();
+    if (r.view === 'practice') afterPractice(r);
+    if (r.view === 'methods') afterMethods();
+    if (r.view === 'review' && window.Flash) window.Flash.mount();
+    if (r.view === 'progress') afterProgress();
+    if (r.view === 'home') afterHome();
+  }
+
+  function afterHome() {
+    var big = $('.ring[data-big]');
+    if (big) {
+      var v = parseInt(big.getAttribute('data-ring'), 10) || 0;
+      var r = 46, c = 2 * Math.PI * r;
+      big.innerHTML = '<svg width="118" height="118" viewBox="0 0 118 118">' +
+        '<circle class="ring-track" cx="59" cy="59" r="' + r + '" fill="none" stroke-width="7"/>' +
+        '<circle class="ring-fill" cx="59" cy="59" r="' + r + '" fill="none" stroke-width="7" ' +
+        'stroke-dasharray="' + c + '" stroke-dashoffset="' + (c - c * v / 100) + '"/></svg>' +
+        '<div class="ring-label"><b>' + v + '%</b><span>OVERALL</span></div>';
+    }
+  }
+
+  function afterExport() {
+    function paint() {
+      var ex = exportTerms();
+      $('#expPreview').innerHTML = ex.items.slice(0, 8).map(function (t) {
+        return '<tr><td>' + esc(t.en) + '</td><td>' + esc(t.zh) + '</td>' +
+          '<td class="num">Ch' + t.ch + '</td></tr>';
+      }).join('') || '<tr><td colspan="3" class="faint">没有条目</td></tr>';
+    }
+    ['#expScope', '#expSort'].forEach(function (s) { $(s).addEventListener('change', paint); });
+    $$('#expFields input').forEach(function (i) { i.addEventListener('change', paint); });
+    $$('[data-exp]').forEach(function (b) {
+      b.addEventListener('click', function () { doExport(b.getAttribute('data-exp')); });
+    });
+    paint();
+  }
+
+  function afterPractice(r) {
+    if (window.__quizSession) {
+      window.Quiz.mount($('#quizMount'), window.__quizSession);
+      return;
+    }
+    var start = $('#startQuiz');
+    if (start) start.addEventListener('click', function () {
+      var ch = parseInt($('#quizCh').value, 10);
+      var type = $('#quizType').value;
+      var count = parseInt($('#quizCount').value, 10);
+      var mode = $('#quizMode').value;
+      window.Quiz.begin({ ch: ch, type: type, count: count, mode: mode, wrong: false });
+    });
+    var sw = $('#startWrong');
+    if (sw) sw.addEventListener('click', function () {
+      window.Quiz.begin({ ch: 0, type: 'all', count: 20, mode: 'practice', wrong: true });
+    });
+  }
+
+  function afterProgress() {
+    var b = $('#resetAll');
+    if (b) b.addEventListener('click', function () {
+      if (!confirm('确定清空所有学习记录？此操作不可撤销。')) return;
+      store.del('state'); S = Object.assign({}, DEFAULT_STATE); renderRail(); render();
+      toast('已清空');
+    });
+  }
+
+  /* ============================================================
+     Global events
+     ============================================================ */
+  function bindGlobal() {
+    document.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-term]');
+      if (t) { e.preventDefault(); openTerm(t.getAttribute('data-term')); return; }
+
+      var nav = e.target.closest('[data-term-nav]');
+      if (nav) {
+        var curId = nav.getAttribute('data-term-nav');
+        var dir = parseInt(nav.getAttribute('data-dir'), 10);
+        var idx = D.terms.findIndex(function (x) { return x.id === curId; });
+        var nt = D.terms[idx + dir];
+        if (nt) openTerm(nt.id);
+        return;
+      }
+
+      var star = e.target.closest('#starTerm');
+      if (star) {
+        var id = star.getAttribute('data-id');
+        if (S.stars[id]) { delete S.stars[id]; toast('已取消收藏'); }
+        else { S.stars[id] = 1; toast('已收藏'); }
+        save(); star.style.color = S.stars[id] ? 'var(--warn)' : ''; return;
+      }
+
+      var lf = e.target.closest('[data-learn-filter]');
+      if (lf) {
+        store.set('learnFilter', lf.getAttribute('data-learn-filter'));
+        render(); return;
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault(); openSearch();
+      }
+      if (e.key === 'Escape') closeSheet();
+    });
+
+    var searchBtn = $('#searchBtn');
+    if (searchBtn) searchBtn.addEventListener('click', openSearch);
+
+    var themeBtn = $('#themeBtn');
+    if (themeBtn) themeBtn.addEventListener('click', function () {
+      var cur = document.documentElement.getAttribute('data-theme');
+      var next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      store.set('theme', next);
+      renderTopbarInto();
+    });
+
+    var railToggle = $('#railToggle');
+    if (railToggle) railToggle.addEventListener('click', function () {
+      $('.rail').classList.toggle('open');
+    });
+  }
+
+  function renderTopbarInto() {
+    var host = $('#topbarHost');
+    if (host) host.innerHTML = renderTopbar();
+    // rebind
+    var s = $('#searchBtn'); if (s) s.addEventListener('click', openSearch);
+    var tb = $('#themeBtn'); if (tb) tb.addEventListener('click', function () {
+      var cur = document.documentElement.getAttribute('data-theme');
+      var next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      store.set('theme', next);
+      renderTopbarInto();
+    });
+  }
+
+  /* ============================================================
+     Boot
+     ============================================================ */
+  function boot() {
+    var saved = store.get('theme', 'auto');
+    var theme = saved;
+    if (saved === 'auto') {
+      theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', theme);
+
+    $('#topbarHost').innerHTML = renderTopbar();
+    renderRail();
+    bindGlobal();
+
+    // show rail toggle on small screens
+    var checkW = function () {
+      var btn = $('#railToggle');
+      if (btn) btn.style.display = window.innerWidth <= 900 ? 'grid' : 'none';
+    };
+    checkW();
+    window.addEventListener('resize', checkW);
+
+    window.addEventListener('hashchange', render);
+    if (!location.hash) location.replace('#/home');
+    render();
+
+    // mobile: close rail after nav
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('.rail-link')) $('.rail').classList.remove('open');
+    });
+  }
+
+  /* expose for quiz/flash */
+  window.App = {
+    D: D, S: S, save: save, recordAnswer: recordAnswer, markRead: markRead,
+    termById: termById, lessonByNo: lessonByNo, qById: qById,
+    render: render, openTerm: openTerm, closeSheet: closeSheet, showSheet: showSheet,
+    rich: rich, SC: { CH: CH, SEC: SEC, SEC_HUE: SEC_HUE },
+    isRead: isRead, chapterProgress: chapterProgress, quizStat: quizStat
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

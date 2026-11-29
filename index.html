@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Accounting Studio · 星辰咖啡 · 从零学会计</title>
+<meta name="description" content="基于 Cambridge IGCSE & O Level Accounting (2nd Edition) 的中英双语学习系统：27 章精讲、260+ 条中英术语、词云、九种题型题库与考点地图。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d1d1f'/%3E%3Ctext x='16' y='22' font-family='-apple-system,sans-serif' font-size='16' font-weight='700' fill='%23fff' text-anchor='middle'%3E%E2%9E%97%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/views.css">
+</head>
+<body>
+<div class="app">
+  <div id="topbarHost"></div>
+  <div class="layout">
+    <aside class="rail" id="rail"></aside>
+    <main class="main"><div id="view"></div></main>
+  </div>
+</div>
+
+<!-- 1. core -->
+<script src="assets/util.js"></script>
+
+<!-- 2. data（必须在 app.js 之前加载） -->
+<script src="data/curriculum.js"></script>
+<script src="data/glossary-a.js"></script>
+<script src="data/glossary-b.js"></script>
+<script src="data/lessons-a.js"></script>
+<script src="data/lessons-b.js"></script>
+<script src="data/lessons-c.js"></script>
+<script src="data/lessons-d.js"></script>
+<script src="data/exampoints.js"></script>
+<script src="data/commandwords.js"></script>
+<script src="data/questions-a.js"></script>
+<script src="data/questions-b.js"></script>
+<script src="data/questions-c.js"></script>
+<script src="data/questions-d.js"></script>
+<script src="data/generators.js"></script>
+
+<!-- 3. app -->
+<script src="assets/app.js"></script>
+<script src="assets/quiz.js"></script>
+<script src="assets/cloud.js"></script>
+<script src="assets/flash.js"></script>
+
+<script>
+/* 优雅降级：如果某个数据文件缺失，脚本会 404 但不阻塞；此处给出提示 */
+window.addEventListener('error', function (e) {
+  if (e.target && e.target.tagName === 'SCRIPT') {
+    console.warn('数据文件加载失败：', e.target.src);
+  }
+}, true);
+</script>
+</body>
+</html>
