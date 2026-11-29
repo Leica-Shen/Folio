@@ -161,6 +161,8 @@ accounting-studio/
 | 答题反馈（即时解析） | 闪卡复习 |
 | ![考点地图](preview/07-exams.png) | ![答题方法](preview/08-methods.png) |
 | 考点地图 | 答题方法（command words） |
+| ![题库语种](preview/09-practice.png) | ![公式速查](preview/10-reference.png) |
+| 题库（中英 / 纯英切换） | 公式速查 |
 
 ## 许可
 
