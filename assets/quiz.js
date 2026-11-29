@@ -11,6 +11,15 @@
     mcq: '单项选择', tf: '判断对错', fill: '概念填空', numeric: '计算',
     journal: '借贷分录', table: '填表', match: '术语配对', order: '步骤排序', short: '简答'
   };
+  var TYPE_NAME_EN = {
+    mcq: 'Multiple choice', tf: 'True / false', fill: 'Fill in', numeric: 'Calculation',
+    journal: 'Journal entry', table: 'Complete the table', match: 'Matching',
+    order: 'Ordering', short: 'Short answer'
+  };
+  function isEn() { return !!(session && session.cfg && session.cfg.lang === 'en'); }
+  function tn(t) { return isEn() ? (TYPE_NAME_EN[t] || t) : (TYPE_NAME[t] || t); }
+  function L(en, zh) { return isEn() ? en : zh; }
+
   var TYPE_HINT = {
     mcq: '选一个最合适的', tf: '判断下面这句话对不对', fill: '在空格里填术语（中英文都接受）',
     numeric: '算出数字，不用写单位', journal: '为下面的交易编制分录：选科目、选借贷、填金额',
@@ -28,10 +37,16 @@
   function poolFor(cfg) {
     var Dd = D();
     var out = [];
+    var lang = cfg.lang === 'en' ? 'en' : 'zh';
+    /* 中英模式只取双语题；纯英模式只取英文题 */
+    function langOk(q) {
+      var ql = q.lang || 'zh';
+      return lang === 'en' ? ql === 'en' : ql !== 'en';
+    }
     if (cfg.wrong) {
       Object.keys(S().wrong).forEach(function (id) {
         var q = Dd.qs.find(function (x) { return x.id === id; });
-        if (q) out.push(q);
+        if (q && langOk(q)) out.push(q);
       });
       return U.shuffle(out);
     }
@@ -39,12 +54,13 @@
     Dd.qs.forEach(function (q) {
       if (cfg.ch && q.ch !== cfg.ch) return;
       if (types && q.type !== types) return;
+      if (!langOk(q)) return;
       out.push(q);
     });
-    // top up with generated questions where supported
     var genTypes = ['numeric', 'journal', 'table'];
     var wanted = cfg.type === 'all' ? null : cfg.type;
-    var canGen = genTypes.filter(function (g) { return (!wanted || wanted === g) && Dd.gen[g]; });
+    var genSrc = lang === 'en' ? (window.GENERATORS_EN || {}) : Dd.gen;
+    var canGen = genTypes.filter(function (g) { return (!wanted || wanted === g) && genSrc[g]; });
     var need = cfg.count - out.length;
     var genPool = [];
     if (canGen.length && cfg.count) {
@@ -54,7 +70,7 @@
         var g = canGen[genPool.length % canGen.length];
         var ch = cfg.ch || (1 + Math.floor(Math.random() * 27));
         try {
-          var made = Dd.gen[g]({ ch: ch });
+          var made = genSrc[g]({ ch: ch });
           if (made) { made._gen = true; genPool.push(made); }
         } catch (e) { /* ignore */ }
       }
@@ -64,14 +80,13 @@
     var merged = out.concat(U.shuffle(genPool));
     return merged.slice(0, cfg.count);
   }
-
   function begin(cfg) {
     var items = poolFor(cfg);
     if (!items.length) {
       var el0 = document.getElementById('quizMount') || document.getElementById('view');
       if (el0) el0.innerHTML = '<div class="empty">' + U.icon('search') +
         '<div class="empty-title">这个组合暂时没有题目</div>' +
-        '<div class="small muted">换一个题型，或者把范围改成「全书混合」。</div>' +
+        '<div class="small muted">换一个题型、把范围改成「全书混合」，或切换题库语种。</div>' +
         '<div class="mt-16"><a class="btn btn-ghost" href="#/practice">重新选择</a></div></div>';
       return;
     }
@@ -93,6 +108,61 @@
     render();
   }
 
+  /* 答题点位图：一眼看到整组题的进度与对错 */
+  function dotMap() {
+    var h = '<div class="qdots">';
+    session.items.forEach(function (q, i) {
+      var cls = 'qdot';
+      var r = session.results[i];
+      if (r) cls += r.ok ? ' ok' : ' bad';
+      else if (i === session.idx) cls += ' cur';
+      else cls += ' next';
+      h += '<span class="' + cls + '" title="第 ' + (i + 1) + ' 题"></span>';
+    });
+    return h + '</div>';
+  }
+
+  /* 空提交：抖动 + 提示，不静默失败 */
+  function shake(el, msg) {
+    if (el) {
+      el.classList.add('nudge');
+      setTimeout(function () { el.classList.remove('nudge'); }, 360);
+    }
+    U.toast(msg || '先填写再提交', 'alert');
+  }
+
+  /* 键盘作答：1–4 / A–D 选项，T/F 判断，Enter 下一题 */
+  var keyHandler = null;
+  function bindKeys(q, answered) {
+    if (keyHandler) { document.removeEventListener('keydown', keyHandler); keyHandler = null; }
+    keyHandler = function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var tag = (e.target && e.target.tagName) || '';
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+      if (e.key === 'Enter') {
+        var nb = document.getElementById('nextQ');
+        if (nb) { e.preventDefault(); nb.click(); }
+        return;
+      }
+      if (answered) return;
+      var k = String(e.key).toLowerCase();
+      if (q.type === 'mcq') {
+        var idx = -1;
+        if (k >= '1' && k <= '9') idx = parseInt(k, 10) - 1;
+        else if (k.length === 1 && k >= 'a' && k <= 'z') idx = k.charCodeAt(0) - 97;
+        if (idx >= 0 && idx < q.options.length) {
+          e.preventDefault();
+          var b = document.querySelector('[data-opt="' + idx + '"]');
+          if (b) b.click();
+        }
+      } else if (q.type === 'tf') {
+        if (k === 't' || k === '1') { e.preventDefault(); var bt = document.querySelector('[data-tf="true"]'); if (bt) bt.click(); }
+        else if (k === 'f' || k === '2') { e.preventDefault(); var bf = document.querySelector('[data-tf="false"]'); if (bf) bf.click(); }
+      }
+    };
+    document.addEventListener('keydown', keyHandler);
+  }
+
   function render() {
     if (!session) return;
     var el = mountEl || $('#quizMount');
@@ -106,14 +176,15 @@
 
     var h = '<div class="quiz-shell">' +
       '<div class="quiz-head-row">' +
-      '<button class="btn btn-quiet btn-sm" id="quitQuiz">退出</button>' +
+      '<button class="btn btn-quiet btn-sm" id="quitQuiz">' + L('Exit', '退出') + '</button>' +
       '<div class="row gap-12 flex1" style="justify-content:flex-end">' +
       '<span class="quiz-progress-text">' + (session.idx + 1) + ' / ' + session.items.length + '</span>' +
-      '<span class="chip chip-ok tnum" id="liveScore">' + session.results.filter(function (r) { return r && r.ok; }).length + ' 对</span>' +
+      '<span class="chip chip-ok tnum" id="liveScore">' + session.results.filter(function (r) { return r && r.ok; }).length + L(' correct', ' 对') + '</span>' +
       '</div></div>' +
-      '<div class="bar thin mb-20"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="bar thin mb-12"><i style="width:' + pct + '%"></i></div>' +
+      dotMap() +
       '<div class="quiz-card">' +
-      '<div class="row gap-8 mb-8"><span class="q-badge">' + (TYPE_NAME[q.type] || q.type) + '</span>' +
+      '<div class="row gap-8 mb-8"><span class="q-badge">' + tn(q.type) + '</span>' +
       '<span class="micro faint">Ch' + q.ch + (q._gen ? ' · 生成题' : '') + '</span>' +
       (q.paper ? '<span class="chip chip-outline micro">' + esc(q.paper) + '</span>' : '') +
       '<span class="q-mark">' + (q.marks ? q.marks + ' 分' : '') + '</span></div>' +
@@ -122,12 +193,14 @@
 
     el.innerHTML = h;
     $('#quitQuiz').addEventListener('click', function () {
+      if (keyHandler) { document.removeEventListener('keydown', keyHandler); keyHandler = null; }
       session = null; window.__quizSession = null;
       location.hash = '#/practice'; window.App.render();
     });
     var body = $('#qBody');
     body.innerHTML = renderStem(q) + renderInput(q, answered);
     wire(q, answered);
+    bindKeys(q, answered);
   }
 
   function renderStem(q) {
@@ -182,7 +255,7 @@
             '</div>';
         }
         return '<div class="mt-12">' + inputs + '</div>' +
-          (done ? '' : '<div class="mt-16"><button class="btn btn-primary" id="submitQ">提交答案</button></div>') +
+          (done ? '' : '<div class="mt-16"><button class="btn btn-primary" id="submitQ">' + L('Submit answer', '提交答案') + '</button></div>') +
           (done ? feedbackHtml(q, answered.ok) : '');
 
       case 'numeric':
@@ -193,7 +266,7 @@
           (q.unit ? '<span class="muted small">' + esc(q.unit) + '</span>' : '') +
           (done ? '<span class="chip ' + (answered.ok ? 'chip-ok' : 'chip-bad') + '">答案 ' + esc(q.prefix || '') + U.num(q.answer) + '</span>' : '') +
           '</div>' +
-          (done ? '' : '<div class="mt-16"><button class="btn btn-primary" id="submitQ">提交答案</button></div>') +
+          (done ? '' : '<div class="mt-16"><button class="btn btn-primary" id="submitQ">' + L('Submit answer', '提交答案') + '</button></div>') +
           (done ? feedbackHtml(q, answered.ok) : '');
 
       case 'journal':
@@ -217,7 +290,8 @@
   function feedbackHtml(q, ok) {
     var ex = q.explain || '';
     return '<div class="feedback ' + (ok ? 'ok' : 'bad') + '">' +
-      '<div class="feedback-head">' + icon(ok ? 'check' : 'x') + (ok ? '答对了' : '再看一眼') + '</div>' +
+      '<div class="feedback-head">' + icon(ok ? 'check' : 'x') +
+      (ok ? L('Correct', '答对了') : L('Not quite', '再看一眼')) + '</div>' +
       '<div class="feedback-body">' + (ex ? window.App.rich(ex) : '') + '</div></div>';
   }
 
@@ -250,7 +324,7 @@
     if (!done) {
       h += '<button class="btn btn-ghost btn-sm" id="jAdd">' + icon('plus') + '增加一行</button>' +
         '<div class="jsum" id="jSum"></div>' +
-        '<div class="mt-10"><button class="btn btn-primary" id="submitQ">提交分录</button></div>';
+        '<div class="mt-10"><button class="btn btn-primary" id="submitQ">' + L('Submit entries', '提交分录') + '</button></div>';
     } else {
       h += '<div class="jsum">' + jSummary(answered.rows) + '</div>';
       h += '<div class="mt-16"><div class="micro faint mb-8">参考答案</div>' +
@@ -304,7 +378,7 @@
     });
     h += '</tbody></table></div>';
     h += done ? feedbackHtml(q, answered.ok)
-      : '<div class="mt-16"><button class="btn btn-primary" id="submitQ">提交表格</button></div>';
+      : '<div class="mt-16"><button class="btn btn-primary" id="submitQ">' + L('Submit table', '提交表格') + '</button></div>';
     return h;
   }
 
@@ -360,16 +434,16 @@
         '</div>';
     }).join('') + '</div>';
     h += done ? feedbackHtml(q, answered.ok)
-      : '<div class="mt-16"><button class="btn btn-primary" id="submitQ">提交顺序</button></div>';
+      : '<div class="mt-16"><button class="btn btn-primary" id="submitQ">' + L('Submit order', '提交顺序') + '</button></div>';
     return h;
   }
 
   /* ---- short ---- */
   function shortUI(q, answered) {
     var done = !!answered;
-    var h = '<textarea class="sa-input' + '" id="saIn" placeholder="用中文或英文作答都可以…"' +
+    var h = '<textarea class="sa-input' + '" id="saIn" placeholder="' + L('Type your answer in English…', '用中文或英文作答都可以…') + '"' +
       (done ? ' disabled' : '') + '>' + (done ? esc(answered.val) : '') + '</textarea>';
-    if (!done) h += '<div class="mt-12"><button class="btn btn-primary" id="submitQ">提交，看参考答案</button></div>';
+    if (!done) h += '<div class="mt-12"><button class="btn btn-primary" id="submitQ">' + L('Submit and view the model answer', '提交，看参考答案') + '</button></div>';
     if (done) {
       h += '<div class="mt-16"><div class="micro faint mb-8">参考答案（' + (q.marks || 2) + ' 分）</div>' +
         '<div class="model-answer">' + window.App.rich(q.model) + '</div>';
@@ -382,8 +456,8 @@
           }).join('') + '</div></div>';
       }
       h += '<div class="mt-16 row gap-10"><span class="small muted">对照参考答案，你给自己打几分？</span>' +
-        '<button class="btn btn-ghost btn-sm" data-self="1">算对</button>' +
-        '<button class="btn btn-ghost btn-sm" data-self="0">算错，再看一遍</button></div>';
+        '<button class="btn btn-ghost btn-sm" data-self="1">' + L('Correct', '算对') + '</button>' +
+        '<button class="btn btn-ghost btn-sm" data-self="0">' + L('Incorrect — review again', '算错，再看一遍') + '</button></div>';
     }
     return h;
   }
@@ -546,6 +620,7 @@
   /* ---------------- checkers ---------------- */
   function doFill(q) {
     var vals = $$('.fill-in').map(function (i) { return i.value.trim(); });
+    if (vals.every(function (v) { return !v; })) { shake($('.fill-in')); return; }
     var detail = [], correct = [], ok = true;
     vals.forEach(function (v, i) {
       var accepts = (q.answers[i] || []).map(function (s) { return String(s).toLowerCase().replace(/[\s\-_]/g, ''); });
@@ -559,6 +634,7 @@
 
   function doNumeric(q) {
     var raw = $('#numIn').value.replace(/[^0-9.\-]/g, '');
+    if (!raw.trim()) { shake($('#numIn')); return; }
     var v = parseFloat(raw);
     var tol = q.tol == null ? 0.01 : q.tol;
     var ok = !isNaN(v) && Math.abs(v - q.answer) <= tol;
@@ -567,6 +643,7 @@
 
   function doJournal(q) {
     var rows = jState.rows.filter(function (r) { return r.a && String(r.v).trim() !== ''; });
+    if (!rows.length) { shake($('.jtable'), '至少填一行分录'); return; }
     var norm = function (s) { return String(s || '').toLowerCase().replace(/[\s\-_、]/g, ''); };
     var exp = q.entries.map(function (e) { return norm(e.a) + '|' + e.s + '|' + (Number(e.v) || 0); });
     var got = rows.map(function (r) {
@@ -578,6 +655,7 @@
 
   function doTable(q) {
     var inputs = $$('[data-cell]');
+    if (!inputs.some(function (i) { return String(i.value).trim(); })) { shake(inputs[0], '至少填一个空格'); return; }
     var vals = [], detail = [], ok = true;
     var ai = 0;
     q.rows.forEach(function (r) {
@@ -605,6 +683,7 @@
 
   function doShort(q) {
     var val = $('#saIn').value.trim();
+    if (!val) { shake($('#saIn'), '先写几句再提交'); return; }
     // replace current answer in place (no scoring yet)
     var el = mountEl || $('#quizMount');
     var body = $('#qBody');
@@ -647,7 +726,7 @@
     d.style.display = 'flex';
     d.style.justifyContent = 'flex-end';
     d.innerHTML = '<button class="btn btn-primary" id="nextQ">' +
-      (session.idx === session.items.length - 1 ? '看结果' : '下一题') + ' ' + icon('arrow') + '</button>';
+      (session.idx === session.items.length - 1 ? L('See results', '看结果') : L('Next question', '下一题')) + ' ' + icon('arrow') + '</button>';
     body.appendChild(d);
     $('#nextQ').addEventListener('click', function () {
       session.idx++;
@@ -670,25 +749,25 @@
     var wrongItems = session.items.filter(function (q, i) { return session.results[i] && !session.results[i].ok; });
 
     var h = '<div class="quiz-shell"><div class="quiz-card quiz-done">' +
-      '<div class="micro faint mb-12">本次练习</div>' +
+      '<div class="micro faint mb-12">' + L('Session summary', '本次练习') + '</div>' +
       '<div class="quiz-score">' + correct + ' <small>/ ' + total + '</small></div>' +
       '<div class="mt-12"><span class="chip ' + (pct >= 80 ? 'chip-ok' : pct >= 60 ? 'chip-warn' : 'chip-bad') + '">' +
-      pct + '% 正确</span> <span class="chip">' + Object.keys(byType).length + ' 种题型</span></div>' +
+      pct + '% ' + L('correct', '正确') + '</span> <span class="chip">' + Object.keys(byType).length + ' ' + L('question types', '种题型') + '</span></div>' +
       '<div class="row gap-10 mt-24" style="justify-content:center">' +
-      '<button class="btn btn-primary" id="againBtn">再来一组</button>' +
-      '<button class="btn btn-ghost" id="backBtn">返回题库</button>' +
+      '<button class="btn btn-primary" id="againBtn">' + L('Practise again', '再来一组') + '</button>' +
+      '<button class="btn btn-ghost" id="backBtn">' + L('Back to practice', '返回题库') + '</button>' +
       '</div>' +
       '<div class="divider"></div>' +
       '<div class="grid grid-3 gap-10" style="text-align:left">' +
       Object.keys(byType).map(function (t) {
         var v = byType[t];
         return '<div class="stat"><div class="stat-num" style="font-size:1.1rem">' + v.c + '/' + v.n + '</div>' +
-          '<div class="stat-label">' + (TYPE_NAME[t] || t) + '</div></div>';
+          '<div class="stat-label">' + tn(t) + '</div></div>';
       }).join('') + '</div>' +
       (wrongItems.length ? '<div class="mt-24" style="text-align:left"><div class="micro faint mb-8">做错的题（' + wrongItems.length + '）</div>' +
         '<div class="stack gap-8">' + wrongItems.map(function (q) {
           return '<div class="card" style="padding:12px 14px;box-shadow:none">' +
-            '<div class="row gap-8 mb-4"><span class="chip chip-outline micro">' + TYPE_NAME[q.type] + '</span>' +
+            '<div class="row gap-8 mb-4"><span class="chip chip-outline micro">' + tn(q.type) + '</span>' +
             '<span class="micro faint">Ch' + q.ch + '</span></div>' +
             '<div class="small">' + inline((q.stem || '').replace(/\{\{\d+\}\}/g, '＿')) + '</div></div>';
         }).join('') + '</div></div>' : '') +

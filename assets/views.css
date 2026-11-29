@@ -526,3 +526,121 @@
 .cw-q { font-size: 0.85rem; color: var(--text-2); margin-bottom: 5px; }
 .cw-a { font-size: 0.86rem; line-height: 1.6; padding-left: 11px; border-left: 2px solid var(--ok); }
 @media (max-width: 760px) { .cw-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ============================================================
+   交互反馈增强
+   ============================================================ */
+
+/* 阅读进度：贴在顶栏下沿的发丝线 */
+.readbar {
+  position: fixed; left: 0; right: 0; top: var(--bar); height: 2px;
+  z-index: 55; background: transparent; pointer-events: none;
+}
+.readbar > i {
+  display: block; height: 100%; width: 0;
+  background: var(--accent); opacity: .85;
+  transition: width .12s linear;
+}
+
+/* 答题点位图 */
+.qdots { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 18px; }
+.qdot {
+  width: 8px; height: 8px; border-radius: 99px; background: var(--surface-3);
+  transition: background var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.qdot.ok { background: var(--ok); }
+.qdot.bad { background: var(--bad); }
+.qdot.cur { background: var(--accent); transform: scale(1.45); }
+.qdot.next { background: var(--surface-3); }
+
+/* 键盘提示 */
+.kbdhint {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 0.72rem; color: var(--text-4);
+}
+.kbdhint kbd {
+  font-size: 0.68rem; padding: 1px 5px; border-radius: 4px;
+  background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-3);
+}
+
+/* 自检计数 */
+.selfcheck-bar { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.selfcheck-bar .bar { width: 84px; }
+.selfcheck-count {
+  font-size: 0.72rem; color: var(--text-3); font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.selfcheck-count.done { color: var(--ok); font-weight: 600; }
+
+/* 空提交抖动 */
+@keyframes nudge {
+  0%,100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  60% { transform: translateX(5px); }
+}
+.nudge { animation: nudge .32s var(--ease); }
+
+/* 选项键盘焦点 */
+.miniq-opt:focus-visible, .opt:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.opt[data-key]::after {
+  content: attr(data-key);
+  margin-left: auto; font-size: 0.68rem; color: var(--text-4);
+  font-family: var(--mono); padding-left: 8px;
+}
+
+/* 章末速测结果条 */
+.miniq-score {
+  display: flex; align-items: center; gap: 8px; margin: 6px 0 14px;
+  font-size: 0.82rem; color: var(--text-2);
+}
+.miniq-score b { font-size: 1rem; letter-spacing: -0.02em; }
+.miniq-score.all { color: var(--ok); }
+
+/* 提交按钮的“已提交”过渡 */
+.btn[data-busy] { opacity: .7; pointer-events: none; }
+
+/* ---------- 公式速查 / 易错点 ---------- */
+.fgroup {
+  border-radius: var(--r-lg); background: var(--surface);
+  border: 1px solid var(--line-2); box-shadow: var(--sh-1);
+  margin-bottom: 14px; overflow: hidden;
+}
+.fgroup-head {
+  display: flex; align-items: center; gap: 8px; padding: 12px 18px;
+  background: var(--surface-2); border-bottom: 1px solid var(--line-2);
+}
+.fgroup-name { font-size: 0.88rem; font-weight: 600; letter-spacing: -0.01em; }
+.fgroup-head .chip { margin-left: auto; }
+.frow {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 1.15fr);
+  gap: 16px; align-items: baseline; padding: 11px 18px;
+  border-bottom: 1px solid var(--line-2);
+}
+.frow:last-child { border-bottom: 0; }
+.frow-l { display: flex; flex-direction: column; gap: 2px; }
+.frow-l b { font-size: 0.875rem; font-weight: 500; }
+.frow-note { font-size: 0.78rem; color: var(--text-3); line-height: 1.45; }
+.fform {
+  font-family: var(--mono); font-size: 0.83rem; line-height: 1.55;
+  background: var(--accent-soft); color: var(--text);
+  padding: 7px 11px; border-radius: var(--r-sm); display: block;
+  border-left: 2px solid var(--accent);
+}
+.traprow { display: flex; gap: 12px; padding: 11px 18px; border-bottom: 1px solid var(--line-2); }
+.traprow:last-child { border-bottom: 0; }
+.traprow-ch {
+  font-family: var(--mono); font-size: 0.7rem; color: var(--text-4);
+  flex: none; padding-top: 3px; width: 34px;
+}
+.traprow-b { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.traprow-b b { font-size: 0.86rem; font-weight: 500; }
+.traprow-b span { font-size: 0.83rem; color: var(--bad); line-height: 1.55; }
+@media (max-width: 820px) {
+  .frow { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
+
+/* ---------- 题库语种切换 ---------- */
+.langbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.langbar .seg button { padding: 0 14px; }

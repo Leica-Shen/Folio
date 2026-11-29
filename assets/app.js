@@ -16,13 +16,14 @@
     eps: window.EXAMPTS || [],
     gen: window.GENERATORS || {},
     cw: window.COMMANDWORDS || [],
+    formulas: window.FORMULAS || [],
     cur: window.CURRICULUM
   };
 
   var termById = {}, lessonByNo = {}, qById = {}, epById = {};
   D.terms.forEach(function (t) { termById[t.id] = t; });
   D.lessons.forEach(function (l) { lessonByNo[l.no] = l; });
-  D.qs.forEach(function (q) { qById[q.id] = q; });
+  D.qs.forEach(function (q) { if (!q.lang) q.lang = 'zh'; qById[q.id] = q; });
   D.eps.forEach(function (e) { epById[e.id] = e; });
 
   var CH = D.cur.chapters;
@@ -334,6 +335,7 @@
     { group: '练', items: [
       { view: 'practice', label: '题库练习', icon: 'target' },
       { view: 'methods', label: '答题方法', icon: 'pen' },
+      { view: 'reference', label: '公式速查', icon: 'calculator' },
       { view: 'exams', label: '考点地图', icon: 'flag' },
       { view: 'review', label: '闪卡复习', icon: 'cards' }
     ] },
@@ -416,7 +418,9 @@
     var pool = miniPool(no);
     if (!pool.length) return '';
     var h = '<div class="miniq mt-32"><div class="miniq-h">' + icon('target') +
-      '章末速测 <span class="micro faint">' + pool.length + ' 题 · 点选项即时判分</span></div>';
+      '章末速测 <span class="micro faint">' + pool.length + ' 题 · 点选项即时判分</span>' +
+      '<span class="miniq-score" id="miniqScore" style="margin-left:auto"></span></div>'
+      + '';
     pool.forEach(function (q, qi) {
       h += '<div class="miniq-item" data-mq="' + qi + '">' +
         '<div class="miniq-stem"><b>' + (qi + 1) + '.</b> ' + inline(q.stem) + '</div>' +
@@ -576,7 +580,8 @@
     var tm = buildTermMap(no);
     var coreTerms = chTerms.slice().sort(function (a, b) { return b.w - a.w; }).slice(0, 4);
 
-    var h = '<div class="view-in">' +
+    var h = '<div class="readbar" id="readBar"><i></i></div>' +
+      '<div class="view-in">' +
       '<div class="lesson-head">' +
       '<div class="row gap-8 mb-12"><a class="btn-quiet btn" href="' + href('learn') + '">' + icon('chevron') + ' 课程</a>' +
       '<span class="faint micro">·</span>' +
@@ -630,8 +635,14 @@
     /* 学完自检 */
     if (l.summary && l.summary.length) {
       var checks = (S.check[no] || []);
+      var doneN = checks.filter(Boolean).length, totalN = l.summary.length;
       h += '<div class="selfcheck mt-32"><div class="selfcheck-h">' + icon('target') +
-        '学完自检 <span class="micro faint">能打勾的才是真会了</span></div><div class="selfcheck-list">' +
+        '<span>学完自检</span><span class="micro faint">能打勾的才是真会了</span>' +
+        '<span class="selfcheck-bar"><span class="bar thin"><i id="scBar" style="width:' +
+        Math.round(doneN / totalN * 100) + '%"></i></span>' +
+        '<span class="selfcheck-count' + (doneN === totalN ? ' done' : '') + '" id="scCount">' +
+        doneN + '/' + totalN + (doneN === totalN ? ' 全部通过' : '') + '</span></span>' +
+        '</div><div class="selfcheck-list">' +
         l.summary.map(function (t, i) {
           var on = !!checks[i];
           return '<label class="selfcheck-row' + (on ? ' on' : '') + '">' +
@@ -723,6 +734,16 @@
       arr[i] = cb.checked;
       save();
       cb.closest('.selfcheck-row').classList.toggle('on', cb.checked);
+      var rows = $$('.selfcheck-row');
+      var done = rows.filter(function (r) { return r.classList.contains('on'); }).length;
+      var total = rows.length;
+      var cnt = $('#scCount'), bar = $('#scBar');
+      if (cnt) {
+        cnt.textContent = done + '/' + total + (done === total ? ' 全部通过' : '');
+        cnt.classList.toggle('done', done === total);
+      }
+      if (bar) bar.style.width = Math.round(done / total * 100) + '%';
+      if (done === total && total > 0) toast('这一章的自检全部通过', 'check');
     });
 
     /* 章末速测 */
@@ -752,19 +773,44 @@
         fb.hidden = false;
         fb.className = 'miniq-fb ' + (ok ? 'ok' : 'bad');
         fb.innerHTML = '<b>' + (ok ? '答对了' : '不对') + '</b>　' + (q.explain ? inline(q.explain) : '');
+        /* 统计：已答几题、对几题 */
+        var boxes = $$('.miniq-item');
+        var answeredN = 0, correctN = 0;
+        boxes.forEach(function (b) {
+          var opts = $$('.miniq-opt', b);
+          if (opts.length && opts[0].disabled) {
+            answeredN++;
+            if ($$('.miniq-opt.ok', b).length) correctN++;
+          }
+        });
+        var stat = $('#miniqScore');
+        if (stat) {
+          if (answeredN === boxes.length) {
+            stat.className = 'miniq-score' + (correctN === boxes.length ? ' all' : '');
+            stat.innerHTML = '<b>' + correctN + '/' + boxes.length + '</b>' +
+              (correctN === boxes.length ? ' 全对' : ' 正确') ;
+          } else {
+            stat.textContent = answeredN + '/' + boxes.length + ' 已答';
+          }
+        }
       });
     }
 
     /* reading progress: mark as read after 70% scroll */
     var done = false;
     var onScroll = function () {
-      if (done) return;
       var el = $('#lessonBody');
       if (!el) return;
       var rect = el.getBoundingClientRect();
       var total = rect.height - window.innerHeight;
       var seen = -rect.top;
-      if (total <= 0 || seen / total > 0.75) { done = true; markRead(no); window.removeEventListener('scroll', onScroll); }
+      var p = total <= 0 ? 100 : Math.max(0, Math.min(100, seen / total * 100));
+      var bar = $('#readBar i');
+      if (bar) bar.style.width = p + '%';
+      if (!done && (total <= 0 || seen / total > 0.75)) {
+        done = true; markRead(no);
+        window.removeEventListener('scroll', onScroll);
+      }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     setTimeout(onScroll, 600);
@@ -1027,9 +1073,19 @@
     var counts = {};
     types.forEach(function (t) { counts[t] = D.qs.filter(function (x) { return x.type === t; }).length; });
 
+    var nZh = D.qs.filter(function (q) { return (q.lang || 'zh') !== 'en'; }).length;
+    var nEn = D.qs.filter(function (q) { return q.lang === 'en'; }).length;
+    var lang = store.get('quizLang', 'zh');
+
     var h = '<div class="view-in"><div class="eyebrow accent">题库练习</div>' +
-      '<h1 class="h1 mb-4">九种题型，' + D.qs.length + ' 道静态题 + 无限生成题</h1>' +
-      '<p class="lead mb-24">选择范围开始。计算、分录、填表类题目由生成器出题，数字每次都不同，答案由公式算出。</p>';
+      '<h1 class="h1 mb-4">九种题型 · 中英 ' + nZh + ' 题 / 纯英 ' + nEn + ' 题</h1>' +
+      '<p class="lead mb-20">选语种与范围开始。纯英模式全部使用英文题干与选项，并按英文术语判分；计算、分录、填表由生成器出题，两边都有。</p>';
+
+    h += '<div class="langbar mb-20"><span class="micro faint">题库语种</span>' +
+      '<div class="seg" id="quizLangSeg">' +
+      '<button data-lang="zh" class="' + (lang === 'zh' ? 'on' : '') + '">中英对照 ' + nZh + '</button>' +
+      '<button data-lang="en" class="' + (lang === 'en' ? 'on' : '') + '">纯英 English ' + nEn + '</button>' +
+      '</div><span class="micro faint" id="langHint"></span></div>';
 
     h += '<div class="card card-pad mb-20">' +
       '<div class="grid grid-2 gap-20">' +
@@ -1066,6 +1122,63 @@
     h += '</div>';
     return h;
   };
+
+  /* ---------- reference（公式速查 + 易错点） ---------- */
+  VIEWS.reference = function () {
+    var nTraps = D.eps.filter(function (e) { return e.trap; }).length;
+    return '<div class="view-in"><div class="eyebrow accent">速查</div>' +
+      '<h1 class="h1 mb-4">考试时要用的公式，都在这一页</h1>' +
+      '<p class="lead mb-20">左边是算的，右边是容易算错的。考前十分钟扫一遍，比再刷十道题有用。</p>' +
+      '<div class="pill-tabs mb-20" id="refTabs">' +
+      '<button class="pill-tab on" data-ref="formula">公式 ' + D.formulas.length + ' 组</button>' +
+      '<button class="pill-tab" data-ref="trap">易错点 ' + nTraps + ' 条</button>' +
+      '</div><div id="refBody"></div></div>';
+  };
+
+  function afterReference() {
+    var body = $('#refBody');
+    var tab = 'formula';
+    function paint() {
+      if (tab === 'formula') {
+        body.innerHTML = D.formulas.map(function (g) {
+          return '<div class="fgroup"><div class="fgroup-head"><span class="fgroup-name">' + esc(g.zh) + '</span>' +
+            '<span class="chip chip-outline micro">Ch' + g.ch.join(' / ') + '</span></div>' +
+            g.items.map(function (it) {
+              return '<div class="frow"><div class="frow-l"><b>' + esc(it.name) + '</b>' +
+                (it.note ? '<span class="frow-note">' + inline(it.note) + '</span>' : '') + '</div>' +
+                '<code class="fform">' + inline(it.f) + '</code></div>';
+            }).join('') + '</div>';
+        }).join('');
+        return;
+      }
+      /* 易错点：按板块聚合 */
+      var h = '';
+      SEC.forEach(function (sec) {
+        var items = D.eps.filter(function (e) {
+          var c = D.cur.byNo[e.ch];
+          return c && c.sec === sec.no && e.trap;
+        });
+        if (!items.length) return;
+        h += '<div class="fgroup"><div class="fgroup-head"><span class="path-dot" style="background:' +
+          SEC_HUE[sec.no] + '"></span><span class="fgroup-name">板块 ' + sec.no + ' · ' + esc(sec.zh) + '</span>' +
+          '<span class="chip chip-outline micro">' + items.length + ' 条</span></div>' +
+          items.map(function (e) {
+            return '<div class="traprow"><span class="traprow-ch">Ch' + e.ch + '</span>' +
+              '<div class="traprow-b"><b>' + esc(e.title) + '</b>' +
+              '<span>' + inline(e.trap) + '</span></div></div>';
+          }).join('') + '</div>';
+      });
+      body.innerHTML = h;
+    }
+    $('#refTabs').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ref]');
+      if (!b) return;
+      tab = b.getAttribute('data-ref');
+      $$('#refTabs .pill-tab').forEach(function (x) { x.classList.toggle('on', x === b); });
+      paint();
+    });
+    paint();
+  }
 
   /* ---------- methods（command words） ---------- */
   VIEWS.methods = function () {
@@ -1327,6 +1440,7 @@
     if (r.view === 'export') afterExport();
     if (r.view === 'practice') afterPractice(r);
     if (r.view === 'methods') afterMethods();
+    if (r.view === 'reference') afterReference();
     if (r.view === 'review' && window.Flash) window.Flash.mount();
     if (r.view === 'progress') afterProgress();
     if (r.view === 'home') afterHome();
@@ -1366,17 +1480,39 @@
       window.Quiz.mount($('#quizMount'), window.__quizSession);
       return;
     }
+    var seg = $('#quizLangSeg');
+    var hint = $('#langHint');
+    function currentLang() {
+      var on = $('#quizLangSeg .on');
+      return on ? on.getAttribute('data-lang') : 'zh';
+    }
+    function paintHint() {
+      if (!hint) return;
+      var l = currentLang();
+      hint.textContent = l === 'en'
+        ? '英文题干 · 英文选项 · 英文解析'
+        : '中文讲解 · 保留英文术语';
+    }
+    if (seg) seg.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-lang]');
+      if (!b) return;
+      $$('#quizLangSeg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      store.set('quizLang', b.getAttribute('data-lang'));
+      paintHint();
+    });
+    paintHint();
+
     var start = $('#startQuiz');
     if (start) start.addEventListener('click', function () {
       var ch = parseInt($('#quizCh').value, 10);
       var type = $('#quizType').value;
       var count = parseInt($('#quizCount').value, 10);
       var mode = $('#quizMode').value;
-      window.Quiz.begin({ ch: ch, type: type, count: count, mode: mode, wrong: false });
+      window.Quiz.begin({ ch: ch, type: type, count: count, mode: mode, wrong: false, lang: currentLang() });
     });
     var sw = $('#startWrong');
     if (sw) sw.addEventListener('click', function () {
-      window.Quiz.begin({ ch: 0, type: 'all', count: 20, mode: 'practice', wrong: true });
+      window.Quiz.begin({ ch: 0, type: 'all', count: 20, mode: 'practice', wrong: true, lang: currentLang() });
     });
   }
 
