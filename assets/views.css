@@ -720,3 +720,14 @@
 }
 .membox-n { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .membox-l { font-size: 0.68rem; color: var(--text-3); letter-spacing: 0.04em; }
+
+/* ---------- 标志 ---------- */
+.brand-mark {
+  width: 23px; height: 23px; border-radius: 0; background: none;
+  display: grid; place-items: center; flex: none;
+  transition: transform var(--dur) var(--ease);
+}
+.brand:hover .brand-mark { transform: rotate(-4deg) scale(1.04); }
+.brand-mark .logo { display: block; border-radius: 7px; }
+.hero-logo { margin-bottom: 18px; }
+.hero-logo .logo { border-radius: 13px; box-shadow: var(--sh-1); }

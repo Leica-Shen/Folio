@@ -293,7 +293,7 @@
     });
     var body = $('#qBody');
     body.innerHTML = renderStem(q) + renderInput(q, answered);
-    wire(q, answered);
+    if (q.type === 'journal') updateSum();
     bindKeys(q, answered);
   }
 
@@ -557,158 +557,205 @@
   }
 
   /* ---------------- wiring ---------------- */
-  function wire(q, answered) {
-    var body = $('#qBody');
-    if (!body) return;
+  /* ============================================================
+     交互层：全局委托（只绑定一次）
+     旧实现把监听挂在 #qBody 上，而 rerender() 只替换 innerHTML、
+     元素本身不变，导致每次重绘叠加一层监听：
+     借贷方向被切换两次（看起来没反应）、删除一次删两行（越界卡死）。
+     现在统一委托到 document，并校验事件是否落在当前答题区内。
+     ============================================================ */
+  var dragEl = null;
 
-    /* mcq */
-    $$('[data-opt]', body).forEach(function (b) {
-      b.addEventListener('click', function () {
-        var pick = parseInt(b.getAttribute('data-opt'), 10);
-        finish(q, { pick: pick, ok: pick === q.answer });
-      });
-    });
-    /* tf */
-    $$('[data-tf]', body).forEach(function (b) {
-      b.addEventListener('click', function () {
-        var pick = b.getAttribute('data-tf') === 'true';
-        finish(q, { pick: pick, ok: pick === q.answer });
-      });
-    });
-
-    /* submit handlers */
-    var sub = $('#submitQ');
-    if (sub) sub.addEventListener('click', function () {
-      switch (q.type) {
-        case 'fill': return doFill(q);
-        case 'numeric': return doNumeric(q);
-        case 'journal': return doJournal(q);
-        case 'table': return doTable(q);
-        case 'match': return doMatch(q);
-        case 'order': return doOrder(q);
-        case 'short': return doShort(q);
-      }
-    });
-
-    /* journal builder */
-    if (q.type === 'journal' && !answered) {
-      var add = $('#jAdd');
-      if (add) add.addEventListener('click', function () {
-        jState.rows.push({ a: '', s: jState.rows.length % 2 ? 'dr' : 'cr', v: '' });
-        rerender();
-      });
-      body.addEventListener('change', function (e) {
-        var sel = e.target.closest('[data-jsel]');
-        if (sel) { jState.rows[+sel.getAttribute('data-jsel')].a = sel.value; return; }
-        var amt = e.target.closest('[data-jamt]');
-        if (amt) { jState.rows[+amt.getAttribute('data-jamt')].v = amt.value; updateSum(); }
-      });
-      body.addEventListener('input', function (e) {
-        var amt = e.target.closest('[data-jamt]');
-        if (amt) { jState.rows[+amt.getAttribute('data-jamt')].v = amt.value; updateSum(); }
-      });
-      body.addEventListener('click', function (e) {
-        var sd = e.target.closest('[data-jside]');
-        if (sd) {
-          var i = +sd.getAttribute('data-jside');
-          jState.rows[i].s = jState.rows[i].s === 'dr' ? 'cr' : 'dr';
-          rerender(); return;
-        }
-        var del = e.target.closest('[data-jdel]');
-        if (del) {
-          jState.rows.splice(+del.getAttribute('data-jdel'), 1);
-          if (!jState.rows.length) jState.rows.push({ a: '', s: 'dr', v: '' });
-          rerender(); return;
-        }
-      });
-      updateSum();
-    }
-
-    /* order arrows + drag */
-    if (q.type === 'order' && !answered) {
-      body.addEventListener('click', function (e) {
-        var up = e.target.closest('[data-oup]');
-        var dn = e.target.closest('[data-odn]');
-        if (!up && !dn) return;
-        var pos = +(up ? up.getAttribute('data-oup') : dn.getAttribute('data-odn'));
-        var to = up ? pos - 1 : pos + 1;
-        if (to < 0 || to >= oState.order.length) return;
-        var t = oState.order[pos]; oState.order[pos] = oState.order[to]; oState.order[to] = t;
-        rerender();
-      });
-      var dragEl = null;
-      body.addEventListener('dragstart', function (e) {
-        var it = e.target.closest('.order-item');
-        if (!it) return;
-        dragEl = it; it.classList.add('dragging');
-      });
-      body.addEventListener('dragend', function (e) {
-        var it = e.target.closest('.order-item');
-        if (it) it.classList.remove('dragging');
-      });
-      body.addEventListener('dragover', function (e) {
-        var it = e.target.closest('.order-item');
-        if (!it || !dragEl) return;
-        e.preventDefault();
-        $$('.order-item', body).forEach(function (x) { x.classList.remove('over'); });
-        it.classList.add('over');
-      });
-      body.addEventListener('drop', function (e) {
-        var it = e.target.closest('.order-item');
-        if (!it || !dragEl) return;
-        e.preventDefault();
-        var from = +dragEl.getAttribute('data-oidx');
-        var to = +it.getAttribute('data-oidx');
-        var a = oState.order.indexOf(from), b = oState.order.indexOf(to);
-        oState.order.splice(a, 1); oState.order.splice(b, 0, from);
-        it.classList.remove('over');
-        rerender();
-      });
-    }
-
-    /* match */
-    if (q.type === 'match' && !answered) {
-      body.addEventListener('click', function (e) {
-        var l = e.target.closest('[data-ml]');
-        var r = e.target.closest('[data-mr]');
-        if (l) { mState.sel = (mState.sel === 'L' + l.getAttribute('data-ml')) ? null : 'L' + l.getAttribute('data-ml'); rerender(); return; }
-        if (r && mState.sel && mState.sel[0] === 'L') {
-          var li = +mState.sel.slice(1), ri = +r.getAttribute('data-mr');
-          if (li === ri) {
-            mState.done[li] = 1; mState.sel = null;
-            if (Object.keys(mState.done).length === q.pairs.length) finish(q, { ok: true, matched: true });
-            else rerender();
-          } else {
-            r.classList.add('bad'); mState.sel = null;
-            setTimeout(rerender, 320);
-          }
-        }
-      });
-    }
-
-    /* short self assess */
-    body.addEventListener('click', function (e) {
-      var s = e.target.closest('[data-self]');
-      if (!s) return;
-      var ok = s.getAttribute('data-self') === '1';
-      finish(q, { ok: ok, self: true, val: (answered && answered.val) || '' }, true);
-    });
+  function quizRoot() { return mountEl || document.getElementById('quizMount'); }
+  function inQuiz(e) {
+    var root = quizRoot();
+    if (!root || !session || !e.target) return false;
+    return root.contains(e.target);
   }
+  function currentQ() { return (session && session.items[session.idx]) || null; }
+  function currentAnswered() { return (session && session.results[session.idx]) || null; }
+
+  var MAX_ROWS = 8;
+  function clampRows() {
+    if (!jState) return;
+    if (!Array.isArray(jState.rows) || !jState.rows.length) {
+      jState.rows = [{ a: '', s: 'dr', v: '' }, { a: '', s: 'cr', v: '' }];
+    }
+    if (jState.rows.length > MAX_ROWS) jState.rows.length = MAX_ROWS;
+  }
+
+  /* 只重绘题面区域；因为监听在 document 上，重绘不会叠加任何东西 */
+  function redrawBody() {
+    var q = currentQ();
+    var body = document.getElementById('qBody');
+    if (!q || !body) return;
+    clampRows();
+    body.innerHTML = renderStem(q) + renderInput(q, currentAnswered());
+    updateSum();
+  }
+
+  function submitCurrent() {
+    var q = currentQ();
+    if (!q) return;
+    switch (q.type) {
+      case 'fill': return doFill(q);
+      case 'numeric': return doNumeric(q);
+      case 'journal': return doJournal(q);
+      case 'table': return doTable(q);
+      case 'match': return doMatch(q);
+      case 'order': return doOrder(q);
+      case 'short': return doShort(q);
+    }
+  }
+
+  /* ---------- 点击 ---------- */
+  document.addEventListener('click', function (e) {
+    if (!inQuiz(e)) return;
+    var q = currentQ();
+    if (!q) return;
+    var answered = currentAnswered();
+    var t;
+
+    /* 借贷方向 */
+    if ((t = e.target.closest('[data-jside]'))) {
+      if (answered) return;
+      var si = parseInt(t.getAttribute('data-jside'), 10);
+      clampRows();
+      if (!jState.rows[si]) return;
+      jState.rows[si].s = jState.rows[si].s === 'dr' ? 'cr' : 'dr';
+      redrawBody(); return;
+    }
+    /* 删除一行 */
+    if ((t = e.target.closest('[data-jdel]'))) {
+      if (answered) return;
+      var di = parseInt(t.getAttribute('data-jdel'), 10);
+      clampRows();
+      if (!jState.rows[di]) return;
+      jState.rows.splice(di, 1);
+      clampRows();
+      redrawBody(); return;
+    }
+    /* 增加一行 */
+    if (e.target.closest('#jAdd')) {
+      if (answered) return;
+      clampRows();
+      if (jState.rows.length >= MAX_ROWS) { U.toast('最多 8 行分录'); return; }
+      jState.rows.push({ a: '', s: jState.rows.length % 2 ? 'dr' : 'cr', v: '' });
+      redrawBody(); return;
+    }
+    /* 单选 */
+    if ((t = e.target.closest('[data-opt]'))) {
+      if (answered) return;
+      var pick = parseInt(t.getAttribute('data-opt'), 10);
+      finish(q, { pick: pick, ok: pick === q.answer });
+      return;
+    }
+    /* 判断 */
+    if ((t = e.target.closest('[data-tf]'))) {
+      if (answered) return;
+      var tv = t.getAttribute('data-tf') === 'true';
+      finish(q, { pick: tv, ok: tv === q.answer });
+      return;
+    }
+    /* 配对：左选右配 */
+    if ((t = e.target.closest('[data-ml]'))) {
+      if (answered) return;
+      var lid = t.getAttribute('data-ml');
+      mState.sel = (mState.sel === 'L' + lid) ? null : 'L' + lid;
+      redrawBody(); return;
+    }
+    if ((t = e.target.closest('[data-mr]'))) {
+      if (answered || !mState.sel) return;
+      var li = parseInt(mState.sel.slice(1), 10);
+      var ri = parseInt(t.getAttribute('data-mr'), 10);
+      if (li === ri) {
+        mState.done[li] = 1;
+        mState.sel = null;
+        if (Object.keys(mState.done).length === q.pairs.length) finish(q, { ok: true, matched: true });
+        else redrawBody();
+      } else {
+        t.classList.add('bad');
+        mState.sel = null;
+        setTimeout(redrawBody, 320);
+      }
+      return;
+    }
+    /* 排序：上下移动 */
+    if ((t = e.target.closest('[data-oup]')) || (t = e.target.closest('[data-odn]'))) {
+      if (answered) return;
+      var up = t.hasAttribute('data-oup');
+      var pos = parseInt(t.getAttribute(up ? 'data-oup' : 'data-odn'), 10);
+      var to = up ? pos - 1 : pos + 1;
+      if (!oState || to < 0 || to >= oState.order.length) return;
+      var sw = oState.order[pos]; oState.order[pos] = oState.order[to]; oState.order[to] = sw;
+      redrawBody(); return;
+    }
+    /* 简答自评 */
+    if ((t = e.target.closest('[data-self]'))) {
+      var ok = t.getAttribute('data-self') === '1';
+      finish(q, { ok: ok, self: true, val: (answered && answered.val) || '' }, true);
+      return;
+    }
+    /* 提交 */
+    if (e.target.closest('#submitQ')) { submitCurrent(); return; }
+  });
+
+  /* ---------- 输入 / 选择 ---------- */
+  document.addEventListener('change', function (e) {
+    if (!inQuiz(e) || !jState) return;
+    var sel = e.target.closest('[data-jsel]');
+    if (!sel) return;
+    var i = parseInt(sel.getAttribute('data-jsel'), 10);
+    clampRows();
+    if (jState.rows[i]) jState.rows[i].a = sel.value;
+  });
+  document.addEventListener('input', function (e) {
+    if (!inQuiz(e) || !jState) return;
+    var amt = e.target.closest('[data-jamt]');
+    if (!amt) return;
+    var i = parseInt(amt.getAttribute('data-jamt'), 10);
+    clampRows();
+    if (jState.rows[i]) { jState.rows[i].v = amt.value; updateSum(); }
+  });
+
+  /* ---------- 拖拽排序 ---------- */
+  document.addEventListener('dragstart', function (e) {
+    if (!inQuiz(e)) return;
+    var it = e.target.closest('.order-item');
+    if (!it) return;
+    dragEl = it; it.classList.add('dragging');
+  });
+  document.addEventListener('dragend', function (e) {
+    var it = e.target.closest && e.target.closest('.order-item');
+    if (it) it.classList.remove('dragging');
+    dragEl = null;
+  });
+  document.addEventListener('dragover', function (e) {
+    if (!inQuiz(e) || !dragEl) return;
+    var it = e.target.closest('.order-item');
+    if (!it) return;
+    e.preventDefault();
+    $$('.order-item', quizRoot()).forEach(function (x) { x.classList.remove('over'); });
+    it.classList.add('over');
+  });
+  document.addEventListener('drop', function (e) {
+    if (!inQuiz(e) || !dragEl) return;
+    var it = e.target.closest('.order-item');
+    if (!it) return;
+    e.preventDefault();
+    var from = parseInt(dragEl.getAttribute('data-oidx'), 10);
+    var to = parseInt(it.getAttribute('data-oidx'), 10);
+    var a = oState.order.indexOf(from), b = oState.order.indexOf(to);
+    if (a < 0 || b < 0) return;
+    oState.order.splice(a, 1);
+    oState.order.splice(b, 0, from);
+    it.classList.remove('over');
+    redrawBody();
+  });
 
   function updateSum() {
     var el = $('#jSum');
-    if (el) el.innerHTML = jSummary(jState.rows);
-  }
-
-  function rerender() {
-    var el = mountEl || $('#quizMount');
-    var q = session.items[session.idx];
-    var answered = session.results[session.idx];
-    // preserve in-progress journal state by re-rendering input only
-    var body = $('#qBody');
-    if (!body) { render(); return; }
-    body.innerHTML = renderStem(q) + renderInput(q, answered);
-    wire(q, answered);
+    if (el) el.innerHTML = jSummary((jState && jState.rows) || []);
   }
 
   /* ---------------- 错题本：保存题目快照 ---------------- */
@@ -878,7 +925,6 @@
     var el = mountEl || $('#quizMount');
     var body = $('#qBody');
     body.innerHTML = renderStem(q) + shortUI(q, { val: val, ok: false, valSet: true });
-    wire(q, { val: val, ok: false });
   }
 
   /* ---------------- finish & advance ---------------- */

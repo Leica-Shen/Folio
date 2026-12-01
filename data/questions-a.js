@@ -54,13 +54,13 @@ window.QUESTIONS = (window.QUESTIONS || []).concat([
   explain: '期末资本 = 期初 50,000 + 利润 12,000 + 追加投资 8,000 − 提款 5,000 = **$65,000**。注意利润和追加投资都是加项，提款是减项。' },
 
 { id: 'q02-5', ch: 2, type: 'journal', paper: 'P2', level: 2,
-  stem: '星辰咖啡用现金 $3,000 购入咖啡豆（用于转售）。请编制分录。',
+  stem: 'Nord 用现金 $3,000 购入咖啡豆（用于转售）。请编制分录。',
   accounts: ['采购 Purchases', '现金 Cash', '存货 Inventory', '应付账款 Trade payables', '资本 Capital', '销售 Sales'],
   entries: [{ a: '采购 Purchases', s: 'dr', v: 3000 }, { a: '现金 Cash', s: 'cr', v: 3000 }],
   explain: '买到用于转售的货，记「采购」而不是「存货」——采购是费用类科目，年末再通过销售成本结转。现金减少记贷方。' },
 
 { id: 'q02-6', ch: 2, type: 'table', paper: 'P2', level: 2,
-  stem: '星辰咖啡 2027 年 1 月 1 日：现金 $28,000、存货 $12,000、设备 $30,000、银行长期贷款 $20,000、资本 $50,000。请补全资产负债表。',
+  stem: 'Nord 2027 年 1 月 1 日：现金 $28,000、存货 $12,000、设备 $30,000、银行长期贷款 $20,000、资本 $50,000。请补全资产负债表。',
   head: ['项目', '金额 ($)'],
   rows: [
     { type: 'sec', label: '资产' },
@@ -92,7 +92,7 @@ window.QUESTIONS = (window.QUESTIONS || []).concat([
   explain: '对。赊销时现金完全没动，分录是「借：应收账款；贷：销售」。现金账户只在真正收到钱时才记录。' },
 
 { id: 'q03-3', ch: 3, type: 'journal', paper: 'P2', level: 2,
-  stem: '星辰咖啡向「北岸豆业」赊购咖啡豆 $6,000。请编制分录。',
+  stem: 'Nord 向「北岸豆业」赊购咖啡豆 $6,000。请编制分录。',
   accounts: ['采购 Purchases', '现金 Cash', '应付账款 Trade payables', '应收账款 Trade receivables', '存货 Inventory', '资本 Capital'],
   entries: [{ a: '采购 Purchases', s: 'dr', v: 6000 }, { a: '应付账款 Trade payables', s: 'cr', v: 6000 }],
   explain: '赊购：采购（费用类）增加记借，应付账款（负债）增加记贷。' },
@@ -368,7 +368,7 @@ window.QUESTIONS = (window.QUESTIONS || []).concat([
   explain: 'NRV = 售价 7,500 − 销售费用 800 = **$6,700**。成本 10,000 与 NRV 6,700 取较低者，即 $6,700。' },
 
 { id: 'q14-4', ch: 14, type: 'table', paper: 'P2', level: 3,
-  stem: '星辰咖啡存货记录：期初库存 100 袋，单价 $10；本年又购入 200 袋，单价 $12。本年共售出 250 袋。请用先进先出法（FIFO）计算期末存货价值与本期销售成本。',
+  stem: 'Nord 存货记录：期初库存 100 袋，单价 $10；本年又购入 200 袋，单价 $12。本年共售出 250 袋。请用先进先出法（FIFO）计算期末存货价值与本期销售成本。',
   head: ['项目', '金额 ($)'],
   rows: [
     { type: 'row', cells: [{ t: '期末存货（50 袋，按最新单价）' }, { in: 600 }] },

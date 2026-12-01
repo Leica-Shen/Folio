@@ -8,7 +8,7 @@ window.GLOSSARY = (window.GLOSSARY || []).concat([
   id: 'sole-trader', en: 'Sole trader', zh: '独资企业', ch: 15, cat: '报表', w: 7,
   enDef: 'A business owned and controlled by one person, who has unlimited liability for its debts.',
   zhDef: '一个人拥有并经营的企业。老板和企业法律上不是两个人，所以老板对债务承担无限责任。',
-  eg: '你开的那家星辰咖啡就是独资企业。',
+  eg: '你开的那家Nord 就是独资企业。',
   exam: '独资企业的账最常考，因为它是所有报表题的默认场景。',
   rel: ['partnership', 'limited-company', 'owners-equity']
 },

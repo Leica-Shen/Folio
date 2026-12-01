@@ -364,9 +364,21 @@
     return (src.kind === 'real' ? '真题 · ' : '仿真 · ') + (src.ref || src.paper || '');
   }
 
-  function brandName() { return store.get('brandName', 'Accounting Studio'); }
-  function brandSub() { return store.get('brandSub', '星辰咖啡 · 从零学会计'); }
-  function brandMark() { return store.get('brandMark', '星'); }
+  /* 标志：T 型账。tile 用前景色，笔画用背景色，深浅色自动反转 */
+  function logoSvg(size, cls) {
+    var n = size || 24;
+    return '<svg class="' + (cls || 'logo') + '" width="' + n + '" height="' + n + '" viewBox="0 0 32 32" ' +
+      'role="img" aria-label="账房 The Ledger">' +
+      '<rect width="32" height="32" rx="9" fill="var(--text)"/>' +
+      '<g stroke="var(--bg)" stroke-linecap="round" fill="none">' +
+      '<path d="M8 10.5H24" stroke-width="2.2"/>' +
+      '<path d="M16 10.5V22.5" stroke-width="2.2"/>' +
+      '<path d="M9.6 16.5h3.2M19.2 16.5h3.2" stroke-width="1.3" opacity="0.5"/>' +
+      '</g></svg>';
+  }
+
+  function brandName() { return store.get('brandName', '账房'); }
+  function brandSub() { return store.get('brandSub', 'The Ledger · 从零学会计'); }
   function accentId() { return store.get('accent', 'blue'); }
 
   function applyAccent() {
@@ -391,10 +403,9 @@
       '<button class="icon-btn" id="closeSettings" style="margin-left:auto">' + icon('x') + '</button></div>' +
       '<div class="sheet-body">' +
       '<div class="sheet-sec"><div class="sheet-sec-h">应用名称</div>' +
-      '<div class="grid grid-2 gap-10">' +
+      '<div class="row gap-12 mb-12" style="align-items:center">' + logoSvg(40) +
+      '<div class="micro faint">标志固定为 T 型账（Ledger T）——全书贯穿的记账符号</div></div>' +
       '<div class="field"><label>名称</label><input class="input" id="setName" value="' + esc(brandName()) + '"></div>' +
-      '<div class="field"><label>图标字符</label><input class="input" id="setMark" maxlength="2" value="' + esc(brandMark()) + '"></div>' +
-      '</div>' +
       '<div class="field mt-10"><label>副标题</label><input class="input" id="setSub" value="' + esc(brandSub()) + '"></div>' +
       '</div>' +
       '<div class="sheet-sec"><div class="sheet-sec-h">强调色</div>' +
@@ -418,15 +429,14 @@
       applyAccent();
     });
     $('#saveSettings').addEventListener('click', function () {
-      store.set('brandName', $('#setName').value.trim() || 'Accounting Studio');
-      store.set('brandMark', $('#setMark').value.trim() || '星');
+      store.set('brandName', $('#setName').value.trim() || '账房');
       store.set('brandSub', $('#setSub').value.trim());
       closeSheet();
       renderTopbarInto();
       toast('已保存');
     });
     $('#resetBrand').addEventListener('click', function () {
-      store.del('brandName'); store.del('brandSub'); store.del('brandMark'); store.del('accent');
+      store.del('brandName'); store.del('brandSub'); store.del('accent');
       applyAccent(); closeSheet(); renderTopbarInto(); toast('已恢复默认');
     });
   }
@@ -436,7 +446,7 @@
     return '<header class="topbar">' +
       '<button class="icon-btn" id="railToggle" style="display:none" aria-label="菜单">' + icon('menu') + '</button>' +
       '<a class="brand" href="#/home" style="color:inherit;text-decoration:none">' +
-      '<span class="brand-mark">' + esc(brandMark()) + '</span>' +
+      '<span class="brand-mark">' + logoSvg(23) + '</span>' +
       '<span>' + esc(brandName()) + '</span>' +
       '<span class="brand-sub">' + esc(brandSub()) + '</span></a>' +
       '<div class="topbar-spacer"></div>' +
@@ -541,10 +551,11 @@
 
     var h = '<div class="view-in"><div class="hero"><div class="hero-grid">' +
       '<div class="hero-copy">' +
+      '<div class="hero-logo">' + logoSvg(44) + '</div>' +
       '<div class="eyebrow accent">Cambridge IGCSE · O Level Accounting 0452 / 7707</div>' +
       '<h1 class="display">从一杯咖啡开始，<br>学会整套会计。</h1>' +
-      '<p class="lead">27 章、' + D.terms.length + ' 条中英术语、9 种题型的完整学习系统。' +
-      '所有例子都来自同一家店——星辰咖啡。你会看着它从开张、记账、算利润，一路走到被银行评估。</p>' +
+      '<p class="lead">27 章精讲、' + D.terms.length + ' 条中英术语、' + D.qs.length + ' 道题（中英 / 纯英两套）、' +
+      '9 种题型。所有例子都来自同一家店——Nord，你会看着它从开张、记账、算利润，一路走到被银行评估。</p>' +
       '<div class="row gap-10 mt-24">' +
       '<a class="btn btn-primary btn-lg" href="' + href('lesson', String(nextCh.no)) + '">' +
       (readCount ? '继续学第 ' + nextCh.no + ' 章' : '从第 1 章开始') + icon('arrow') + '</a>' +
@@ -553,11 +564,12 @@
       '<div class="ring" data-ring="' + overall + '" data-big="1"></div>' +
       '</div></div>';
 
+    var nEn = D.qs.filter(function (q) { return q.lang === 'en'; }).length;
     h += '<div class="grid grid-4 mb-32">' +
       statCard(readCount + '<span class="faint" style="font-size:1rem"> / 27</span>', '已学完章节') +
       statCard(D.terms.length, '中英术语条目') +
+      statCard(D.qs.length, '题库总量（纯英 ' + nEn + '）') +
       statCard(answered ? Math.round(correct / answered * 100) + '%' : '—', '答题正确率') +
-      statCard(starred, '收藏的术语') +
       '</div>';
 
     /* section path */
@@ -1140,7 +1152,7 @@
       return;
     }
     if (kind === 'md') {
-      var md = '# 星辰咖啡 · 会计中英词汇表\n\n> ' + items.length + ' 条 · 摘自 Cambridge IGCSE & O Level Accounting (2nd ed.) 术语体系\n\n';
+      var md = '# 账房 · 会计中英词汇表\n\n> ' + items.length + ' 条 · 摘自 Cambridge IGCSE & O Level Accounting (2nd ed.) 术语体系\n\n';
       md += '| ' + fields.map(function (f) { return label[f]; }).join(' | ') + ' |\n';
       md += '|' + fields.map(function () { return '---'; }).join('|') + '|\n';
       items.forEach(function (t) {
