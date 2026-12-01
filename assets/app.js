@@ -823,6 +823,7 @@
     var chF = q.ch ? String(q.ch) : 'all';
     var catF = 'all';
     var view = store.get('glossView', 'rows');
+    var lang = store.get('glossLang', 'zh');
 
     var h = '<div class="view-in"><div class="spread mb-16">' +
       '<div><div class="eyebrow accent">中英词库</div>' +
@@ -837,6 +838,10 @@
       '<div class="seg" id="glossViewSeg">' +
       '<button data-gv="rows" class="' + (view === 'rows' ? 'on' : '') + '">列表</button>' +
       '<button data-gv="cards" class="' + (view === 'cards' ? 'on' : '') + '">卡片</button>' +
+      '</div>' +
+      '<div class="seg" id="glossLangSeg">' +
+      '<button data-gl="zh" class="' + (lang === 'zh' ? 'on' : '') + '">中英</button>' +
+      '<button data-gl="en" class="' + (lang === 'en' ? 'on' : '') + '">English first</button>' +
       '</div></div>';
 
     h += '<div class="gloss-filters">' +
@@ -874,6 +879,7 @@
     var input = $('#glossInput');
     var chF = 'all', catF = 'all';
     var viewMode = store.get('glossView', 'rows');
+    var glang = store.get('glossLang', 'zh');
     var list = $('#glossList');
     var countEl = $('#glossCount');
 
@@ -891,7 +897,7 @@
         list.innerHTML = items.map(function (t) {
           return '<div class="gloss-row" data-term="' + t.id + '">' +
             '<div><div class="gloss-en">' + esc(t.en) + '</div><div class="gloss-zh">' + esc(t.zh) + '</div></div>' +
-            '<div class="gloss-short">' + esc((t.zhDef || '').slice(0, 62)) + '</div>' +
+            '<div class="gloss-short">' + esc(glang === 'en' ? (t.enDef || '') : (t.zhDef || '')) + '</div>' +
             '<div class="row gap-6"><span class="chip chip-outline micro">Ch' + t.ch + '</span>' +
             (S.stars[t.id] ? '<span class="chip chip-warn">' + icon('pin') + '</span>' : '') + '</div></div>';
         }).join('');
@@ -901,7 +907,8 @@
             '<div class="spread"><div class="term-en">' + esc(t.en) + '</div>' +
             '<span class="chip chip-outline micro">Ch' + t.ch + '</span></div>' +
             '<div class="term-zh">' + esc(t.zh) + '</div>' +
-            '<div class="term-def">' + esc(t.zhDef) + '</div></div>';
+            '<div class="term-def">' + esc(glang === 'en' ? (t.enDef || '') : (t.zhDef || '')) + '</div>' +
+            (glang === 'en' ? '<div class="term-def zh">' + esc(t.zhDef) + '</div>' : '') + '</div>';
         }).join('') + '</div>';
       }
     }
@@ -915,6 +922,14 @@
       paint();
     });
     $('#glossCat').addEventListener('change', function (e) { catF = e.target.value; paint(); });
+    $('#glossLangSeg').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-gl]');
+      if (!b) return;
+      glang = b.getAttribute('data-gl');
+      store.set('glossLang', glang);
+      $$('#glossLangSeg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      paint();
+    });
     $('#glossViewSeg').addEventListener('click', function (e) {
       var b = e.target.closest('[data-gv]');
       if (!b) return;

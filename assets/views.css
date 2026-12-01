@@ -644,3 +644,4 @@
 /* ---------- 题库语种切换 ---------- */
 .langbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .langbar .seg button { padding: 0 14px; }
+.term-def.zh { color: var(--text-3); font-size: 0.8rem; margin-top: 5px; padding-top: 5px; border-top: 1px dashed var(--line-2); }
