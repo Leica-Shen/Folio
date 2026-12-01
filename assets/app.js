@@ -496,6 +496,13 @@
     highlightNav();
   }
 
+  function refreshWrongBadge() {
+    var el = document.querySelector('[data-nav="wrong"] .badge-count');
+    if (el) el.textContent = Object.keys(S.wrong).length;
+    /* 正停在错题本时，整页重绘以反映新增/删除 */
+    if (U.parseHash().view === 'wrong') render();
+  }
+
   function highlightNav() {
     var v = U.parseHash().view;
     $$('.rail-link').forEach(function (a) {
@@ -1297,11 +1304,14 @@
 
   VIEWS.wrong = function () {
     var all = wrongEntries();
+    var retryable = all.filter(function (e) { return !e.id.match(/-g\d|num-|jrn-|tbl-/); });
     var h = '<div class="view-in"><div class="spread mb-16"><div>' +
       '<div class="eyebrow accent">错题本</div>' +
       '<h1 class="h1 mb-4">全部错题 · ' + all.length + ' 道</h1>' +
       '<p class="lead" style="max-width:56ch">每道题都留着你当时的选项。绿色的正确答案、红色的是你选的，连同解析一起看，比重做十遍有用。</p>' +
-      '</div><button class="btn btn-ghost btn-sm" id="wrongClear">清空错题本</button></div>';
+      '</div><div class="row gap-8">' +
+      (retryable.length ? '<button class="btn btn-primary btn-sm" id="wrongRetry">重练全部 ' + retryable.length + ' 题</button>' : '') +
+      '<button class="btn btn-ghost btn-sm" id="wrongClear">清空</button></div></div>';
 
     if (!all.length) {
       return h + '<div class="empty">' + icon('check') +
@@ -1330,6 +1340,8 @@
     var all = wrongEntries();
     var list = $('#wrongList');
     var filter = 'all';
+    /* 生成题 id 每次不同，无法按 id 重练；只取题库里的静态题 */
+    var retryable = all.filter(function (e) { return !/^(num|jrn|tbl)-|^(q|en|ex)-[a-z0-9-]*-g\d/.test(e.id); });
 
     function paint() {
       var items = all.filter(function (e) { return filter === 'all' || String(e.s.ch) === String(filter); });
@@ -1397,7 +1409,15 @@
       delete S.wrong[d.getAttribute('data-wdel')];
       save();
       toast('已移出错题本');
+      refreshWrongBadge();
       render();
+    });
+
+    var rt = $('#wrongRetry');
+    if (rt) rt.addEventListener('click', function () {
+      var ids = retryable.map(function (e) { return e.id; });
+      var lang = qById[ids[0]] && qById[ids[0]].lang === 'en' ? 'en' : 'zh';
+      window.Quiz.begin({ ids: ids, count: Math.min(20, ids.length), mode: 'practice', lang: lang });
     });
 
     var clr = $('#wrongClear');
@@ -1993,7 +2013,7 @@
     D: D, S: S, save: save, recordAnswer: recordAnswer, markRead: markRead,
     termById: termById, lessonByNo: lessonByNo, qById: qById,
     render: render, openTerm: openTerm, closeSheet: closeSheet, showSheet: showSheet,
-    rich: rich, srcLabel: srcLabel, SC: { CH: CH, SEC: SEC, SEC_HUE: SEC_HUE },
+    rich: rich, srcLabel: srcLabel, refreshWrongBadge: refreshWrongBadge, SC: { CH: CH, SEC: SEC, SEC_HUE: SEC_HUE },
     isRead: isRead, chapterProgress: chapterProgress, quizStat: quizStat
   };
 

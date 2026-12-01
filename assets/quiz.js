@@ -852,6 +852,11 @@
     return isNaN(v) ? NaN : v;
   }
 
+  /* 错题变化后立即刷新侧栏计数；若正停在错题本则重绘 */
+  function notifyWrong() {
+    try { window.App.refreshWrongBadge(); } catch (e) { /* 非关键 */ }
+  }
+
   /* ---------------- checkers ---------------- */
   function doFill(q) {
     var vals = $$('.fill-in').map(function (i) { return i.value.trim(); });
@@ -931,10 +936,13 @@
   function finish(q, payload, isSelf) {
     var ok = !!payload.ok;
     session.results[session.idx] = Object.assign({ ok: ok }, payload);
+    /* 记录与模式无关：考试模式答错也进错题本与记忆曲线 */
+    window.App.recordAnswer(q.ch, ok);
+    updateMemory(q, ok);
+    if (!ok) rememberWrong(q, payload);
+    notifyWrong();
+
     if (session.mode === 'practice' || isSelf) {
-      window.App.recordAnswer(q.ch, ok);
-      updateMemory(q, ok);
-      if (!ok) rememberWrong(q, payload);
       render();
       // scroll to feedback
       setTimeout(function () {
@@ -985,8 +993,12 @@
       '<div class="quiz-score">' + correct + ' <small>/ ' + total + '</small></div>' +
       '<div class="mt-12"><span class="chip ' + (pct >= 80 ? 'chip-ok' : pct >= 60 ? 'chip-warn' : 'chip-bad') + '">' +
       pct + '% ' + L('correct', '正确') + '</span> <span class="chip">' + Object.keys(byType).length + ' ' + L('question types', '种题型') + '</span></div>' +
-      '<div class="row gap-10 mt-24" style="justify-content:center">' +
+      '<div class="row gap-10 mt-24" style="justify-content:center;flex-wrap:wrap">' +
       '<button class="btn btn-primary" id="againBtn">' + L('Practise again', '再来一组') + '</button>' +
+      (wrongItems.length ? '<button class="btn btn-ghost" id="retryWrongBtn">' +
+        L('Redo the ' + wrongItems.length + ' missed', '只练错题 ' + wrongItems.length) + '</button>' : '') +
+      (wrongItems.length ? '<button class="btn btn-ghost" id="openWrongBtn">' +
+        L('Open mistake book', '查看错题本') + '</button>' : '') +
       '<button class="btn btn-ghost" id="backBtn">' + L('Back to practice', '返回题库') + '</button>' +
       '</div>' +
       '<div class="divider"></div>' +
@@ -1013,6 +1025,23 @@
     $('#backBtn').addEventListener('click', function () {
       session = null; window.__quizSession = null;
       location.hash = '#/practice'; window.App.render();
+    });
+
+    var retryIds = session.items.filter(function (q, i) {
+      return !q._gen && session.results[i] && !session.results[i].ok;
+    }).map(function (q) { return q.id; });
+
+    var retryBtn = $('#retryWrongBtn');
+    if (retryBtn) retryBtn.addEventListener('click', function () {
+      if (!retryIds.length) { U.toast('本次错题都是生成题，去错题本重练'); return; }
+      var cfg = session.cfg; session = null; window.__quizSession = null;
+      begin({ ids: retryIds, count: retryIds.length, mode: 'practice', lang: cfg && cfg.lang });
+    });
+
+    var openBtn = $('#openWrongBtn');
+    if (openBtn) openBtn.addEventListener('click', function () {
+      session = null; window.__quizSession = null;
+      location.hash = '#/wrong';
     });
   }
 
