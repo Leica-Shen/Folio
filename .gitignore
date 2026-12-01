@@ -2,3 +2,7 @@
 .tmp/
 node_modules/
 *.log
+
+# 真题本地层：仅存在于本机，不进入公开仓库
+data/questions-pastpaper.local.js
+*.local.js
