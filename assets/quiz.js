@@ -187,6 +187,7 @@
       '<div class="row gap-8 mb-8"><span class="q-badge">' + tn(q.type) + '</span>' +
       '<span class="micro faint">Ch' + q.ch + (q._gen ? ' · 生成题' : '') + '</span>' +
       (q.paper ? '<span class="chip chip-outline micro">' + esc(q.paper) + '</span>' : '') +
+      (q.source ? '<span class="chip chip-violet micro">' + esc(window.App.srcLabel(q.source)) + '</span>' : '') +
       '<span class="q-mark">' + (q.marks ? q.marks + ' 分' : '') + '</span></div>' +
       '<div id="qBody"></div>' +
       '</div></div>';
@@ -617,39 +618,129 @@
     wire(q, answered);
   }
 
+  /* ---------------- 错题本：保存题目快照 ---------------- */
+  function pickSummary(q, payload) {
+    if (q.type === 'mcq') return { kind: 'idx', v: payload.pick };
+    if (q.type === 'tf') return { kind: 'tf', v: payload.pick };
+    if (q.type === 'fill') return { kind: 'text', v: (payload.vals || []).join(' / ') };
+    if (q.type === 'numeric') return { kind: 'text', v: payload.val };
+    if (q.type === 'journal') return { kind: 'rows', v: (payload.rows || []).filter(function (r) { return r.a; }) };
+    if (q.type === 'match') return { kind: 'text', v: '配对未完成' };
+    if (q.type === 'order') return { kind: 'text', v: '顺序错误' };
+    if (q.type === 'short') return { kind: 'text', v: payload.val };
+    return { kind: 'text', v: '' };
+  }
+
+  function rememberWrong(q, payload) {
+    var S = window.App.S;
+    var w = S.wrong[q.id] || { n: 0 };
+    w.n = (w.n || 0) + 1;
+    w.at = Date.now();
+    w.snap = {
+      type: q.type, ch: q.ch, stem: q.stem,
+      options: q.options || null, answer: q.answer,
+      explain: q.explain || '', source: q.source || null,
+      lang: q.lang || 'zh', pick: pickSummary(q, payload),
+      entries: q.entries || null, accounts: q.accounts || null,
+      head: q.head || null, rows: q.rows || null,
+      model: q.model || null, keywords: q.keywords || null,
+      marks: q.marks || null, answerList: q.answers || null
+    };
+    S.wrong[q.id] = w;
+    window.App.save();
+  }
+
+  /* ---------------- 容错工具 ---------------- */
+  function normText(v) {
+    return String(v == null ? '' : v)
+      .toLowerCase()
+      .replace(/[\s\-_、,，.。;；:：'"“”‘’()（）\[\]【】]/g, '');
+  }
+  /* 编辑距离：用于填空题原谅拼写小错 */
+  function levenshtein(a, b) {
+    if (a === b) return 0;
+    var m = a.length, n = b.length;
+    if (!m) return n; if (!n) return m;
+    var prev = [], cur = [], i, j;
+    for (j = 0; j <= n; j++) prev[j] = j;
+    for (i = 1; i <= m; i++) {
+      cur[0] = i;
+      for (j = 1; j <= n; j++) {
+        cur[j] = Math.min(
+          prev[j] + 1,
+          cur[j - 1] + 1,
+          prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1)
+        );
+      }
+      prev = cur.slice();
+    }
+    return prev[n];
+  }
+  /* 填空题判等：完全一致，或长度≥5 时允许 1 个字符的拼写误差 */
+  function textEquals(given, accept) {
+    var g = normText(given), a = normText(accept);
+    if (!g || !a) return false;
+    if (g === a) return true;
+    if (a.length >= 5 && g.length >= 4 && Math.abs(g.length - a.length) <= 1) {
+      return levenshtein(g, a) <= 1;
+    }
+    return false;
+  }
+  /* 数值容差：显式 tol 优先，否则按量级给相对容差（大数容忍四舍五入与单位误差） */
+  function numMatches(v, target, tol) {
+    if (isNaN(v)) return false;
+    if (tol != null) return Math.abs(v - target) <= tol;
+    var abs = Math.abs(target);
+    var t = Math.max(0.01, abs * 0.002);   // 约 0.2%
+    if (abs >= 1000) t = Math.max(t, 1);    // 千级以上至少容忍 1
+    return Math.abs(v - target) <= t;
+  }
+  /* 解析用户输入的数字：去掉 $ , 空格 元 千位分隔符等 */
+  function parseNum(raw) {
+    var t = String(raw == null ? '' : raw)
+      .replace(/[,$￥¥\s]/g, '')
+      .replace(/元|美元|人民币/g, '')
+      .replace(/[（(]/g, '-')
+      .replace(/[)）]/g, '');
+    var v = parseFloat(t);
+    return isNaN(v) ? NaN : v;
+  }
+
   /* ---------------- checkers ---------------- */
   function doFill(q) {
     var vals = $$('.fill-in').map(function (i) { return i.value.trim(); });
     if (vals.every(function (v) { return !v; })) { shake($('.fill-in')); return; }
     var detail = [], correct = [], ok = true;
     vals.forEach(function (v, i) {
-      var accepts = (q.answers[i] || []).map(function (s) { return String(s).toLowerCase().replace(/[\s\-_]/g, ''); });
-      var norm = v.toLowerCase().replace(/[\s\-_]/g, '');
-      var hit = accepts.indexOf(norm) >= 0;
-      detail.push(hit); correct.push((q.answers[i] || [])[0]);
+      var accepts = q.answers[i] || [];
+      var hit = accepts.some(function (a) { return textEquals(v, a); });
+      detail.push(hit); correct.push(accepts[0] || '');
       if (!hit) ok = false;
     });
     finish(q, { ok: ok, vals: vals, detail: detail, correct: correct });
   }
 
   function doNumeric(q) {
-    var raw = $('#numIn').value.replace(/[^0-9.\-]/g, '');
-    if (!raw.trim()) { shake($('#numIn')); return; }
-    var v = parseFloat(raw);
-    var tol = q.tol == null ? 0.01 : q.tol;
-    var ok = !isNaN(v) && Math.abs(v - q.answer) <= tol;
-    finish(q, { ok: ok, val: $('#numIn').value });
+    var raw = $('#numIn').value;
+    if (!String(raw).trim()) { shake($('#numIn')); return; }
+    var v = parseNum(raw);
+    var ok = numMatches(v, q.answer, q.tol);
+    finish(q, { ok: ok, val: raw });
   }
 
   function doJournal(q) {
     var rows = jState.rows.filter(function (r) { return r.a && String(r.v).trim() !== ''; });
     if (!rows.length) { shake($('.jtable'), '至少填一行分录'); return; }
-    var norm = function (s) { return String(s || '').toLowerCase().replace(/[\s\-_、]/g, ''); };
-    var exp = q.entries.map(function (e) { return norm(e.a) + '|' + e.s + '|' + (Number(e.v) || 0); });
-    var got = rows.map(function (r) {
-      return norm(r.a) + '|' + r.s + '|' + (parseFloat(String(r.v).replace(/[^0-9.\-]/g, '')) || 0);
+    var exp = q.entries.map(function (e) { return { acct: normText(e.a), side: e.s, amt: Number(e.v) || 0 }; });
+    var got = rows.map(function (r) { return { acct: normText(r.a), side: r.s, amt: parseNum(r.v) || 0 }; });
+    function sameRow(a, b) {
+      return a.acct === b.acct && a.side === b.side && numMatches(a.amt, b.amt, null);
+    }
+    var ok = exp.length === got.length && exp.every(function (e) {
+      return got.some(function (g) { return sameRow(e, g); });
+    }) && got.every(function (g) {
+      return exp.some(function (e) { return sameRow(e, g); });
     });
-    var ok = exp.length === got.length && exp.slice().sort().join(';') === got.slice().sort().join(';');
     finish(q, { ok: ok, rows: JSON.parse(JSON.stringify(jState.rows)) });
   }
 
@@ -664,8 +755,8 @@
         if (c.in == null) return;
         var el = inputs[ai];
         var raw = el ? el.value : '';
-        var v = parseFloat(String(raw).replace(/[^0-9.\-]/g, ''));
-        var good = !isNaN(v) && Math.abs(v - c.in) < 0.005;
+        var v = parseNum(raw);
+        var good = numMatches(v, c.in, null);
         vals.push(raw); detail.push(good);
         if (!good) ok = false;
         ai++;
@@ -697,12 +788,7 @@
     session.results[session.idx] = Object.assign({ ok: ok }, payload);
     if (session.mode === 'practice' || isSelf) {
       window.App.recordAnswer(q.ch, ok);
-      if (!ok && !q._gen) {
-        var w = window.App.S.wrong[q.id] || { n: 0 };
-        w.n++; w.at = Date.now();
-        window.App.S.wrong[q.id] = w;
-        window.App.save();
-      }
+      if (!ok) rememberWrong(q, payload);
       render();
       // scroll to feedback
       setTimeout(function () {

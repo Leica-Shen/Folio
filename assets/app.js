@@ -334,6 +334,7 @@
     ] },
     { group: '练', items: [
       { view: 'practice', label: '题库练习', icon: 'target' },
+      { view: 'wrong', label: '错题本', icon: 'alert' },
       { view: 'methods', label: '答题方法', icon: 'pen' },
       { view: 'reference', label: '公式速查', icon: 'calculator' },
       { view: 'exams', label: '考点地图', icon: 'flag' },
@@ -344,17 +345,98 @@
     ] }
   ];
 
+  var ACCENTS = [
+    { id: 'blue',   name: '系统蓝', a: '#0071e3', d: '#2997ff' },
+    { id: 'green',  name: '松针绿', a: '#1a7f5a', d: '#35d29a' },
+    { id: 'violet', name: '雾紫',   a: '#6b4fc7', d: '#b39cff' },
+    { id: 'amber',  name: '琥珀',   a: '#b26a00', d: '#ffb340' },
+    { id: 'graphite', name: '石墨', a: '#3a3a3c', d: '#8e8e93' }
+  ];
+
+  function srcLabel(src) {
+    if (!src) return '';
+    return (src.kind === 'real' ? '真题 · ' : '仿真 · ') + (src.ref || src.paper || '');
+  }
+
+  function brandName() { return store.get('brandName', 'Accounting Studio'); }
+  function brandSub() { return store.get('brandSub', '星辰咖啡 · 从零学会计'); }
+  function brandMark() { return store.get('brandMark', '星'); }
+  function accentId() { return store.get('accent', 'blue'); }
+
+  function applyAccent() {
+    var id = accentId();
+    var found = ACCENTS.filter(function (x) { return x.id === id; })[0] || ACCENTS[0];
+    var root = document.documentElement;
+    var dark = root.getAttribute('data-theme') === 'dark';
+    root.style.setProperty('--accent', dark ? found.d : found.a);
+    root.style.setProperty('--accent-hover', dark ? found.d : found.a);
+    root.style.setProperty('--accent-soft', hexA(dark ? found.d : found.a, 0.1));
+    root.style.setProperty('--accent-line', hexA(dark ? found.d : found.a, 0.3));
+  }
+  function hexA(hex, alpha) {
+    var h = hex.replace('#', '');
+    var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+  }
+
+  function openSettings() {
+    var cur = accentId();
+    var html = '<div class="sheet-head"><b>外观与名称</b>' +
+      '<button class="icon-btn" id="closeSettings" style="margin-left:auto">' + icon('x') + '</button></div>' +
+      '<div class="sheet-body">' +
+      '<div class="sheet-sec"><div class="sheet-sec-h">应用名称</div>' +
+      '<div class="grid grid-2 gap-10">' +
+      '<div class="field"><label>名称</label><input class="input" id="setName" value="' + esc(brandName()) + '"></div>' +
+      '<div class="field"><label>图标字符</label><input class="input" id="setMark" maxlength="2" value="' + esc(brandMark()) + '"></div>' +
+      '</div>' +
+      '<div class="field mt-10"><label>副标题</label><input class="input" id="setSub" value="' + esc(brandSub()) + '"></div>' +
+      '</div>' +
+      '<div class="sheet-sec"><div class="sheet-sec-h">强调色</div>' +
+      '<div class="swatches" id="swatches">' + ACCENTS.map(function (x) {
+        return '<button class="swatch' + (x.id === cur ? ' on' : '') + '" data-acc="' + x.id + '" title="' + x.name + '"' +
+          ' style="background:' + x.a + '"></button>';
+      }).join('') + '</div>' +
+      '<div class="micro faint mt-8">强调色会应用到按钮、链接、进度与选中状态，深浅色模式各有一套取值。</div></div>' +
+      '<div class="row gap-10 mt-20"><button class="btn btn-primary" id="saveSettings">保存</button>' +
+      '<button class="btn btn-ghost" id="resetBrand">恢复默认</button></div>' +
+      '</div>';
+    showSheet(html);
+
+    $('#closeSettings').addEventListener('click', closeSheet);
+    $('#swatches').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-acc]');
+      if (!b) return;
+      $$('.swatch').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      store.set('accent', b.getAttribute('data-acc'));
+      applyAccent();
+    });
+    $('#saveSettings').addEventListener('click', function () {
+      store.set('brandName', $('#setName').value.trim() || 'Accounting Studio');
+      store.set('brandMark', $('#setMark').value.trim() || '星');
+      store.set('brandSub', $('#setSub').value.trim());
+      closeSheet();
+      renderTopbarInto();
+      toast('已保存');
+    });
+    $('#resetBrand').addEventListener('click', function () {
+      store.del('brandName'); store.del('brandSub'); store.del('brandMark'); store.del('accent');
+      applyAccent(); closeSheet(); renderTopbarInto(); toast('已恢复默认');
+    });
+  }
+
   function renderTopbar() {
     var theme = store.get('theme', 'auto');
     return '<header class="topbar">' +
       '<button class="icon-btn" id="railToggle" style="display:none" aria-label="菜单">' + icon('menu') + '</button>' +
       '<a class="brand" href="#/home" style="color:inherit;text-decoration:none">' +
-      '<span class="brand-mark">星</span>' +
-      '<span>Accounting Studio</span>' +
-      '<span class="brand-sub">星辰咖啡 · 从零学会计</span></a>' +
+      '<span class="brand-mark">' + esc(brandMark()) + '</span>' +
+      '<span>' + esc(brandName()) + '</span>' +
+      '<span class="brand-sub">' + esc(brandSub()) + '</span></a>' +
       '<div class="topbar-spacer"></div>' +
       '<button class="search-trigger" id="searchBtn">' + icon('search') +
       '<span>搜索章节、术语、考点</span><kbd>⌘K</kbd></button>' +
+      '<button class="icon-btn" id="settingsBtn" title="外观与名称" aria-label="设置">' + icon('grid') + '</button>' +
       '<button class="icon-btn" id="themeBtn" title="切换外观" aria-label="切换外观">' +
       icon(theme === 'dark' ? 'sun' : 'moon') + '</button>' +
       '</header>';
@@ -372,6 +454,7 @@
           icon(it.icon) + '<span>' + esc(it.label) + '</span>' +
           (it.view === 'learn' ? '<span class="badge-count">' + CH.length + '</span>' : '') +
           (it.view === 'glossary' ? '<span class="badge-count">' + D.terms.length + '</span>' : '') +
+          (it.view === 'wrong' ? '<span class="badge-count">' + Object.keys(S.wrong).length + '</span>' : '') +
           '</a>';
       });
       h += '</div>';
@@ -1138,6 +1221,172 @@
     return h;
   };
 
+  /* ---------- wrong（错题本） ---------- */
+  var TYPENAME = { mcq: '单项选择', tf: '判断对错', fill: '概念填空', numeric: '计算',
+    journal: '借贷分录', table: '填表', match: '术语配对', order: '步骤排序', short: '简答' };
+
+  function wrongEntries() {
+    var out = [];
+    Object.keys(S.wrong).forEach(function (id) {
+      var w = S.wrong[id];
+      var snap = w.snap;
+      if (!snap) {
+        var q = qById[id];
+        if (q) snap = { type: q.type, ch: q.ch, stem: q.stem, options: q.options,
+          answer: q.answer, explain: q.explain, source: q.source, lang: q.lang || 'zh',
+          pick: { kind: 'text', v: '' }, entries: q.entries, head: q.head, rows: q.rows,
+          model: q.model, keywords: q.keywords, marks: q.marks };
+      }
+      if (!snap) return;
+      out.push({ id: id, w: w, s: snap });
+    });
+    out.sort(function (a, b) { return (b.w.at || 0) - (a.w.at || 0); });
+    return out;
+  }
+
+  function wrongAnswerText(s) {
+    var p = s.pick || {};
+    if (s.type === 'mcq') {
+      if (p.kind === 'idx' && s.options && s.options[p.v] != null) return 'ABCD'[p.v] + '. ' + s.options[p.v];
+      return '';
+    }
+    if (s.type === 'tf') {
+      if (p.kind === 'tf') return p.v ? '对 True' : '错 False';
+      return '';
+    }
+    if (p.kind === 'rows' && Array.isArray(p.v)) {
+      return p.v.map(function (r) { return (r.s === 'dr' ? 'Dr ' : 'Cr ') + r.a + ' ' + r.v; }).join('；');
+    }
+    return p.v || '';
+  }
+
+  function wrongCorrectText(s) {
+    if (s.type === 'mcq' && s.options) return 'ABCD'[s.answer] + '. ' + s.options[s.answer];
+    if (s.type === 'tf') return s.answer ? '对 True' : '错 False';
+    if (s.type === 'journal' && s.entries) {
+      return s.entries.map(function (e) { return (e.s === 'dr' ? 'Dr ' : 'Cr ') + e.a + ' ' + U.num(e.v); }).join('；');
+    }
+    if (s.type === 'fill' && s.answerList) return s.answerList.map(function (a) { return a[0]; }).join(' / ');
+    return s.model ? '见下方参考答案' : '';
+  }
+
+  VIEWS.wrong = function () {
+    var all = wrongEntries();
+    var h = '<div class="view-in"><div class="spread mb-16"><div>' +
+      '<div class="eyebrow accent">错题本</div>' +
+      '<h1 class="h1 mb-4">全部错题 · ' + all.length + ' 道</h1>' +
+      '<p class="lead" style="max-width:56ch">每道题都留着你当时的选项。绿色的正确答案、红色的是你选的，连同解析一起看，比重做十遍有用。</p>' +
+      '</div><button class="btn btn-ghost btn-sm" id="wrongClear">清空错题本</button></div>';
+
+    if (!all.length) {
+      return h + '<div class="empty">' + icon('check') +
+        '<div class="empty-title">还没有错题</div>' +
+        '<div class="small muted">去题库练几道，错题会自动收进来。</div>' +
+        '<div class="mt-16"><a class="btn btn-ghost" href="' + href('practice') + '">去练习</a></div></div></div>';
+    }
+
+    var chs = {};
+    all.forEach(function (e) { chs[e.s.ch] = 1; });
+    var chList = Object.keys(chs).map(Number).sort(function (a, b) { return a - b; });
+
+    h += '<div class="pill-tabs mb-20" id="wrongChFilter">' +
+      '<button class="pill-tab on" data-wc="all">全部 ' + all.length + '</button>' +
+      chList.map(function (n) {
+        var c = D.cur.byNo[n];
+        var cnt = all.filter(function (e) { return e.s.ch === n; }).length;
+        return '<button class="pill-tab" data-wc="' + n + '">Ch' + n + ' ' + esc(c ? c.zh : '') + ' ' + cnt + '</button>';
+      }).join('') + '</div>';
+
+    h += '<div class="stack gap-12" id="wrongList"></div></div>';
+    return h;
+  };
+
+  function afterWrong() {
+    var all = wrongEntries();
+    var list = $('#wrongList');
+    var filter = 'all';
+
+    function paint() {
+      var items = all.filter(function (e) { return filter === 'all' || String(e.s.ch) === String(filter); });
+      if (!items.length) { list.innerHTML = '<div class="empty"><div class="empty-title">这个章节没有错题</div></div>'; return; }
+      list.innerHTML = items.map(function (e) {
+        var s = e.s;
+        var mine = wrongAnswerText(s), right = wrongCorrectText(s);
+        var body = '';
+        if (s.type === 'mcq' && s.options) {
+          body = '<div class="wopts">' + s.options.map(function (o, i) {
+            var cls = 'wopt';
+            if (i === s.answer) cls += ' ok';
+            else if (s.pick && s.pick.v === i) cls += ' bad';
+            else cls += ' dim';
+            var tag = i === s.answer ? '<span class="wtag ok">正确答案</span>'
+              : (s.pick && s.pick.v === i ? '<span class="wtag bad">你选的</span>' : '');
+            return '<div class="' + cls + '"><span class="wkey">' + 'ABCD'[i] + '</span>' +
+              '<span class="flex1">' + inline(o) + '</span>' + tag + '</div>';
+          }).join('') + '</div>';
+        } else if (s.type === 'tf') {
+          body = '<div class="wopts wopts-2">' +
+            ['对 True', '错 False'].map(function (label, i) {
+              var val = i === 0;
+              var cls = 'wopt';
+              if (val === s.answer) cls += ' ok';
+              else if (s.pick && s.pick.v === val) cls += ' bad';
+              else cls += ' dim';
+              var tag = val === s.answer ? '<span class="wtag ok">正确答案</span>'
+                : (s.pick && s.pick.v === val ? '<span class="wtag bad">你选的</span>' : '');
+              return '<div class="' + cls + '"><span class="flex1">' + label + '</span>' + tag + '</div>';
+            }).join('') + '</div>';
+        } else {
+          body = '<div class="wcompare">' +
+            '<div class="wcmp bad"><span>你的答案</span><b>' + esc(mine || '（未填）') + '</b></div>' +
+            (right ? '<div class="wcmp ok"><span>正确答案</span><b>' + esc(right) + '</b></div>' : '') +
+            '</div>';
+        }
+
+        return '<div class="wcard"><div class="wcard-head">' +
+          '<span class="chip chip-outline micro">' + (TYPENAME[s.type] || s.type) + '</span>' +
+          '<span class="micro faint">Ch' + s.ch + (D.cur.byNo[s.ch] ? ' · ' + esc(D.cur.byNo[s.ch].zh) : '') + '</span>' +
+          (s.source ? '<span class="chip chip-violet micro">' + esc(srcLabel(s.source)) + '</span>' : '') +
+          '<span class="micro faint" style="margin-left:auto">错过 ' + (e.w.n || 1) + ' 次</span>' +
+          '<button class="icon-btn" data-wdel="' + e.id + '" title="移出错题本" style="width:26px;height:26px">' + icon('x') + '</button>' +
+          '</div>' +
+          '<div class="wstem">' + inline(s.stem) + '</div>' + body +
+          (s.explain ? '<div class="wexp"><b>解析</b>' + rich(s.explain) + '</div>' : '') +
+          (s.model ? '<div class="wexp"><b>参考答案</b>' + rich(s.model) + '</div>' : '') +
+          '</div>';
+      }).join('');
+    }
+
+    var f = $('#wrongChFilter');
+    if (f) f.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-wc]');
+      if (!b) return;
+      filter = b.getAttribute('data-wc');
+      $$('#wrongChFilter .pill-tab').forEach(function (x) { x.classList.toggle('on', x === b); });
+      paint();
+    });
+
+    list.addEventListener('click', function (e) {
+      var d = e.target.closest('[data-wdel]');
+      if (!d) return;
+      delete S.wrong[d.getAttribute('data-wdel')];
+      save();
+      toast('已移出错题本');
+      render();
+    });
+
+    var clr = $('#wrongClear');
+    if (clr) clr.addEventListener('click', function () {
+      if (!confirm('确定清空全部错题？此操作不可撤销。')) return;
+      S.wrong = {};
+      save();
+      toast('错题本已清空');
+      render();
+    });
+
+    paint();
+  }
+
   /* ---------- reference（公式速查 + 易错点） ---------- */
   VIEWS.reference = function () {
     var nTraps = D.eps.filter(function (e) { return e.trap; }).length;
@@ -1454,6 +1703,7 @@
     if (r.view === 'cloud' && window.Cloud) window.Cloud.mount();
     if (r.view === 'export') afterExport();
     if (r.view === 'practice') afterPractice(r);
+    if (r.view === 'wrong') afterWrong();
     if (r.view === 'methods') afterMethods();
     if (r.view === 'reference') afterReference();
     if (r.view === 'review' && window.Flash) window.Flash.mount();
@@ -1583,12 +1833,16 @@
     var searchBtn = $('#searchBtn');
     if (searchBtn) searchBtn.addEventListener('click', openSearch);
 
+    var settingsBtn = $('#settingsBtn');
+    if (settingsBtn) settingsBtn.addEventListener('click', openSettings);
+
     var themeBtn = $('#themeBtn');
     if (themeBtn) themeBtn.addEventListener('click', function () {
       var cur = document.documentElement.getAttribute('data-theme');
       var next = cur === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
       store.set('theme', next);
+      applyAccent();
       renderTopbarInto();
     });
 
@@ -1603,11 +1857,13 @@
     if (host) host.innerHTML = renderTopbar();
     // rebind
     var s = $('#searchBtn'); if (s) s.addEventListener('click', openSearch);
+    var sb = $('#settingsBtn'); if (sb) sb.addEventListener('click', openSettings);
     var tb = $('#themeBtn'); if (tb) tb.addEventListener('click', function () {
       var cur = document.documentElement.getAttribute('data-theme');
       var next = cur === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
       store.set('theme', next);
+      applyAccent();
       renderTopbarInto();
     });
   }
@@ -1622,6 +1878,7 @@
       theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
     document.documentElement.setAttribute('data-theme', theme);
+    applyAccent();
 
     $('#topbarHost').innerHTML = renderTopbar();
     renderRail();
@@ -1650,7 +1907,7 @@
     D: D, S: S, save: save, recordAnswer: recordAnswer, markRead: markRead,
     termById: termById, lessonByNo: lessonByNo, qById: qById,
     render: render, openTerm: openTerm, closeSheet: closeSheet, showSheet: showSheet,
-    rich: rich, SC: { CH: CH, SEC: SEC, SEC_HUE: SEC_HUE },
+    rich: rich, srcLabel: srcLabel, SC: { CH: CH, SEC: SEC, SEC_HUE: SEC_HUE },
     isRead: isRead, chapterProgress: chapterProgress, quizStat: quizStat
   };
 
