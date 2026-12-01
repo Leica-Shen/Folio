@@ -34,51 +34,143 @@
   var session = null;
   var mountEl = null;
 
+  /* 出题池：同一题在「冷却期」内不再出现，跨场次也不连出 */
+  var COOLDOWN = 6 * 60 * 60 * 1000;   // 6 小时内不重复同一道静态题
+
+  /* 题目记忆曲线：盒 1–5，间隔 4 小时 / 1 天 / 3 天 / 7 天 / 21 天 */
+  var Q_INTERVAL = [4 * 3600e3, 1 * 864e5, 3 * 864e5, 7 * 864e5, 21 * 864e5];
+  function qmem(id) {
+    var S_ = S();
+    if (!S_.qmem) S_.qmem = {};
+    return S_.qmem[id];
+  }
+  function updateMemory(q, ok) {
+    if (q._gen) return;                    // 生成题 id 每次不同，不参与记忆
+    var S_ = S();
+    if (!S_.qmem) S_.qmem = {};
+    var m = S_.qmem[q.id] || { box: 1, right: 0, wrong: 0 };
+    m.box = ok ? Math.min(5, (m.box || 1) + 1) : 1;
+    if (ok) m.right = (m.right || 0) + 1; else m.wrong = (m.wrong || 0) + 1;
+    m.at = Date.now();
+    m.due = Date.now() + Q_INTERVAL[m.box - 1];
+    S_.qmem[q.id] = m;
+    window.App.save();
+  }
+  function dueQuestionIds() {
+    var S_ = S(), now = Date.now(), out = [];
+    Object.keys(S_.qmem || {}).forEach(function (id) {
+      var m = S_.qmem[id];
+      if (m && m.due <= now) out.push(id);
+    });
+    out.sort(function (a, b) { return S_.qmem[a].box - S_.qmem[b].box; });
+    return out;
+  }
+  window.QuizMemory = { due: dueQuestionIds, Q_INTERVAL: Q_INTERVAL };
+
+  function seenAt(id) {
+    var m = S().seen;
+    return (m && m[id]) || 0;
+  }
+  function markSeen(ids) {
+    var S_ = S();
+    S_.seen = S_.seen || {};
+    var now = Date.now();
+    ids.forEach(function (id) { S_.seen[id] = now; });
+    /* 只保留最近 600 条，避免无限增长 */
+    var keys = Object.keys(S_.seen);
+    if (keys.length > 600) {
+      keys.sort(function (a, b) { return S_.seen[a] - S_.seen[b]; });
+      keys.slice(0, keys.length - 600).forEach(function (k) { delete S_.seen[k]; });
+    }
+    window.App.save();
+  }
+
   function poolFor(cfg) {
     var Dd = D();
-    var out = [];
     var lang = cfg.lang === 'en' ? 'en' : 'zh';
-    /* 中英模式只取双语题；纯英模式只取英文题 */
+
+    /* 记忆复习：按给定题号取题，不打乱、不受冷却限制 */
+    if (cfg.ids && cfg.ids.length) {
+      var listed = [];
+      cfg.ids.forEach(function (id) {
+        var q = Dd.qs.find(function (x) { return x.id === id; });
+        if (q) listed.push(q);
+      });
+      return listed.slice(0, cfg.count || listed.length);
+    }
+    var now = Date.now();
     function langOk(q) {
       var ql = q.lang || 'zh';
       return lang === 'en' ? ql === 'en' : ql !== 'en';
     }
+
+    /* 错题本模式：只取错题，按错得多的优先 */
     if (cfg.wrong) {
+      var wl = [];
       Object.keys(S().wrong).forEach(function (id) {
         var q = Dd.qs.find(function (x) { return x.id === id; });
-        if (q && langOk(q)) out.push(q);
+        if (q && langOk(q)) wl.push(q);
       });
-      return U.shuffle(out);
+      wl.sort(function (a, b) { return ((S().wrong[b.id] || {}).n || 0) - ((S().wrong[a.id] || {}).n || 0); });
+      return wl.slice(0, cfg.count || 20);
     }
+
     var types = cfg.type === 'all' ? null : cfg.type;
+    var all = [];
     Dd.qs.forEach(function (q) {
       if (cfg.ch && q.ch !== cfg.ch) return;
       if (types && q.type !== types) return;
       if (!langOk(q)) return;
-      out.push(q);
+      all.push(q);
     });
+
+    /* 去重排序：越久没出现越靠前；冷却期内的先排除，除非不够用 */
+    function byFreshness(a, b) { return seenAt(a.id) - seenAt(b.id); }
+    var fresh = all.filter(function (q) { return now - seenAt(q.id) > COOLDOWN; });
+    var stale = all.filter(function (q) { return now - seenAt(q.id) <= COOLDOWN; });
+    fresh.sort(byFreshness);
+    stale.sort(byFreshness);
+
+    var picked = [];
+    if (fresh.length >= cfg.count) {
+      picked = fresh.slice(0, cfg.count);
+    } else {
+      picked = fresh.concat(stale).slice(0, Math.min(cfg.count, all.length));
+    }
+    /* 再打乱，避免「按时间顺序」的规律感 */
+    picked = U.shuffle(picked);
+
+    /* 不足部分用生成题补齐；同一场次内按签名去重，避免近似重复 */
+    var need = cfg.count - picked.length;
     var genTypes = ['numeric', 'journal', 'table'];
     var wanted = cfg.type === 'all' ? null : cfg.type;
     var genSrc = lang === 'en' ? (window.GENERATORS_EN || {}) : Dd.gen;
     var canGen = genTypes.filter(function (g) { return (!wanted || wanted === g) && genSrc[g]; });
-    var need = cfg.count - out.length;
-    var genPool = [];
-    if (canGen.length && cfg.count) {
+
+    if (need > 0 && canGen.length) {
+      var sigs = {};
+      var genPool = [];
       var tries = 0;
-      while (genPool.length < Math.max(need, 3) && tries < 80) {
+      while (genPool.length < need && tries < need * 12) {
         tries++;
         var g = canGen[genPool.length % canGen.length];
         var ch = cfg.ch || (1 + Math.floor(Math.random() * 27));
         try {
           var made = genSrc[g]({ ch: ch });
-          if (made) { made._gen = true; genPool.push(made); }
-        } catch (e) { /* ignore */ }
+          if (!made) continue;
+          /* 签名：题型 + 题干数字序列，相同即视为同一题 */
+          var sig = made.type + '|' + String(made.stem).replace(/[^0-9]/g, ',');
+          if (sigs[sig]) continue;
+          sigs[sig] = 1;
+          made._gen = true;
+          genPool.push(made);
+        } catch (e) { /* 单个生成器失败不影响整场 */ }
       }
+      picked = picked.concat(genPool.slice(0, need));
     }
-    out = U.shuffle(out);
-    if (out.length >= cfg.count) return out.slice(0, cfg.count);
-    var merged = out.concat(U.shuffle(genPool));
-    return merged.slice(0, cfg.count);
+
+    markSeen(picked.filter(function (q) { return !q._gen; }).map(function (q) { return q.id; }));
+    return picked;
   }
   function begin(cfg) {
     var items = poolFor(cfg);
@@ -171,6 +263,7 @@
     if (session.idx >= session.items.length) { renderSummary(el); return; }
 
     var q = session.items[session.idx];
+    if (!q || !q.stem) { session.idx++; render(); return; }
     var answered = session.results[session.idx];
     var pct = Math.round(session.idx / session.items.length * 100);
 
@@ -647,6 +740,12 @@
       marks: q.marks || null, answerList: q.answers || null
     };
     S.wrong[q.id] = w;
+    /* 上限 150 条，超出时淘汰最早记录的 */
+    var ids = Object.keys(S.wrong);
+    if (ids.length > 150) {
+      ids.sort(function (a, b) { return (S.wrong[a].at || 0) - (S.wrong[b].at || 0); });
+      ids.slice(0, ids.length - 150).forEach(function (k) { delete S.wrong[k]; });
+    }
     window.App.save();
   }
 
@@ -788,6 +887,7 @@
     session.results[session.idx] = Object.assign({ ok: ok }, payload);
     if (session.mode === 'practice' || isSelf) {
       window.App.recordAnswer(q.ch, ok);
+      updateMemory(q, ok);
       if (!ok) rememberWrong(q, payload);
       render();
       // scroll to feedback

@@ -100,33 +100,76 @@
     if (note) note.textContent = '显示 ' + placed.length + ' / ' + list.length + ' 条（按考点权重排布，字号越大越核心）';
   }
 
-  /* 螺旋排布 + 碰撞检测；返回已放置的词 */
+  /* 螺旋排布 + 空间哈希碰撞检测
+     原先对每个候选位置线性扫描已放置词（O(n²)），词多时会明显卡顿；
+     改为按 32px 网格分桶，只比较相邻桶内的候选。 */
+  var CELL = 32;
+
   function pack(sized, W, H) {
     var out = [];
+    var grid = {};                       // "cx,cy" -> [索引...]
+    var COLS = Math.ceil(W / CELL) + 1;
+    var ROWS = Math.ceil(H / CELL) + 1;
     var cx = W / 2, cy = H / 2;
-    var phases = [0, 2.1, 4.2];
+    var phases = [0, 2.1];
+
+    function key(cx0, cy0) { return cx0 + ',' + cy0; }
+
+    function register(idx) {
+      var r = out[idx];
+      var x0 = Math.max(0, Math.floor(r.x / CELL));
+      var y0 = Math.max(0, Math.floor(r.y / CELL));
+      var x1 = Math.min(COLS, Math.floor((r.x + r.w) / CELL));
+      var y1 = Math.min(ROWS, Math.floor((r.y + r.h) / CELL));
+      for (var gx = x0; gx <= x1; gx++) {
+        for (var gy = y0; gy <= y1; gy++) {
+          var k = key(gx, gy);
+          (grid[k] || (grid[k] = [])).push(idx);
+        }
+      }
+    }
+
+    function collides(r) {
+      var x0 = Math.max(0, Math.floor(r.x / CELL));
+      var y0 = Math.max(0, Math.floor(r.y / CELL));
+      var x1 = Math.min(COLS, Math.floor((r.x + r.w) / CELL));
+      var y1 = Math.min(ROWS, Math.floor((r.y + r.h) / CELL));
+      var seen = {};
+      for (var gx = x0; gx <= x1; gx++) {
+        for (var gy = y0; gy <= y1; gy++) {
+          var bucket = grid[key(gx, gy)];
+          if (!bucket) continue;
+          for (var i = 0; i < bucket.length; i++) {
+            var idx = bucket[i];
+            if (seen[idx]) continue;
+            seen[idx] = 1;
+            var p = out[idx];
+            if (r.x < p.x + p.w && r.x + r.w > p.x && r.y < p.y + p.h && r.y + r.h > p.y) return true;
+          }
+        }
+      }
+      return false;
+    }
+
     sized.forEach(function (s) {
       var it = s.it, pad = 3;
       ctx.font = font(s.size);
       var tw = ctx.measureText(it.label).width;
       var th = s.size * 1.1;
+      var steps = sized.length > 80 ? 1100 : 1800;
       var done = false;
       for (var pi = 0; pi < phases.length && !done; pi++) {
         var ph = phases[pi];
-        for (var step = 0; step < 2400 && !done; step++) {
+        for (var step = 0; step < steps && !done; step++) {
           var ang = ph + step * 0.41;
           var rad = 2.2 * Math.pow(step, 0.63);
           var x = cx + rad * Math.cos(ang) * 1.62 - tw / 2;
           var y = cy + rad * Math.sin(ang) * 0.96 - th / 2;
           if (x < 8 || y < 8 || x + tw > W - 8 || y + th > H - 8) continue;
           var r = { x: x - pad, y: y - pad, w: tw + pad * 2, h: th + pad * 2 };
-          var hit = false;
-          for (var i = 0; i < out.length; i++) {
-            var p = out[i];
-            if (r.x < p.x + p.w && r.x + r.w > p.x && r.y < p.y + p.h && r.y + r.h > p.y) { hit = true; break; }
-          }
-          if (hit) continue;
+          if (collides(r)) continue;
           out.push({ x: r.x, y: r.y, w: r.w, h: r.h, it: it, size: s.size, cx: x + tw / 2, cy: y + th / 2 });
+          register(out.length - 1);
           done = true;
         }
       }

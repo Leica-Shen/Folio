@@ -37,7 +37,13 @@
   };
   var S = Object.assign({}, DEFAULT_STATE, store.get('state', {}));
   if (!S.check) S.check = {};
-  function save() { store.set('state', S); }
+  var saveWarned = false;
+  function save() {
+    if (!store.set('state', S) && !saveWarned) {
+      saveWarned = true;
+      toast('浏览器存储已满，学习记录可能无法保存', 'alert');
+    }
+  }
 
   function markRead(no) {
     if (!S.read[no]) {
@@ -881,7 +887,9 @@
 
     /* reading progress: mark as read after 70% scroll */
     var done = false;
-    var onScroll = function () {
+    var ticking = false;
+    var applyScroll = function () {
+      ticking = false;
       var el = $('#lessonBody');
       if (!el) return;
       var rect = el.getBoundingClientRect();
@@ -894,6 +902,11 @@
         done = true; markRead(no);
         window.removeEventListener('scroll', onScroll);
       }
+    };
+    var onScroll = function () {
+      if (ticking) return;
+      ticking = true;
+      (window.requestAnimationFrame || function (f) { setTimeout(f, 16); })(applyScroll);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     setTimeout(onScroll, 600);
@@ -1532,12 +1545,45 @@
 
   /* ---------- review (flashcards) ---------- */
   VIEWS.review = function () {
-    var h = '<div class="view-in wrap-narrow"><div class="eyebrow accent">闪卡复习</div>' +
-      '<h1 class="h1 mb-4">间隔重复，把术语焊进脑子</h1>' +
-      '<p class="lead mb-24">每次只显示一张卡。想起来了点「记得」，想不起来点「忘了」——系统会安排下次出现的时间。</p>' +
+    var qdue = (window.QuizMemory && window.QuizMemory.due) ? window.QuizMemory.due() : [];
+    var mem = S.qmem || {};
+    var boxes = [0, 0, 0, 0, 0];
+    Object.keys(mem).forEach(function (id) { boxes[(mem[id].box || 1) - 1]++; });
+    var learned = Object.keys(mem).length;
+
+    var h = '<div class="view-in wrap-narrow"><div class="eyebrow accent">记忆</div>' +
+      '<h1 class="h1 mb-4">间隔重复，把该记的焊进脑子</h1>' +
+      '<p class="lead mb-20">答对一次进下一盒，答错回到第 1 盒。盒子越深，下次出现得越晚——' +
+      '1 天 → 3 天 → 7 天 → 21 天。</p>';
+
+    h += '<div class="card card-pad mb-24"><div class="spread mb-12">' +
+      '<b>题目记忆</b><span class="micro faint">已进入记忆 ' + learned + ' 题</span></div>' +
+      '<div class="memboxes">' + boxes.map(function (n, i) {
+        return '<div class="membox"><span class="membox-n">' + n + '</span>' +
+          '<span class="membox-l">盒 ' + (i + 1) + '</span></div>';
+      }).join('') + '</div>' +
+      '<div class="row gap-10 mt-16">' +
+      '<button class="btn btn-primary' + (qdue.length ? '' : '') + '" id="reviewQ"' + (qdue.length ? '' : ' disabled') + '>' +
+      icon('refresh') + '复习题目（' + qdue.length + '）</button>' +
+      '<span class="micro faint">' + (qdue.length ? '到期题目按盒子由浅到深排序' : '暂时没有到期题目，去练习积累记忆') + '</span>' +
+      '</div></div>';
+
+    h += '<div class="spread mb-12"><b>术语闪卡</b>' +
+      '<span class="micro faint">Leitner 五盒 · 1 / 2 / 4 / 8 天</span></div>' +
       '<div id="flashMount"></div></div>';
     return h;
   };
+
+  function afterReview() {
+    if (window.Flash) window.Flash.mount();
+    var btn = $('#reviewQ');
+    if (btn) btn.addEventListener('click', function () {
+      var ids = window.QuizMemory.due();
+      if (!ids.length) { toast('暂时没有到期题目'); return; }
+      var lang = ids.length && qById[ids[0]] && qById[ids[0]].lang === 'en' ? 'en' : 'zh';
+      window.Quiz.begin({ ids: ids, count: Math.min(20, ids.length), mode: 'practice', lang: lang });
+    });
+  }
 
   /* ---------- progress ---------- */
   VIEWS.progress = function () {
@@ -1690,25 +1736,46 @@
   /* ============================================================
      Router
      ============================================================ */
+  function errorCard(where, err) {
+    return '<div class="view-in"><div class="card card-pad" style="max-width:640px;margin:8vh auto">' +
+      '<div class="row gap-8 mb-12">' + icon('alert') + '<b>这个页面没能正常显示</b></div>' +
+      '<p class="small muted">视图 <code>' + esc(where) + '</code> 渲染时出错。你的学习记录没有丢失。' +
+      '可以先刷新；若反复出现，把下面的信息发给我。</p>' +
+      '<pre class="errbox">' + esc((err && (err.stack || err.message)) || String(err)) + '</pre>' +
+      '<div class="row gap-10 mt-16"><button class="btn btn-primary" onclick="location.reload()">刷新页面</button>' +
+      '<a class="btn btn-ghost" href="#/home">回到首页</a></div></div></div>';
+  }
+
   function render() {
     var r = U.parseHash();
     var fn = VIEWS[r.view] || VIEWS.home;
     var host = $('#view');
-    host.innerHTML = fn(r.param, r.query);
+    try {
+      host.innerHTML = fn(r.param, r.query);
+    } catch (err) {
+      console.error('[render]', r.view, err);
+      host.innerHTML = errorCard(r.view, err);
+      return;
+    }
     highlightNav();
     window.scrollTo(0, 0);
-    // per-view wiring
-    if (r.view === 'lesson') afterLesson(parseInt(r.param, 10));
-    if (r.view === 'glossary') afterGlossary();
-    if (r.view === 'cloud' && window.Cloud) window.Cloud.mount();
-    if (r.view === 'export') afterExport();
-    if (r.view === 'practice') afterPractice(r);
-    if (r.view === 'wrong') afterWrong();
-    if (r.view === 'methods') afterMethods();
-    if (r.view === 'reference') afterReference();
-    if (r.view === 'review' && window.Flash) window.Flash.mount();
-    if (r.view === 'progress') afterProgress();
-    if (r.view === 'home') afterHome();
+    /* 每个视图的挂载逻辑单独兜底，一个坏不影响其他 */
+    var steps = [
+      function () { if (r.view === 'lesson') afterLesson(parseInt(r.param, 10)); },
+      function () { if (r.view === 'glossary') afterGlossary(); },
+      function () { if (r.view === 'cloud' && window.Cloud) window.Cloud.mount(); },
+      function () { if (r.view === 'export') afterExport(); },
+      function () { if (r.view === 'practice') afterPractice(r); },
+      function () { if (r.view === 'wrong') afterWrong(); },
+      function () { if (r.view === 'methods') afterMethods(); },
+      function () { if (r.view === 'reference') afterReference(); },
+      function () { if (r.view === 'review') afterReview(); },
+      function () { if (r.view === 'progress') afterProgress(); },
+      function () { if (r.view === 'home') afterHome(); }
+    ];
+    steps.forEach(function (fn2) {
+      try { fn2(); } catch (e) { console.error('[mount]', r.view, e); }
+    });
   }
 
   function afterHome() {
@@ -1891,6 +1958,13 @@
     };
     checkW();
     window.addEventListener('resize', checkW);
+
+    window.addEventListener('error', function (e) {
+      console.error('[uncaught]', e.error || e.message);
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      console.error('[unhandled promise]', e.reason);
+    });
 
     window.addEventListener('hashchange', render);
     if (!location.hash) location.replace('#/home');

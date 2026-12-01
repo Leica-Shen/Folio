@@ -703,3 +703,20 @@
 }
 .swatch:hover { transform: scale(1.08); }
 .swatch.on { border-color: var(--bg); box-shadow: 0 0 0 2px var(--text); }
+
+/* ---------- 错误卡片 ---------- */
+.errbox {
+  margin: 12px 0 0; padding: 12px 14px; border-radius: var(--r-sm);
+  background: var(--surface-2); border: 1px solid var(--line-2);
+  font-family: var(--mono); font-size: 0.74rem; line-height: 1.5;
+  color: var(--text-2); white-space: pre-wrap; overflow-x: auto; max-height: 220px;
+}
+
+/* ---------- 记忆盒 ---------- */
+.memboxes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.membox {
+  padding: 12px 10px; border-radius: var(--r-sm); background: var(--surface-2);
+  text-align: center; display: flex; flex-direction: column; gap: 2px;
+}
+.membox-n { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.membox-l { font-size: 0.68rem; color: var(--text-3); letter-spacing: 0.04em; }
