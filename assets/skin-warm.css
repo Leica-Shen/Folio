@@ -1,0 +1,68 @@
+/* ============================================================
+   skin-warm.css — 「账房 · 暖」默认皮肤（v1.8）
+   暖纸底 + 墨绿主色 + 宋体标题 + 柔影圆角
+   ============================================================ */
+:root {
+  --bg: #FBF7EF; --bg-sunken: #F4EEE1; --surface: #FFFDF9;
+  --surface-2: #F6F0E3; --surface-3: #ECE4D3;
+  --text: #23211C; --text-2: #5D594F; --text-3: #8A8477; --text-4: #B2AB9A;
+  --line: rgba(35,33,28,.12); --line-2: rgba(35,33,28,.07); --line-strong: rgba(35,33,28,.26);
+  --accent: #2E6B4F; --accent-hover: #387C5C; --accent-press: #245740;
+  --accent-soft: rgba(46,107,79,.10); --accent-line: rgba(46,107,79,.30);
+  --ok: #2E6B4F; --ok-soft: rgba(46,107,79,.11);
+  --warn: #A9622A; --warn-soft: rgba(169,98,42,.11);
+  --bad: #C04A34; --bad-soft: rgba(192,74,52,.10);
+  --violet: #6B5588; --violet-soft: rgba(107,85,136,.10);
+  --teal: #2C6A70; --teal-soft: rgba(44,106,112,.10);
+  --r-xs: 6px; --r-sm: 9px; --r-md: 12px; --r-lg: 18px; --r-xl: 26px;
+  --sh-1: 0 1px 2px rgba(35,33,28,.04), 0 2px 8px -4px rgba(35,33,28,.10);
+  --sh-2: 0 2px 4px rgba(35,33,28,.05), 0 14px 32px -18px rgba(35,33,28,.28);
+  --sh-3: 0 24px 60px -28px rgba(35,33,28,.35);
+  --serif: "Songti SC", "Source Han Serif SC", "Noto Serif SC", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #14130F; --bg-sunken: #0D0C0A; --surface: #1D1B17;
+  --surface-2: #262319; --surface-3: #302C22;
+  --text: #F0EADC; --text-2: #B9B1A0; --text-3: #8F8878; --text-4: #6E6759;
+  --line: rgba(240,234,220,.12); --line-2: rgba(240,234,220,.06); --line-strong: rgba(240,234,220,.26);
+  --accent: #7FC29E; --accent-hover: #96D2B0; --accent-press: #6BAF8B;
+  --accent-soft: rgba(127,194,158,.14); --accent-line: rgba(127,194,158,.34);
+  --ok: #7FC29E; --ok-soft: rgba(127,194,158,.14);
+  --warn: #E0AC6A; --warn-soft: rgba(224,172,106,.14);
+  --bad: #E58C74; --bad-soft: rgba(229,140,116,.13);
+  --violet: #BBA6DA; --violet-soft: rgba(187,166,218,.13);
+  --teal: #8FCBD1; --teal-soft: rgba(143,203,209,.13);
+  --sh-1: 0 1px 2px rgba(0,0,0,.4);
+  --sh-2: 0 2px 6px rgba(0,0,0,.45), 0 18px 40px -22px rgba(0,0,0,.75);
+  color-scheme: dark;
+}
+body { background: var(--bg); font-size: 16.5px; }
+h1,h2,h3,h4,.display,.h1,.h2,.h3 { font-family: var(--serif); letter-spacing: -.02em; }
+.display { line-height: 1.14; }
+.card,.stat,.chapter-card,.ep-card,.cw-card,.term-card,.wcard,.selfcheck,.miniq,
+.summary-box,.obj-box,.path-sec,.type-card,.fgroup,.kmap {
+  border-radius: var(--r-lg); border: 1px solid var(--line-2); box-shadow: var(--sh-1);
+  background: var(--surface);
+}
+.chapter-card,.card-hover { transition: transform .22s var(--ease), box-shadow .22s var(--ease), border-color .22s var(--ease); }
+.chapter-card:hover,.card-hover:hover { transform: translateY(-2px); box-shadow: var(--sh-2); border-color: var(--line); }
+.stat:hover { transform: translateY(-1px); box-shadow: var(--sh-2); }
+.stat-num { font-family: var(--serif); }
+.btn { border-radius: var(--r-sm); }
+.btn-ghost { background: var(--surface); }
+.chip { border-radius: 999px; }
+.pill-tab { border-radius: 999px; }
+.pill-tab.on { background: var(--text); color: var(--bg); }
+.callout { border-radius: var(--r-md); box-shadow: var(--sh-1); }
+.opt { border-radius: var(--r-md); }
+.opt:hover:not(:disabled) { transform: translateY(-1px); }
+.opt-key { border-radius: 7px; }
+.hero { border-radius: var(--r-xl); }
+.hero::after { display: none; }
+.bar { border-radius: 999px; height: 6px; }
+.bar > i { border-radius: 999px; }
+.rail-link.active::before { content:""; position:absolute; left:0; top:8px; bottom:8px; width:2.5px; border-radius:2px; background: var(--accent); }
+.rail-link { position: relative; }
+.ring:hover { transform: scale(1.04); }
