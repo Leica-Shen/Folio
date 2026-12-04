@@ -39,10 +39,11 @@
 
   /* ---------------- state ---------------- */
   var DEFAULT_STATE = {
-    read: {}, stars: {}, cards: {}, wrong: {}, quiz: {}, check: {}, streak: { last: '', days: 0 }
+    read: {}, stars: {}, cards: {}, wrong: {}, quiz: {}, check: {}, streak: { last: '', days: 0 }, daily: { date: '', count: 0, goal: 10 }
   };
   var S = Object.assign({}, DEFAULT_STATE, store.get('state', {}));
   if (!S.check) S.check = {};
+  if (!S.daily) S.daily = { date: '', count: 0, goal: 10 };
   var saveWarned = false;
   function save() {
     if (!store.set('state', S) && !saveWarned) {
@@ -76,6 +77,9 @@
     return { correct: q.correct || 0, total: q.total || 0, rate: q.total ? Math.round(q.correct / q.total * 100) : 0 };
   }
   function recordAnswer(no, ok) {
+    var today = new Date().toISOString().slice(0, 10);
+    if (S.daily.date !== today) { S.daily = { date: today, count: 0, goal: S.daily.goal || 10 }; }
+    S.daily.count++;
     var q = S.quiz[no] || (S.quiz[no] = { correct: 0, total: 0 });
     q.total++; if (ok) q.correct++;
     save();
@@ -657,6 +661,14 @@
       '</div><div class="ring" data-ring="' + overall + '"></div></div>' +
       '<div class="bar mt-8"><i style="width:' + overall + '%"></i></div>' +
       '<div class="micro faint mt-8">已学 ' + CH.filter(function (c) { return isRead(c.no); }).length + ' / ' + CH.length + ' 章</div>' +
+      '<div class="rail-divider"></div>' +
+      '<div class="row" style="justify-content:space-between"><span class="micro faint">今日目标</span>' +
+      '<span class="micro tnum" style="font-weight:600">' + Math.min(S.daily.count, S.daily.goal) + ' / ' + S.daily.goal + '</span></div>' +
+      '<div class="bar thin mt-4"><i style="width:' + Math.min(100, Math.round(S.daily.count / S.daily.goal * 100)) + '%;background:var(--ok)"></i></div>' +
+      '<div class="row mt-8" style="justify-content:space-between">' +
+      '<span class="micro faint">连续 ' + (S.streak.days || 0) + ' 天</span>' +
+      (S.daily.count >= S.daily.goal ? '<span class="micro" style="color:var(--ok);font-weight:600">已达成</span>' : '') +
+      '</div>' +
       '</div>';
     host.innerHTML = h;
     // rings
@@ -1417,6 +1429,7 @@
       '</select></div>' +
       '</div>' +
       '<div class="row gap-10 mt-20">' +
+      '<label class="chk" style="height:36px"><input type="checkbox" id="quizInterleave" checked><span>交错练习（跨章混合）</span></label>' +
       '<button class="btn btn-primary" id="startQuiz">' + icon('target') + '开始练习</button>' +
       '<button class="btn btn-ghost" id="startWrong">错题本（' + Object.keys(S.wrong).length + '）</button>' +
       '</div></div>';
@@ -2072,7 +2085,10 @@
       var type = $('#quizType').value;
       var count = parseInt($('#quizCount').value, 10);
       var mode = $('#quizMode').value;
-      window.Quiz.begin({ ch: ch, type: type, count: count, mode: mode, wrong: false, lang: currentLang() });
+      window.Quiz.begin({
+        ch: ch, type: type, count: count, mode: mode, wrong: false, lang: currentLang(),
+        interleave: ch === 0 && $('#quizInterleave') && $('#quizInterleave').checked
+      });
     });
     var sw = $('#startWrong');
     if (sw) sw.addEventListener('click', function () {

@@ -124,6 +124,33 @@
       all.push(q);
     });
 
+    /* 交错练习：按章分层抽样，避免整组都来自同一章 */
+    if (cfg.interleave) {
+      var buckets = {};
+      all.forEach(function (q) { (buckets[q.ch] = buckets[q.ch] || []).push(q); });
+      var chs = Object.keys(buckets).sort(function () { return Math.random() - 0.5; });
+      var mixed = [], guard = 0;
+      while (mixed.length < all.length && guard++ < 4000) {
+        var alive = false;
+        for (var ci = 0; ci < chs.length; ci++) {
+          var b = buckets[chs[ci]];
+          if (!b.length) continue;
+          alive = true;
+          mixed.push(b.shift());
+          if (mixed.length >= cfg.count * 3) break;
+        }
+        if (!alive) break;
+      }
+      all = mixed.concat(all.filter(function (q) { return mixed.indexOf(q) < 0; }));
+    }
+
+    /* 难度自适应：连对 3 题以上优先给更高层级；否则优先 L1–L2 */
+    var target = S().streak >= 3 ? 3 : (S().streak >= 1 ? 2 : 1);
+    all.sort(function (a, b) {
+      var da = Math.abs((a.level || 1) - target), db = Math.abs((b.level || 1) - target);
+      return da - db || (seenAt(a.id) - seenAt(b.id));
+    });
+
     /* 去重排序：越久没出现越靠前；冷却期内的先排除，除非不够用 */
     function byFreshness(a, b) { return seenAt(a.id) - seenAt(b.id); }
     var fresh = all.filter(function (q) { return now - seenAt(q.id) > COOLDOWN; });
@@ -167,6 +194,22 @@
         } catch (e) { /* 单个生成器失败不影响整场 */ }
       }
       picked = picked.concat(genPool.slice(0, need));
+    }
+
+    /* 错题回流：把到期的错题按 1/4 比例插回本场，强制重逢 */
+    if (!cfg.wrong && !cfg.ids && picked.length >= 4) {
+      var due = Object.keys(S().wrong || {}).filter(function (id) {
+        var w = S().wrong[id];
+        var q = Dd.qs.find(function (x) { return x.id === id; });
+        if (!q || !langOk(q)) return false;
+        var gap = (w.n || 1) >= 3 ? 0 : 864e5 * Math.min(7, w.n || 1);
+        return (Date.now() - (w.at || 0)) >= gap;
+      });
+      U.shuffle(due).slice(0, Math.max(1, Math.floor(picked.length / 4))).forEach(function (id) {
+        var q = Dd.qs.find(function (x) { return x.id === id; });
+        if (q && picked.indexOf(q) < 0) picked.push(q);
+      });
+      picked = U.shuffle(picked).slice(0, cfg.count);
     }
 
     markSeen(picked.filter(function (q) { return !q._gen; }).map(function (q) { return q.id; }));
