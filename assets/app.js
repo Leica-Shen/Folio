@@ -71,6 +71,19 @@
   }
 
   /* chapter quiz stats */
+  /* 章节掌握度：自检 + 正确率 + 复盘三项达标才算「掌握」 */
+  function masteryOf(no) {
+    var read = isRead(no);
+    var st = quizStat(no) || { rate: 0, total: 0 };
+    var chk = S.check[no] || {};
+    var checked = Object.keys(chk).filter(function (k) { return chk[k]; }).length;
+    if (read && st.total >= 5 && st.rate >= 80 && checked >= 2) return { lv: 4, label: '掌握', cls: 'chip-ok' };
+    if (read && st.total >= 3 && st.rate >= 70) return { lv: 3, label: '熟练', cls: 'chip-teal' };
+    if (read) return { lv: 2, label: '已读', cls: 'chip-outline' };
+    if (st.total > 0 || checked > 0) return { lv: 1, label: '在读', cls: 'chip-warn' };
+    return null;
+  }
+
   function quizStat(no) {
     var q = S.quiz[no];
     if (!q) return null;
@@ -519,6 +532,15 @@
     return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
   }
 
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-miniq-ch]');
+    if (!b) return;
+    var no = parseInt(b.getAttribute('data-miniq-ch'), 10);
+    if (window.Quiz) {
+      window.Quiz.begin({ ch: no, count: 10, mode: 'practice', lang: currentLang() });
+    }
+  });
+
   function showWelcome() {
     var html = '<div class="sheet-body welcome">' +
       '<div class="welcome-logo">' + logoSvg(56) + '</div>' +
@@ -660,7 +682,8 @@
       '<div style="font-size:1.3rem;font-weight:600;letter-spacing:-.02em" class="tnum">' + overall + '%</div>' +
       '</div><div class="ring" data-ring="' + overall + '"></div></div>' +
       '<div class="bar mt-8"><i style="width:' + overall + '%"></i></div>' +
-      '<div class="micro faint mt-8">已学 ' + CH.filter(function (c) { return isRead(c.no); }).length + ' / ' + CH.length + ' 章</div>' +
+      '<div class="micro faint mt-8">已学 ' + CH.filter(function (c) { return isRead(c.no); }).length +
+      ' / ' + CH.length + ' 章 · 掌握 ' + CH.filter(function (c) { var m = masteryOf(c.no); return m && m.lv >= 4; }).length + '</div>' +
       '<div class="rail-divider"></div>' +
       '<div class="row" style="justify-content:space-between"><span class="micro faint">今日目标</span>' +
       '<span class="micro tnum" style="font-weight:600">' + Math.min(S.daily.count, S.daily.goal) + ' / ' + S.daily.goal + '</span></div>' +
@@ -702,9 +725,10 @@
      ============================================================ */
   /* ---------- 章末速测（内联 3 题） ---------- */
   function miniPool(no) {
-    return D.qs.filter(function (q) {
+    var pool = D.qs.filter(function (q) {
       return q.ch === no && (q.type === 'mcq' || q.type === 'tf');
-    }).slice(0, 3);
+    });
+    return U.shuffle(pool).slice(0, 5);
   }
 
   function miniQuizHTML(no) {
@@ -712,15 +736,18 @@
     if (!pool.length) return '';
     var h = '<div class="miniq mt-32"><div class="miniq-h">' + icon('target') +
       '章末速测 <span class="micro faint">' + pool.length + ' 题 · 点选项即时判分</span>' +
-      '<span class="miniq-score" id="miniqScore" style="margin-left:auto"></span></div>'
+      '<span class="miniq-score" id="miniqScore" style="margin-left:auto"></span>' +
+      '<button class="btn btn-ghost btn-sm" data-miniq-ch="' + no + '" style="margin-left:10px">练整章 10 题</button>' +
+      '</div>'
       + '';
     pool.forEach(function (q, qi) {
       h += '<div class="miniq-item" data-mq="' + qi + '">' +
         '<div class="miniq-stem"><b>' + (qi + 1) + '.</b> ' + inline(q.stem) + '</div>' +
         '<div class="miniq-opts">';
       if (q.type === 'mcq') {
-        h += q.options.map(function (o, oi) {
-          return '<button class="miniq-opt" data-mqi="' + qi + '" data-oi="' + oi + '">' + inline(o) + '</button>';
+        var ord = U.shuffle(q.options.map(function (_, oi) { return oi; }));
+        h += ord.map(function (oi) {
+          return '<button class="miniq-opt" data-mqi="' + qi + '" data-oi="' + oi + '">' + inline(q.options[oi]) + '</button>';
         }).join('');
       } else {
         h += '<button class="miniq-opt" data-mqi="' + qi + '" data-tf="1">对 True</button>' +
@@ -850,6 +877,10 @@
           '<span class="chapter-title-zh">' + esc(c.en) + '</span>' +
           (c.hook ? '<span class="chapter-hook">' + esc(c.hook) + '</span>' : '') + '</span>' +
           '<span class="chapter-meta">' +
+          (function () {
+            var m = masteryOf(c.no);
+            return m ? '<span class="chip ' + m.cls + '">' + m.label + '</span>' : '';
+          })() +
           (st ? '<span class="chip chip-teal tnum">' + st.rate + '%</span>' : '') +
           (isRead(c.no) ? '<span class="chip chip-ok">' + icon('check') + '</span>'
             : ('<span class="chip chip-outline tnum">' + (c.minutes || 20) + ' 分钟</span>')) +
@@ -2236,7 +2267,7 @@
     D: D, S: S, save: save, recordAnswer: recordAnswer, markRead: markRead,
     termById: termById, lessonByNo: lessonByNo, qById: qById,
     render: render, openTerm: openTerm, closeSheet: closeSheet, showSheet: showSheet,
-    rich: rich, srcLabel: srcLabel, refreshWrongBadge: refreshWrongBadge, langMode: langMode, SC: { CH: CH, SEC: SEC, SEC_HUE: SEC_HUE },
+    rich: rich, srcLabel: srcLabel, refreshWrongBadge: refreshWrongBadge, langMode: langMode, masteryOf: masteryOf, SC: { CH: CH, SEC: SEC, SEC_HUE: SEC_HUE },
     isRead: isRead, chapterProgress: chapterProgress, quizStat: quizStat
   };
 
