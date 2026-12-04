@@ -312,7 +312,10 @@
     if (q.type === 'fill') {
       s = s.replace(/\{\{(\d+)\}\}/g, '<span class="blank-slot" data-b="' + '$1' + '">（ ＿ ）</span>');
     }
-    return '<div class="q-stem">' + inline(s) + '</div>' +
+    var bi = window.App && window.App.langMode && window.App.langMode() === 'bi';
+    var enStem = bi && q.en && q.en.stem
+      ? '<div class="q-stem-en">' + inline(q.en.stem) + '</div>' : '';
+    return '<div class="q-stem">' + inline(s) + '</div>' + enStem +
       (TYPE_HINT[q.type] && q.type !== 'mcq' ? '<div class="q-sub">' + TYPE_HINT[q.type] + '</div>' : '');
   }
 
@@ -333,7 +336,9 @@
             else cls += ' dim';
           }
           return '<button class="' + cls + '" data-opt="' + oi + '"' + (done ? ' disabled' : '') + '>' +
-            '<span class="opt-key">' + 'ABCD'[pos] + '</span><span>' + inline(q.options[oi]) + '</span></button>';
+            '<span class="opt-key">' + 'ABCD'[pos] + '</span><span>' + inline(q.options[oi]) +
+            ((window.App.langMode() === 'bi' && q.en && q.en.options && q.en.options[oi])
+              ? '<span class="opt-en">' + inline(q.en.options[oi]) + '</span>' : '') + '</span></button>';
         }).join('') + '</div>' + (done ? feedbackHtml(q, answered.ok) : '');
 
       case 'tf':
@@ -396,10 +401,12 @@
 
   function feedbackHtml(q, ok) {
     var ex = q.explain || '';
+    var enEx = (window.App.langMode() === 'bi' && q.en && q.en.explain)
+      ? '<div class="fb-en">' + window.App.rich(q.en.explain) + '</div>' : '';
     return '<div class="feedback ' + (ok ? 'ok' : 'bad') + '">' +
       '<div class="feedback-head">' + icon(ok ? 'check' : 'x') +
       (ok ? L('Correct', '答对了') : L('Not quite', '再看一眼')) + '</div>' +
-      '<div class="feedback-body">' + (ex ? window.App.rich(ex) : '') + '</div></div>';
+      '<div class="feedback-body">' + (ex ? window.App.rich(ex) : '') + enEx + '</div></div>';
   }
 
   /* ---- journal ---- */

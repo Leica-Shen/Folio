@@ -24,7 +24,12 @@
   var termById = {}, lessonByNo = {}, qById = {}, epById = {};
   D.terms.forEach(function (t) { termById[t.id] = t; });
   D.lessons.forEach(function (l) { lessonByNo[l.no] = l; });
-  D.qs.forEach(function (q) { if (!q.lang) q.lang = 'zh'; qById[q.id] = q; });
+  var I18N = window.EN_TRANSLATIONS || {};
+  D.qs.forEach(function (q) {
+    if (!q.lang) q.lang = 'zh';
+    if (I18N[q.id]) q.en = I18N[q.id];
+    qById[q.id] = q;
+  });
   D.eps.forEach(function (e) { epById[e.id] = e; });
 
   var CH = D.cur.chapters;
@@ -461,6 +466,13 @@
   }
 
   /* 皮肤：warm（v1.8 默认）/ book（v2.0 书页） */
+  function langMode() { return store.get('langMode', 'bi'); }
+  function i18nCount() { return D.qs.filter(function (q) { return q.en; }).length; }
+  function i18nCoverage() {
+    var t = D.qs.length || 1;
+    return Math.round(i18nCount() / t * 100);
+  }
+
   function skinId() { return store.get('skin', 'warm'); }
   function applySkin() {
     var book = skinId() === 'book';
@@ -533,6 +545,13 @@
       '<div class="field"><label>名称</label><input class="input" id="setName" value="' + esc(brandName()) + '"></div>' +
       '<div class="field mt-10"><label>副标题</label><input class="input" id="setSub" value="' + esc(brandSub()) + '"></div>' +
       '</div>' +
+      '<div class="sheet-sec"><div class="sheet-sec-h">语言显示</div>' +
+      '<div class="seg" id="langSeg" style="width:100%">' +
+      '<button data-lm="bi" class="' + (langMode() === 'bi' ? 'on' : '') + '" style="flex:1">中英对照</button>' +
+      '<button data-lm="zh" class="' + (langMode() === 'zh' ? 'on' : '') + '" style="flex:1">仅中文</button>' +
+      '</div>' +
+      '<div class="micro faint mt-8">英文覆盖率：' + i18nCoverage() + '%（' +
+      i18nCount() + ' / ' + D.qs.length + ' 道题已有英文对照）</div></div>' +
       '<div class="sheet-sec"><div class="sheet-sec-h">界面风格</div>' +
       '<div class="seg" id="skinSeg" style="width:100%">' +
       '<button data-skin="warm" class="' + (skinId() === 'warm' ? 'on' : '') + '" style="flex:1">经典卡片</button>' +
@@ -557,6 +576,14 @@
     showSheet(html);
 
     $('#closeSettings').addEventListener('click', closeSheet);
+    $('#langSeg').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-lm]');
+      if (!b) return;
+      store.set('langMode', b.getAttribute('data-lm'));
+      $$('#langSeg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      toast('已切换为' + (b.getAttribute('data-lm') === 'bi' ? '中英对照' : '仅中文'));
+    });
+
     $('#skinSeg').addEventListener('click', function (e) {
       var b = e.target.closest('[data-skin]');
       if (!b) return;
@@ -2193,7 +2220,7 @@
     D: D, S: S, save: save, recordAnswer: recordAnswer, markRead: markRead,
     termById: termById, lessonByNo: lessonByNo, qById: qById,
     render: render, openTerm: openTerm, closeSheet: closeSheet, showSheet: showSheet,
-    rich: rich, srcLabel: srcLabel, refreshWrongBadge: refreshWrongBadge, SC: { CH: CH, SEC: SEC, SEC_HUE: SEC_HUE },
+    rich: rich, srcLabel: srcLabel, refreshWrongBadge: refreshWrongBadge, langMode: langMode, SC: { CH: CH, SEC: SEC, SEC_HUE: SEC_HUE },
     isRead: isRead, chapterProgress: chapterProgress, quizStat: quizStat
   };
 
