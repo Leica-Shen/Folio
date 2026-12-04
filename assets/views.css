@@ -731,3 +731,42 @@
 .brand-mark .logo { display: block; border-radius: 7px; }
 .hero-logo { margin-bottom: 18px; }
 .hero-logo .logo { border-radius: 13px; box-shadow: var(--sh-1); }
+
+/* ---------- 首次引导 ---------- */
+.welcome { text-align: center; padding-top: 26px; }
+.welcome-logo { display: flex; justify-content: center; margin-bottom: 14px; }
+.welcome-logo .logo { border-radius: 16px; box-shadow: var(--sh-2); }
+.welcome-title { font-size: 1.5rem; letter-spacing: -0.03em; margin-bottom: 6px; }
+.welcome-sub { font-size: 0.92rem; color: var(--text-2); margin-bottom: 22px; }
+.welcome-list { text-align: left; display: flex; flex-direction: column; gap: 14px; }
+.welcome-item { display: flex; flex-direction: column; gap: 3px; }
+.welcome-item b { font-size: 0.92rem; font-weight: 600; }
+.welcome-item span { font-size: 0.86rem; color: var(--text-2); line-height: 1.6; }
+.welcome-foot { margin-top: 16px; font-size: 0.76rem; color: var(--text-4); }
+
+/* ---------- 关于 ---------- */
+.about-box {
+  margin-top: 22px; padding: 14px 16px; border-radius: var(--r-sm);
+  background: var(--surface-2); border: 1px solid var(--line-2);
+}
+.about-box p { margin: 0; line-height: 1.6; }
+
+/* ---------- 页脚 ---------- */
+.site-foot {
+  margin-top: 46px; padding-top: 22px; border-top: 1px solid var(--line-2);
+  text-align: center; font-size: 0.79rem; color: var(--text-3);
+}
+.site-foot > div:first-child {
+  display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap;
+}
+.site-foot .logo { width: 18px; height: 18px; border-radius: 5px; }
+.site-foot .dot { color: var(--text-4); }
+
+/* ---------- 撤销提示 ---------- */
+.toast-act { padding-right: 10px; gap: 12px; }
+.toast-btn {
+  color: var(--accent); font-size: 0.8rem; font-weight: 600;
+  background: transparent; border: 0; padding: 2px 6px; border-radius: 6px;
+  color: var(--bg); text-decoration: underline; text-underline-offset: 2px;
+}
+.toast-btn:hover { opacity: .8; }

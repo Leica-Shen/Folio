@@ -182,9 +182,17 @@
         '<div class="mt-16"><a class="btn btn-ghost" href="#/practice">重新选择</a></div></div>';
       return;
     }
+    /* 选项顺序在每次出题时打乱：题库里正确答案原来 74% 落在 B，
+       学生选 B 就能蒙对大半。打乱后位置不再有信息量。 */
+    items.forEach(function (q) {
+      if (q && q.type === 'mcq' && q.options && q.options.length) {
+        q._order = U.shuffle(q.options.map(function (_, i) { return i; }));
+      }
+    });
+
     session = {
       cfg: cfg, items: items, idx: 0, results: [], mode: cfg.mode || 'practice',
-      startedAt: Date.now()
+      startedAt: Date.now(), streak: 0, best: 0
     };
     window.__quizSession = session;
     if (location.hash.indexOf('/practice') < 0) location.hash = '#/practice';
@@ -273,6 +281,8 @@
       '<div class="row gap-12 flex1" style="justify-content:flex-end">' +
       '<span class="quiz-progress-text">' + (session.idx + 1) + ' / ' + session.items.length + '</span>' +
       '<span class="chip chip-ok tnum" id="liveScore">' + session.results.filter(function (r) { return r && r.ok; }).length + L(' correct', ' 对') + '</span>' +
+      (session.streak >= 2 ? '<span class="chip chip-warn tnum" id="streakChip">' +
+        L('🔥 ' + session.streak + ' in a row', '连对 ' + session.streak) + '</span>' : '') +
       '</div></div>' +
       '<div class="bar thin mb-12"><i style="width:' + pct + '%"></i></div>' +
       dotMap() +
@@ -312,15 +322,18 @@
     switch (q.type) {
 
       case 'mcq':
-        return '<div id="optWrap">' + q.options.map(function (o, i) {
+        var order = (q._order && q._order.length === q.options.length)
+          ? q._order
+          : q.options.map(function (_, i) { return i; });
+        return '<div id="optWrap">' + order.map(function (oi, pos) {
           var cls = 'opt';
           if (done) {
-            if (i === q.answer) cls += ' correct';
-            else if (answered.pick === i) cls += ' wrong';
+            if (oi === q.answer) cls += ' correct';
+            else if (answered.pick === oi) cls += ' wrong';
             else cls += ' dim';
           }
-          return '<button class="' + cls + '" data-opt="' + i + '"' + (done ? ' disabled' : '') + '>' +
-            '<span class="opt-key">' + 'ABCD'[i] + '</span><span>' + inline(o) + '</span></button>';
+          return '<button class="' + cls + '" data-opt="' + oi + '"' + (done ? ' disabled' : '') + '>' +
+            '<span class="opt-key">' + 'ABCD'[pos] + '</span><span>' + inline(q.options[oi]) + '</span></button>';
         }).join('') + '</div>' + (done ? feedbackHtml(q, answered.ok) : '');
 
       case 'tf':
@@ -781,6 +794,7 @@
       options: q.options || null, answer: q.answer,
       explain: q.explain || '', source: q.source || null,
       lang: q.lang || 'zh', pick: pickSummary(q, payload),
+      order: q._order || null,
       entries: q.entries || null, accounts: q.accounts || null,
       head: q.head || null, rows: q.rows || null,
       model: q.model || null, keywords: q.keywords || null,
@@ -936,6 +950,9 @@
   function finish(q, payload, isSelf) {
     var ok = !!payload.ok;
     session.results[session.idx] = Object.assign({ ok: ok }, payload);
+    session.streak = ok ? (session.streak || 0) + 1 : 0;
+    session.best = Math.max(session.best || 0, session.streak);
+
     /* 记录与模式无关：考试模式答错也进错题本与记忆曲线 */
     window.App.recordAnswer(q.ch, ok);
     updateMemory(q, ok);

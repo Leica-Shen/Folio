@@ -4,6 +4,7 @@
 (function () {
   'use strict';
 
+  var APP_VERSION = '1.7.0';
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
     store = U.store, toast = U.toast, icon = U.icon, go = U.go, href = U.href;
@@ -397,6 +398,25 @@
     return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
   }
 
+  function showWelcome() {
+    var html = '<div class="sheet-body welcome">' +
+      '<div class="welcome-logo">' + logoSvg(56) + '</div>' +
+      '<h2 class="welcome-title">账房 · The Ledger</h2>' +
+      '<p class="welcome-sub">从零学会会计。27 章、366 道题，全部离线。</p>' +
+      '<div class="welcome-list">' +
+      '<div class="welcome-item"><b>先学，再练</b><span>每章有通俗讲解、分步演算、学完自检与章末速测。</span></div>' +
+      '<div class="welcome-item"><b>练错，能改</b><span>错题自动收集，按记忆曲线安排复习，直到真的记住。</span></div>' +
+      '<div class="welcome-item"><b>完全离线</b><span>不联网、不调用任何模型，学习记录只存在这台设备上。</span></div>' +
+      '</div>' +
+      '<button class="btn btn-primary btn-lg btn-block mt-20" id="welcomeStart">开始使用</button>' +
+      '<div class="welcome-foot">按自己的节奏来，不必从头刷到尾。</div>' +
+      '</div>';
+    showSheet(html);
+    $('#welcomeStart').addEventListener('click', function () {
+      store.set('welcomed', true); closeSheet();
+    });
+  }
+
   function openSettings() {
     var cur = accentId();
     var html = '<div class="sheet-head"><b>外观与名称</b>' +
@@ -416,6 +436,12 @@
       '<div class="micro faint mt-8">强调色会应用到按钮、链接、进度与选中状态，深浅色模式各有一套取值。</div></div>' +
       '<div class="row gap-10 mt-20"><button class="btn btn-primary" id="saveSettings">保存</button>' +
       '<button class="btn btn-ghost" id="resetBrand">恢复默认</button></div>' +
+      '<div class="about-box">' +
+      '<div class="spread"><b>账房 · The Ledger</b><span class="chip chip-outline micro">v' + APP_VERSION + '</span></div>' +
+      '<p class="micro faint mt-8">完全离线运行，不联网、不调用任何模型。学习记录仅存于本机浏览器。' +
+      '内容基于 Cambridge IGCSE & O Level Accounting（2nd ed.）的章节结构重写，非官方教材，' +
+      '不替代剑桥评分方案。MIT License。</p>' +
+      '</div>' +
       '</div>';
     showSheet(html);
 
@@ -614,6 +640,11 @@
         '<span class="chip chip-accent">占 ' + p.weight + '%</span></div></div>';
     }).join('') + '</div>';
 
+    h += '<footer class="site-foot">' +
+      '<div>' + logoSvg(18) + '<span>账房 · The Ledger</span><span class="dot">·</span><span>v' + APP_VERSION + '</span>' +
+      '<span class="dot">·</span><span>离线运行</span><span class="dot">·</span><span>MIT License</span></div>' +
+      '<div class="micro faint mt-8">内容基于 Cambridge IGCSE & O Level Accounting（2nd ed.）的章节结构重写，非官方教材，不替代剑桥评分方案。</div>' +
+      '</footer>';
     h += '</div>';
     return h;
   };
@@ -1279,7 +1310,12 @@
   function wrongAnswerText(s) {
     var p = s.pick || {};
     if (s.type === 'mcq') {
-      if (p.kind === 'idx' && s.options && s.options[p.v] != null) return 'ABCD'[p.v] + '. ' + s.options[p.v];
+      if (p.kind === 'idx' && s.options && s.options[p.v] != null) {
+        var ord = (s.order && s.order.length === s.options.length)
+          ? s.order : s.options.map(function (_, i) { return i; });
+        var pos = ord.indexOf(p.v);
+        return 'ABCD'[pos < 0 ? p.v : pos] + '. ' + s.options[p.v];
+      }
       return '';
     }
     if (s.type === 'tf') {
@@ -1293,7 +1329,12 @@
   }
 
   function wrongCorrectText(s) {
-    if (s.type === 'mcq' && s.options) return 'ABCD'[s.answer] + '. ' + s.options[s.answer];
+    if (s.type === 'mcq' && s.options) {
+      var ord = (s.order && s.order.length === s.options.length)
+        ? s.order : s.options.map(function (_, i) { return i; });
+      var pos = ord.indexOf(s.answer);
+      return 'ABCD'[pos < 0 ? s.answer : pos] + '. ' + s.options[s.answer];
+    }
     if (s.type === 'tf') return s.answer ? '对 True' : '错 False';
     if (s.type === 'journal' && s.entries) {
       return s.entries.map(function (e) { return (e.s === 'dr' ? 'Dr ' : 'Cr ') + e.a + ' ' + U.num(e.v); }).join('；');
@@ -1351,15 +1392,17 @@
         var mine = wrongAnswerText(s), right = wrongCorrectText(s);
         var body = '';
         if (s.type === 'mcq' && s.options) {
-          body = '<div class="wopts">' + s.options.map(function (o, i) {
+          var ord = (s.order && s.order.length === s.options.length)
+            ? s.order : s.options.map(function (_, i) { return i; });
+          body = '<div class="wopts">' + ord.map(function (oi, pos) {
             var cls = 'wopt';
-            if (i === s.answer) cls += ' ok';
-            else if (s.pick && s.pick.v === i) cls += ' bad';
+            if (oi === s.answer) cls += ' ok';
+            else if (s.pick && s.pick.v === oi) cls += ' bad';
             else cls += ' dim';
-            var tag = i === s.answer ? '<span class="wtag ok">正确答案</span>'
-              : (s.pick && s.pick.v === i ? '<span class="wtag bad">你选的</span>' : '');
-            return '<div class="' + cls + '"><span class="wkey">' + 'ABCD'[i] + '</span>' +
-              '<span class="flex1">' + inline(o) + '</span>' + tag + '</div>';
+            var tag = oi === s.answer ? '<span class="wtag ok">正确答案</span>'
+              : (s.pick && s.pick.v === oi ? '<span class="wtag bad">你选的</span>' : '');
+            return '<div class="' + cls + '"><span class="wkey">' + 'ABCD'[pos] + '</span>' +
+              '<span class="flex1">' + inline(s.options[oi]) + '</span>' + tag + '</div>';
           }).join('') + '</div>';
         } else if (s.type === 'tf') {
           body = '<div class="wopts wopts-2">' +
@@ -1406,11 +1449,15 @@
     list.addEventListener('click', function (e) {
       var d = e.target.closest('[data-wdel]');
       if (!d) return;
-      delete S.wrong[d.getAttribute('data-wdel')];
+      var delId = d.getAttribute('data-wdel');
+      var backup = S.wrong[delId];
+      delete S.wrong[delId];
       save();
-      toast('已移出错题本');
       refreshWrongBadge();
       render();
+      U.toastAction('已移出错题本', '撤销', function () {
+        S.wrong[delId] = backup; save(); refreshWrongBadge(); render();
+      });
     });
 
     var rt = $('#wrongRetry');
@@ -1422,11 +1469,15 @@
 
     var clr = $('#wrongClear');
     if (clr) clr.addEventListener('click', function () {
-      if (!confirm('确定清空全部错题？此操作不可撤销。')) return;
+      var snapshot = JSON.parse(JSON.stringify(S.wrong));
+      if (!Object.keys(snapshot).length) { U.toast('错题本已经是空的'); return; }
       S.wrong = {};
       save();
-      toast('错题本已清空');
+      refreshWrongBadge();
       render();
+      U.toastAction('错题本已清空（' + Object.keys(snapshot).length + ' 题）', '撤销', function () {
+        S.wrong = snapshot; save(); refreshWrongBadge(); render();
+      }, 7000);
     });
 
     paint();
@@ -2001,6 +2052,7 @@
     window.addEventListener('hashchange', render);
     if (!location.hash) location.replace('#/home');
     render();
+    if (!store.get('welcomed', false)) setTimeout(showWelcome, 420);
 
     // mobile: close rail after nav
     document.addEventListener('click', function (e) {

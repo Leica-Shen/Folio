@@ -142,6 +142,34 @@
     }, 2200);
   }
 
+  /* 带撤销操作的提示条 */
+  function toastAction(msg, label, onAction, ms) {
+    if (!toastHost) {
+      toastHost = document.createElement('div');
+      toastHost.className = 'toasts';
+      document.body.appendChild(toastHost);
+    }
+    const t = document.createElement('div');
+    t.className = 'toast toast-act';
+    t.innerHTML = '<span>' + esc(msg) + '</span>' +
+      '<button class="toast-btn">' + esc(label) + '</button>';
+    toastHost.appendChild(t);
+    let done = false;
+    function close() {
+      if (done) return; done = true;
+      t.style.transition = 'opacity .25s, transform .25s';
+      t.style.opacity = '0';
+      t.style.transform = 'translateY(8px)';
+      setTimeout(function () { t.remove(); }, 260);
+    }
+    t.querySelector('.toast-btn').addEventListener('click', function () {
+      if (done) return;
+      onAction();
+      close();
+    });
+    setTimeout(close, ms || 5200);
+  }
+
   /* ---------- icons (stroke, feather-ish) ---------- */
   const ICONS = {
     home: 'M3 10.5 12 3l9 7.5V21H3z',
@@ -209,7 +237,7 @@
     store: store, debounce: debounce, uid: uid, clamp: clamp,
     shuffle: shuffle, pick: pick, randInt: randInt, roundTo: roundTo,
     parseHash: parseHash, go: go, href: href,
-    toast: toast, icon: iconSvg, ICONS: ICONS,
+    toast: toast, toastAction: toastAction, icon: iconSvg, ICONS: ICONS,
     toCSV: toCSV, download: download
   };
 })(window);
