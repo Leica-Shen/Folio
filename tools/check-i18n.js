@@ -4,7 +4,7 @@ global.window = global;
 require('../assets/util.js');
 const F = ['questions-a','questions-b','questions-c','questions-d','questions-en',
            'questions-en-2','questions-exam','questions-exam-2','questions-bi',
-           'i18n-b1','i18n-en','i18n-b2','i18n-b3','i18n-b4','i18n-b5','i18n-exam'];
+           'i18n-b1','i18n-en','i18n-b2','i18n-b3','i18n-b4','i18n-b5','i18n-exam','questions-x1','questions-x2','questions-x3','questions-x4','questions-x5','questions-x6'];
 F.forEach(f => {
   try { require('../data/' + f + '.js'); }
   catch (e) { if (!/Cannot find module/.test(e.message)) { console.error('LOAD FAIL', f, e.message); process.exit(1); } }
