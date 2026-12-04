@@ -353,11 +353,11 @@
   ];
 
   var ACCENTS = [
-    { id: 'blue',   name: '系统蓝', a: '#0071e3', d: '#2997ff' },
-    { id: 'green',  name: '松针绿', a: '#1a7f5a', d: '#35d29a' },
-    { id: 'violet', name: '雾紫',   a: '#6b4fc7', d: '#b39cff' },
-    { id: 'amber',  name: '琥珀',   a: '#b26a00', d: '#ffb340' },
-    { id: 'graphite', name: '石墨', a: '#3a3a3c', d: '#8e8e93' }
+    { id: 'green',    name: '墨绿', a: '#2E6B4F', d: '#7FC29E' },
+    { id: 'clay',     name: '砖红', a: '#B4552F', d: '#E58C74' },
+    { id: 'indigo',   name: '靛蓝', a: '#2F4B7C', d: '#8FAFE0' },
+    { id: 'ochre',    name: '赭石', a: '#8A6316', d: '#D8B15C' },
+    { id: 'graphite', name: '石墨', a: '#3A3A38', d: '#9A9A96' }
   ];
 
   function srcLabel(src) {
@@ -380,7 +380,7 @@
 
   function brandName() { return store.get('brandName', '账房'); }
   function brandSub() { return store.get('brandSub', 'The Ledger · 从零学会计'); }
-  function accentId() { return store.get('accent', 'blue'); }
+  function accentId() { return store.get('accent', 'green'); }
 
   function applyAccent() {
     var id = accentId();
