@@ -460,6 +460,29 @@
       '</g></svg>';
   }
 
+  /* 皮肤：warm（v1.8 默认）/ book（v2.0 书页） */
+  function skinId() { return store.get('skin', 'warm'); }
+  function applySkin() {
+    var book = skinId() === 'book';
+    var bookLink = document.getElementById('skinBook');
+    if (bookLink) {
+      if (book && !bookLink.getAttribute('href')) bookLink.setAttribute('href', 'assets/skin-book.css');
+      bookLink.disabled = !book;
+    }
+    if (book && !document.getElementById('skinBook').getAttribute('href')) {
+      var l = document.createElement('link');
+      l.rel = 'stylesheet'; l.href = 'assets/skin-book.css'; l.id = 'skinBookFallback';
+      document.head.appendChild(l);
+    }
+    applyAccent();
+  }
+
+  function applySkinViews() {
+    var book = skinId() === 'book';
+    VIEWS.home = book ? bookHome : origHome;
+    VIEWS.learn = book ? bookLearn : origLearn;
+  }
+
   function brandName() { return store.get('brandName', '账房'); }
   function brandSub() { return store.get('brandSub', 'The Ledger · 从零学会计'); }
   function accentId() { return store.get('accent', 'green'); }
@@ -510,6 +533,12 @@
       '<div class="field"><label>名称</label><input class="input" id="setName" value="' + esc(brandName()) + '"></div>' +
       '<div class="field mt-10"><label>副标题</label><input class="input" id="setSub" value="' + esc(brandSub()) + '"></div>' +
       '</div>' +
+      '<div class="sheet-sec"><div class="sheet-sec-h">界面风格</div>' +
+      '<div class="seg" id="skinSeg" style="width:100%">' +
+      '<button data-skin="warm" class="' + (skinId() === 'warm' ? 'on' : '') + '" style="flex:1">经典卡片</button>' +
+      '<button data-skin="book" class="' + (skinId() === 'book' ? 'on' : '') + '" style="flex:1">书页排版</button>' +
+      '</div>' +
+      '<div class="micro faint mt-8">经典：侧栏 + 卡片，适合刷题；书页：去壳单栏，适合通读。</div></div>' +
       '<div class="sheet-sec"><div class="sheet-sec-h">强调色</div>' +
       '<div class="swatches" id="swatches">' + ACCENTS.map(function (x) {
         return '<button class="swatch' + (x.id === cur ? ' on' : '') + '" data-acc="' + x.id + '" title="' + x.name + '"' +
@@ -528,6 +557,16 @@
     showSheet(html);
 
     $('#closeSettings').addEventListener('click', closeSheet);
+    $('#skinSeg').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-skin]');
+      if (!b) return;
+      store.set('skin', b.getAttribute('data-skin'));
+      $$('#skinSeg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      applySkin();
+      applySkinViews();
+      render();
+    });
+
     $('#swatches').addEventListener('click', function (e) {
       var b = e.target.closest('[data-acc]');
       if (!b) return;
@@ -541,6 +580,7 @@
       store.set('brandSub', $('#setSub').value.trim());
       closeSheet();
       renderTopbarInto();
+      render();
       toast('已保存');
     });
     $('#resetBrand').addEventListener('click', function () {
@@ -2100,9 +2140,10 @@
     });
   }
 
+  var origHome = VIEWS.home, origLearn = VIEWS.learn;
+
   /* 书版式接管首页与目录（必须在所有视图定义之后） */
-  VIEWS.home = bookHome;
-  VIEWS.learn = bookLearn;
+  applySkinViews();
 
   /* ============================================================
      Boot
@@ -2114,6 +2155,7 @@
       theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
     document.documentElement.setAttribute('data-theme', theme);
+    applySkin();
     applyAccent();
 
     $('#topbarHost').innerHTML = renderTopbar();
