@@ -327,6 +327,88 @@
   }
 
   /* ============================================================
+     书版式：扉页 / 目录 / 正文
+     ============================================================ */
+  function tocBlock() {
+    var h = '<ul class="toc">';
+    SEC.forEach(function (sec) {
+      h += '<li class="toc-part"><div class="toc-part-head">' +
+        '<span class="toc-part-no">篇 ' + sec.no + '</span>' +
+        '<span class="toc-part-title">' + esc(sec.zh) + '</span>' +
+        '<span class="toc-part-en">' + esc(sec.en) + '</span></div>';
+      sec.chapters.forEach(function (n) {
+        var c = D.cur.byNo[n];
+        var st = quizStat(n);
+        var meta = isRead(n) ? '已读' : (st ? st.rate + '%' : (c.minutes || 20) + ' 分钟');
+        h += '<a class="toc-row' + (isRead(n) ? ' done' : '') + '" href="' + href('lesson', String(n)) + '">' +
+          '<span class="toc-no">' + String(n).padStart(2, '0') + '</span>' +
+          '<span class="toc-title">' + esc(c.zh) + '</span>' +
+          '<span class="toc-dots"></span>' +
+          '<span class="toc-meta">' + meta + '</span></a>';
+      });
+      h += '</li>';
+    });
+    return h + '</ul>';
+  }
+
+  function bookHome() {
+    var readCount = CH.filter(function (c) { return isRead(c.no); }).length;
+    var next = CH.find(function (c) { return !isRead(c.no); }) || CH[CH.length - 1];
+    var nEn = D.qs.filter(function (q) { return q.lang === 'en'; }).length;
+
+    var h = '<div class="view-in book-front">' +
+      '<div class="kicker">Cambridge IGCSE · O Level Accounting　0452 / 0985 / 7707</div>' +
+      '<h1>从一杯咖啡开始，<br><em>学会整套会计。</em></h1>' +
+      '<p class="deck">这不是一本要背的书。你会在同一家店里，看它开张、记账、算利润，' +
+      '一路走到被银行评估。二十七章之后，这些数字你会自己算。</p>' +
+      '<div class="cta-row">' +
+      '<a class="btn btn-primary btn-lg" href="' + href('lesson', String(next.no)) + '">' +
+      (readCount ? '继续读第 ' + next.no + ' 章' : '从第一章开始读') + ' →</a>' +
+      '<a class="btn btn-ghost btn-lg" href="' + href('learn') + '">翻目录</a>' +
+      '</div>' +
+      '<div class="byline"><span>27 章</span><span>' + D.terms.length + ' 条术语</span>' +
+      '<span>' + D.qs.length + ' 道题</span><span>纯英 ' + nEn + '</span>' +
+      '<span>' + readCount + ' / 27 已读</span></div>' +
+
+      '<hr class="book-rule">' +
+
+      '<section class="book-section"><h2>这本书为什么长这样</h2>' +
+      '<p>市面上的会计教材大多把科目拆成一条条定义，背完还是不会算。这本书反过来：' +
+      '所有例子来自同一家独资企业 <strong>Nord</strong>，从开业第一天到年末报表，' +
+      '数字首尾咬合。你学到第 15 章时，那两张报表的每一行都能追回前面的某一章。</p>' +
+      '<p>练习不是附加题。每章末尾有三道速测，每道题都带解析；做错的题会自动进入错题本，' +
+      '并按记忆曲线安排复习——<strong>记住比做过更重要</strong>。</p>' +
+      '</section>' +
+
+      '<section class="book-section"><h2>怎么读</h2>' +
+      '<p><strong>一、顺着读。</strong>章节之间有依赖，第 3 章的借贷是第 15 章报表的地基，跳读会卡住。</p>' +
+      '<p><strong>二、读完就测。</strong>每章有「学完自检」，能打勾的才是真会了；打不了勾的，回去看那一节。</p>' +
+      '<p><strong>三、错了要回头。</strong>错题本里留着你的选项与正确答案，对照解析看一遍，比重做十遍有用。</p>' +
+      '<p><strong>四、考前只翻两页。</strong>公式速查与易错点总表，十分钟过一遍。</p>' +
+      '</section>' +
+
+      '<section class="book-section"><h2>目录</h2>' + tocBlock() + '</section>' +
+
+      '<footer class="site-foot"><div><span>账房 · The Ledger</span><span class="dot">·</span>' +
+      '<span>v' + APP_VERSION + '</span><span class="dot">·</span><span>离线可读</span>' +
+      '<span class="dot">·</span><span>MIT</span></div>' +
+      '<div class="micro faint mt-8">内容基于 Cambridge IGCSE & O Level Accounting（2nd ed.）章节结构重写，非官方教材。</div>' +
+      '</footer></div>';
+    return h;
+  }
+
+  function bookLearn() {
+    return '<div class="view-in book-front">' +
+      '<div class="kicker">目录</div>' +
+      '<h1>二十七章</h1>' +
+      '<p class="deck">七个板块，从会计是什么，一直走到比率与职业道德。' +
+      '每章都标了预计阅读时间；读过的会变淡。</p>' +
+      '<hr class="book-rule">' + tocBlock() +
+      '<footer class="site-foot"><div><span>账房 · The Ledger</span><span class="dot">·</span>' +
+      '<span>v' + APP_VERSION + '</span></div></footer></div>';
+  }
+
+  /* ============================================================
      Shell
      ============================================================ */
   var NAV = [
@@ -2017,6 +2099,10 @@
       renderTopbarInto();
     });
   }
+
+  /* 书版式接管首页与目录（必须在所有视图定义之后） */
+  VIEWS.home = bookHome;
+  VIEWS.learn = bookLearn;
 
   /* ============================================================
      Boot
