@@ -1,0 +1,132 @@
+/* ============================================================
+   questions-exam-3.js — P1/P2 结构对齐的仿真题（第三批）
+   ⚠ 非官方原题；按 Paper 1（1 分单选）/ Paper 2（结构化计算）的
+     题型与分值切口新写。
+   ============================================================ */
+window.QUESTIONS = (window.QUESTIONS || []).concat([
+
+/* ---------- Paper 1：单项选择 ---------- */
+{ id: 'ex3-p1-01', ch: 2, type: 'mcq', paper: 'P1', level: 2, lang: 'zh',
+  source: { kind: 'style', paper: 'P1', ref: 'P1 仿真 · 交易对恒等式的影响' },
+  stem: '客户偿还欠款 $1,800，款项已存入银行。这笔交易的影响是？',
+  options: ['资产总额增加 1,800', '资产总额不变，内部一增一减', '负债减少 1,800', '权益增加 1,800'],
+  answer: 1,
+  explain: '银行存款增加 1,800，应收账款减少 1,800，两者都是资产，**总额不变**；权益与负债都不受影响。',
+  en: { stem: 'A customer pays $1,800 owed, by bank transfer. What is the effect?',
+    options: ['Total assets increase by 1,800', 'Total assets unchanged, one up and one down', 'Liabilities fall by 1,800', 'Equity increases by 1,800'],
+    explain: 'Bank increases by 1,800 and trade receivables fall by 1,800. Both are assets, so **the total is unchanged**; neither liabilities nor equity move.' } },
+
+{ id: 'ex3-p1-02', ch: 10, type: 'mcq', paper: 'P1', level: 2, lang: 'zh',
+  source: { kind: 'style', paper: 'P1', ref: 'P1 仿真 · 资本性支出' },
+  stem: '购入一台新机器，下列哪项应计入机器成本？',
+  options: ['操作工人的培训费', '机器的运输与安装费', '投产后的日常润滑保养', '机器的年度保险费'],
+  answer: 1,
+  explain: '使资产达到可使用状态所必需的支出（运输、安装、试车）计入成本。培训、保养、保险属于收益性支出。',
+  en: { stem: 'A new machine is purchased. Which cost is capitalised as part of the machine?',
+    options: ['Training for the operators', 'Carriage and installation of the machine', 'Routine lubrication after production starts', 'The annual insurance premium'],
+    explain: 'Costs needed to bring the asset to working condition (carriage, installation, testing) are capitalised. Training, maintenance and insurance are revenue expenditure.' } },
+
+{ id: 'ex3-p1-03', ch: 6, type: 'mcq', paper: 'P1', level: 3, lang: 'zh',
+  source: { kind: 'style', paper: 'P1', ref: 'P1 仿真 · 暂记账户方向' },
+  stem: '暂记账户出现贷方余额 $400，这说明？',
+  options: ['借方合计比贷方少 400', '贷方合计比借方少 400', '利润多计了 400', '现金多出 400'],
+  answer: 0,
+  explain: '贷方余额表示贷方合计大于借方，即**借方少了 400**；更正时借记暂记账户。',
+  en: { stem: 'The suspense account shows a credit balance of $400. What does this mean?',
+    options: ['The debit column totals $400 less than the credit column', 'The credit column totals $400 less than the debit column', 'Profit has been overstated by $400', 'Cash is $400 more than expected'],
+    explain: 'A credit balance means credits exceed debits, so **the debit side is short by 400**. The correction debits the suspense account.' } },
+
+{ id: 'ex3-p1-04', ch: 11, type: 'mcq', paper: 'P1', level: 3, lang: 'zh',
+  source: { kind: 'style', paper: 'P1', ref: 'P1 仿真 · 账面净值' },
+  stem: '一台机器成本 $50,000，残值 $5,000，按 5 年直线法折旧。第 3 年末的账面净值是多少？',
+  options: ['$23,000', '$27,000', '$32,000', '$20,000'],
+  answer: 0,
+  explain: '年折旧 = (50,000 − 5,000) ÷ 5 = 9,000。三年累计 27,000，账面净值 = 50,000 − 27,000 = **$23,000**。',
+  en: { stem: 'A machine costs $50,000 with a residual value of $5,000 and is depreciated over 5 years on a straight-line basis. What is its net book value at the end of year 3?',
+    options: ['$23,000', '$27,000', '$32,000', '$20,000'],
+    explain: 'Annual charge = (50,000 − 5,000) ÷ 5 = 9,000. Three years gives 27,000. NBV = 50,000 − 27,000 = **$23,000**.' } },
+
+{ id: 'ex3-p1-05', ch: 8, type: 'mcq', paper: 'P1', level: 3, lang: 'zh',
+  source: { kind: 'style', paper: 'P1', ref: 'P1 仿真 · 银行调节方向' },
+  stem: '以银行对账单余额为起点编制银行调节表，尚未兑现的支票应如何处理？',
+  options: ['加上', '减去', '不处理', '记入现金簿借方'],
+  answer: 1,
+  explain: '支票已开出但收款人未兑现，银行尚未扣款，因此对账单余额偏高，要**减去**。',
+  en: { stem: 'When starting a bank reconciliation from the bank statement balance, how are unpresented cheques treated?',
+    options: ['Added', 'Deducted', 'Ignored', 'Debited in the cash book'],
+    explain: 'The cheque has been issued but not yet presented, so the bank has not deducted it. The statement balance is too high and the cheque is **deducted**.' } },
+
+{ id: 'ex3-p1-06', ch: 13, type: 'mcq', paper: 'P1', level: 2, lang: 'zh',
+  source: { kind: 'style', paper: 'P1', ref: 'P1 仿真 · 准备变动' },
+  stem: '本年坏账准备由 $3,000 提高到 $5,000，对报表的影响是？',
+  options: ['利润减少 2,000，应收账款净额减少 2,000', '利润减少 5,000，应收账款净额不变', '资产与利润均不受影响', '利润增加 2,000'],
+  answer: 0,
+  explain: '补提 2,000 计入费用，利润减少；同时应收账款净额同步减少。计提准备不涉及现金。',
+  en: { stem: 'The allowance for irrecoverable debts rises from $3,000 to $5,000. What is the effect?',
+    options: ['Profit falls by 2,000 and net receivables fall by 2,000', 'Profit falls by 5,000 and net receivables are unchanged', 'Neither assets nor profit are affected', 'Profit rises by 2,000'],
+    explain: 'The 2,000 increase is charged as an expense, so profit falls, and net receivables fall by the same amount. No cash is involved.' } },
+
+{ id: 'ex3-p1-07', ch: 21, type: 'mcq', paper: 'P1', level: 2, lang: 'zh',
+  source: { kind: 'style', paper: 'P1', ref: 'P1 仿真 · 比率含义' },
+  stem: '酸性测试比率（速动比率）主要用于衡量？',
+  options: ['盈利能力', '不含存货的短期偿债能力', '长期偿债能力', '资产管理效率'],
+  answer: 1,
+  explain: '酸性测试 =（流动资产 − 存货）÷ 流动负债，剔除最难变现的存货，衡量短期偿债能力。',
+  en: { stem: 'The acid test ratio is mainly used to measure:',
+    options: ['Profitability', 'Short-term liquidity excluding inventory', 'Long-term solvency', 'Asset management efficiency'],
+    explain: 'Acid test = (current assets − inventory) ÷ current liabilities. Removing inventory, the least liquid current asset, gives a stricter view of short-term liquidity.' } },
+
+{ id: 'ex3-p1-08', ch: 21, type: 'mcq', paper: 'P1', level: 3, lang: 'zh',
+  source: { kind: 'style', paper: 'P1', ref: 'P1 仿真 · 比率变动' },
+  stem: '某企业流动比率为 2:1。用现金偿还一笔应付账款后，流动比率将？',
+  options: ['上升', '下降', '不变', '无法判断'],
+  answer: 0,
+  explain: '比率大于 1 时，流动资产与流动负债同减相同金额，比率**上升**（如 2:1 → 1.5:1 的等价方向）。',
+  en: { stem: 'A business has a current ratio of 2:1. It pays a trade payable in cash. The current ratio will:',
+    options: ['Rise', 'Fall', 'Stay the same', 'Cannot be determined'],
+    explain: 'When the ratio is above 1, reducing current assets and current liabilities by the same amount **raises** the ratio.' } },
+
+/* ---------- Paper 2：结构化计算 ---------- */
+{ id: 'ex3-p2-01', ch: 11, type: 'numeric', paper: 'P2', level: 2, lang: 'zh', prefix: '$', answer: 13500,
+  source: { kind: 'style', paper: 'P2', ref: 'P2 仿真 · 直线法' },
+  stem: '机器成本 $60,000，预计残值 $6,000，使用年限 4 年，按直线法计提。每年的折旧额是多少？',
+  explain: '(60,000 − 6,000) ÷ 4 = **$13,500**。残值必须先从成本中扣除。',
+  en: { stem: 'A machine costs $60,000 with an expected residual value of $6,000 and a useful life of 4 years. Using the straight-line method, what is the annual depreciation charge?',
+    explain: '(60,000 − 6,000) ÷ 4 = **$13,500**. The residual value must be deducted from cost first.' } },
+
+{ id: 'ex3-p2-02', ch: 12, type: 'numeric', paper: 'P2', level: 2, lang: 'zh', prefix: '$', answer: 50000,
+  source: { kind: 'style', paper: 'P2', ref: 'P2 仿真 · 应计费用' },
+  stem: '本年已付工资 $48,000；年初应付工资 $3,000；年末应付工资 $5,000。本年工资费用是多少？',
+  explain: '48,000 + 5,000 − 3,000 = **$50,000**。年末应付要加，年初应付要减。',
+  en: { stem: 'Wages paid during the year were $48,000; wages accrued at the start were $3,000 and at the end $5,000. What is the wages expense for the year?',
+    explain: '48,000 + 5,000 − 3,000 = **$50,000**. Add the closing accrual, deduct the opening accrual.' } },
+
+{ id: 'ex3-p2-03', ch: 13, type: 'numeric', paper: 'P2', level: 3, lang: 'zh', prefix: '$', answer: 1000,
+  source: { kind: 'style', paper: 'P2', ref: 'P2 仿真 · 补提准备' },
+  stem: '年末应收账款 $80,000，按 5% 计提坏账准备；年初准备余额 $3,000。本年应计入利润表的金额是多少？',
+  explain: '应有准备 = 80,000 × 5% = 4,000；本年补提 4,000 − 3,000 = **$1,000**。',
+  en: { stem: 'Trade receivables at the year end are $80,000 and an allowance of 5% is required. The opening allowance was $3,000. What amount is charged to the income statement?',
+    explain: 'Required allowance = 80,000 × 5% = 4,000. The charge is 4,000 − 3,000 = **$1,000**.' } },
+
+{ id: 'ex3-p2-04', ch: 16, type: 'numeric', paper: 'P2', level: 3, lang: 'zh', prefix: '$', answer: 45200,
+  source: { kind: 'style', paper: 'P2', ref: 'P2 仿真 · 合伙分配' },
+  stem: '净利润 $90,000。A 资本 $100,000、B 资本 $60,000，资本利息 5%；B 另有工资 $15,000；余下利润按 3:2 分配。A 全年共分得多少？',
+  explain: '利息 A 5,000、B 3,000（合计 8,000）；余下 = 90,000 − 8,000 − 15,000 = 67,000；A 得 3/5 = 40,200。A 合计 40,200 + 5,000 = **$45,200**。',
+  en: { stem: 'Net profit is $90,000. A has capital of $100,000 and B $60,000, with interest on capital at 5%. B is also paid a salary of $15,000. Residual profit is shared 3:2. How much does A receive in total?',
+    explain: 'Interest: A 5,000, B 3,000 (total 8,000). Residual = 90,000 − 8,000 − 15,000 = 67,000. A takes 3/5 = 40,200. A’s total = 40,200 + 5,000 = **$45,200**.' } },
+
+{ id: 'ex3-p2-05', ch: 20, type: 'numeric', paper: 'P2', level: 3, lang: 'zh', prefix: '$', answer: 22000,
+  source: { kind: 'style', paper: 'P2', ref: 'P2 仿真 · 不完整记录' },
+  stem: '年初资本 $50,000，年末资本 $68,000；本年提款 $9,000，追加投资 $5,000。本年利润是多少？',
+  explain: '利润 = 68,000 − 50,000 + 9,000 − 5,000 = **$22,000**。提款加回，追加投资扣除。',
+  en: { stem: 'Opening capital was $50,000 and closing capital $68,000. Drawings were $9,000 and additional capital introduced $5,000. What was the profit for the year?',
+    explain: 'Profit = 68,000 − 50,000 + 9,000 − 5,000 = **$22,000**. Add back drawings and deduct capital introduced.' } },
+
+{ id: 'ex3-p2-06', ch: 18, type: 'numeric', paper: 'P2', level: 3, lang: 'zh', prefix: '$', answer: 29500,
+  source: { kind: 'style', paper: 'P2', ref: 'P2 仿真 · 订阅收入' },
+  stem: '俱乐部年初未收订阅费 $1,200；本年收到现金 $30,000，其中含去年欠款 $1,200 与明年订阅 $800；年末未收 $1,500。本年订阅收入是多少？',
+  explain: '30,000 − 1,200（去年）− 800（明年）+ 1,500（本年未收）= **$29,500**。',
+  en: { stem: 'A club had subscriptions in arrears of $1,200 at the start. It received $30,000 in cash during the year, including $1,200 from last year and $800 for next year. Arrears at the end were $1,500. What is the subscriptions income for the year?',
+    explain: '30,000 − 1,200 (last year) − 800 (next year) + 1,500 (in arrears this year) = **$29,500**.' } }
+
+]);
