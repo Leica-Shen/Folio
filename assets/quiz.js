@@ -85,6 +85,19 @@
     window.App.save();
   }
 
+  /* id → 题目 的索引：题库上千道以后，每次 find 全表扫一遍会让出题卡顿 */
+  var ID_INDEX = null, ID_INDEX_OF = null;
+  function byId() {
+    var qs = D().qs;
+    if (ID_INDEX_OF !== qs || !ID_INDEX) {
+      ID_INDEX = new Map();
+      qs.forEach(function (q) { if (q && q.id != null) ID_INDEX.set(q.id, q); });
+      ID_INDEX_OF = qs;
+    }
+    return ID_INDEX;
+  }
+  function qOf(id) { return byId().get(id) || null; }
+
   function poolFor(cfg) {
     var Dd = D();
     var lang = cfg.lang === 'en' ? 'en' : 'zh';
@@ -93,7 +106,7 @@
     if (cfg.ids && cfg.ids.length) {
       var listed = [];
       cfg.ids.forEach(function (id) {
-        var q = Dd.qs.find(function (x) { return x.id === id; });
+        var q = qOf(id);
         if (q) listed.push(q);
       });
       return listed.slice(0, cfg.count || listed.length);
@@ -108,7 +121,7 @@
     if (cfg.wrong) {
       var wl = [];
       Object.keys(S().wrong).forEach(function (id) {
-        var q = Dd.qs.find(function (x) { return x.id === id; });
+        var q = qOf(id);
         if (q && langOk(q)) wl.push(q);
       });
       wl.sort(function (a, b) { return ((S().wrong[b.id] || {}).n || 0) - ((S().wrong[a.id] || {}).n || 0); });
@@ -141,7 +154,8 @@
         }
         if (!alive) break;
       }
-      all = mixed.concat(all.filter(function (q) { return mixed.indexOf(q) < 0; }));
+      var taken = new Set(mixed);
+      all = mixed.concat(all.filter(function (q) { return !taken.has(q); }));
     }
 
     /* 难度自适应：连对 3 题以上优先给更高层级；否则优先 L1–L2 */
@@ -200,14 +214,15 @@
     if (!cfg.wrong && !cfg.ids && picked.length >= 4) {
       var due = Object.keys(S().wrong || {}).filter(function (id) {
         var w = S().wrong[id];
-        var q = Dd.qs.find(function (x) { return x.id === id; });
+        var q = qOf(id);
         if (!q || !langOk(q)) return false;
         var gap = (w.n || 1) >= 3 ? 0 : 864e5 * Math.min(7, w.n || 1);
         return (Date.now() - (w.at || 0)) >= gap;
       });
+      var inPicked = new Set(picked);
       U.shuffle(due).slice(0, Math.max(1, Math.floor(picked.length / 4))).forEach(function (id) {
-        var q = Dd.qs.find(function (x) { return x.id === id; });
-        if (q && picked.indexOf(q) < 0) picked.push(q);
+        var q = qOf(id);
+        if (q && !inPicked.has(q)) { picked.push(q); inPicked.add(q); }
       });
       picked = U.shuffle(picked).slice(0, cfg.count);
     }
