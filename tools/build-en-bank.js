@@ -26,12 +26,12 @@ require(path.join(ROOT, 'assets/util.js'));
 
 let files, out, label;
 if (which === 'mech') {
-  files = ['curriculum', 'questions-1', 'questions-2']
+  files = ['curriculum', 'questions-1', 'questions-2', 'questions-3', 'questions-4']
     .map(f => path.join(ROOT, 'data/mech', f + '.js'));
   out = path.join(ROOT, 'data/mech/questions-en.js');
   label = '力学 9709/4';
 } else if (which === 'math') {
-  files = ['curriculum', 'questions-num', 'questions-alg', 'questions-geo', 'questions-sta', 'questions-ext']
+  files = ['curriculum', 'questions-num', 'questions-alg', 'questions-geo', 'questions-sta', 'questions-ext', 'questions-ext2']
     .map(f => path.join(ROOT, 'data/math', f + '.js'));
   out = path.join(ROOT, 'data/math/questions-en.js');
   label = '数学 0580';
@@ -39,7 +39,7 @@ if (which === 'mech') {
   files = ['curriculum', 'questions-a', 'questions-b', 'questions-c', 'questions-d',
     'questions-bi', 'questions-x1', 'questions-x2', 'questions-x3', 'questions-x4',
     'questions-x5', 'questions-x6', 'questions-ig1', 'questions-ig2', 'questions-ig3',
-    'questions-ig4', 'questions-pastpaper-2026']
+    'questions-ig4', 'questions-ig5', 'questions-pastpaper-2026']
     .map(f => path.join(ROOT, 'data', f + '.js'));
   out = path.join(ROOT, 'data/questions-en-auto.js');
   label = '会计 0452';

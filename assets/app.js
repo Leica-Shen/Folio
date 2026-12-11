@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '3.8.0';
+  var APP_VERSION = '3.9.0';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -360,6 +360,35 @@
     return '<details class="checkpoint"><summary>' + icon('target') +
       '<span>' + rich(b.q) + '</span><i>点开看答案</i></summary>' +
       '<div class="cp-answer">' + rich(b.a, tm) + '</div></details>';
+  }
+
+  /* 教学层注入：把 TEACH[学科][章] 的「误区 + 自我解释」插到第一个 worked 之后。
+     返回 {zh, en} 配对，这样原有的英文影子（eBlocks[i]）不会被我破坏。 */
+  function withTeach(no, blocks, eBlocks) {
+    var subj = window.currentSubject;
+    var all = (window.TEACH && subj && window.TEACH[subj]) || null;
+    var t = all && all[no];
+    var pairs = blocks.map(function (b, i) {
+      return { zh: b, en: (eBlocks && eBlocks[i]) || null };
+    });
+    if (!t) return pairs;
+
+    var at = -1;
+    for (var i = 0; i < blocks.length; i++) { if (blocks[i].t === 'worked') { at = i; break; } }
+    if (at < 0) at = Math.max(0, blocks.length - 1);
+
+    var en = t.en || {};
+    var add = [];
+    if (t.mis) add.push({
+      zh: { t: 'misconception', title: t.mis.title, think: t.mis.think, why: t.mis.why, breaks: t.mis.breaks, fix: t.mis.fix },
+      en: en.mis ? { t: 'misconception', title: en.mis.title, think: en.mis.think, why: en.mis.why, breaks: en.mis.breaks, fix: en.mis.fix } : null
+    });
+    if (t.self) add.push({
+      zh: { t: 'selfexplain', ask: t.self.ask, answer: t.self.answer },
+      en: en.self ? { t: 'selfexplain', ask: en.self.ask, answer: en.self.answer } : null
+    });
+    Array.prototype.splice.apply(pairs, [at + 1, 0].concat(add));
+    return pairs;
   }
 
   function renderBlock(b, tm) {
@@ -1027,9 +1056,12 @@
         (eLead && !isEnMode() ? '<span class="bi-lead">' + rich(eLead, tm) + '</span>' : '') + '</p>';
     }
     var eBlocks = (enLesson(l.no) && enLesson(l.no).blocks) || null;
-    l.blocks.forEach(function (b, i) {
+    var seq = withTeach(l.no, l.blocks, eBlocks);
+    seq.forEach(function (pair, i) {
+      var zhHtml = renderBlock(pair.zh, tm);
+      var enHtml = pair.en ? renderBlock(pair.en, tm) : '';
       h += '<div class="blk-wrap" data-blk="' + i + '">' +
-        bi(renderBlock(b, tm), eBlocks && eBlocks[i] ? renderBlock(eBlocks[i], tm) : '') + '</div>';
+        (isEnMode() ? (enHtml || zhHtml) : bi(zhHtml, enHtml)) + '</div>';
     });
 
     /* summary */
