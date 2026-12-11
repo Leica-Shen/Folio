@@ -77,7 +77,7 @@
       '<div class="ob-head">' +
       '<div class="ob-brand">' +
         '<span class="ob-brand-ico">' + U.icon('book') + '</span>' +
-        '<span class="ob-brand-name">' + T('课桌', 'The Desk') + '</span>' +
+        '<span class="ob-brand-name">' + T('Folio', 'Folio') + '</span>' +
         '<span class="ob-brand-sub">' + U.esc(T('剑桥 IGCSE 学习桌', 'Cambridge IGCSE study desk')) + '</span>' +
       '</div>' +
       '<button class="ob-skip" id="obSkip">' + T('跳过教程', 'Skip') + '</button>' +
@@ -85,7 +85,7 @@
 
       '<section class="ob-page" data-page="0">' +
       '<div class="ob-eyebrow">' + T('第一步 · 选一门功课', 'Step 1 · Pick a subject') + '</div>' +
-      '<h2 class="ob-title">' + T('课桌上有两门课，先选一门。', 'Two subjects on this desk — pick one to start.') + '</h2>' +
+      '<h2 class="ob-title">' + T('Folio上有两门课，先选一门。', 'Two subjects on this desk — pick one to start.') + '</h2>' +
       '<p class="ob-sub">' + T('随时可以在顶栏切换，两门课的进度各自独立，不会串。', 'You can switch anytime from the top bar. Progress is kept separately for each.') + '</p>' +
       '<div class="ob-cards">' + cards + '</div>' +
       '</section>' +

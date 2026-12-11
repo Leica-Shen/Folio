@@ -4,7 +4,7 @@
 # ------------------------------------------------------------
 # 产物：
 #   build/Ledger.app                       双击即用，可拖进「应用程序」
-#   build/账房-TheLedger-v<版本>.dmg        拖进「应用程序」即装，出现在启动台
+#   build/Folio-TheLedger-v<版本>.dmg        拖进「应用程序」即装，出现在启动台
 #
 # 依赖：只有系统自带的东西 —— swiftc / ditto / codesign / hdiutil / sips / iconutil
 # 不舍任何第三方运行时，因为外壳是原生 WKWebView，网页资源原样拷进包内。
@@ -15,8 +15,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 APP_NAME="Desk"
-DISPLAY_NAME="课桌 The Desk"
-APP_FILE="课桌 The Desk"
+DISPLAY_NAME="Folio"
+APP_FILE="Folio"
 BUNDLE_ID="com.leica.desk"
 VERSION="$(python3 - <<'PY'
 import re
@@ -25,7 +25,7 @@ PY
 )"
 BUILD="$ROOT/build"
 APP="$BUILD/$APP_FILE.app"
-DMG="$BUILD/课桌-TheDesk-v$VERSION-macOS.dmg"
+DMG="$BUILD/Folio-v$VERSION-macOS.dmg"
 
 echo "→ 版本 v$VERSION"
 

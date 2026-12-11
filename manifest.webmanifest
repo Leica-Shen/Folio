@@ -1,6 +1,6 @@
 {
-  "name": "课桌 The Desk — 剑桥 IGCSE 学习桌",
-  "short_name": "课桌",
+  "name": "Folio — 剑桥 IGCSE 学习桌",
+  "short_name": "Folio",
   "description": "会计 0452 / 数学 0580：中英双语精讲、真题题库、术语与考点，离线可用。",
   "start_url": "./index.html",
   "scope": "./",

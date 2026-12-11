@@ -1,4 +1,4 @@
-# 课桌 The Desk · Electron 外壳（可选）
+# Folio · Electron 外壳（可选）
 
 这份不是默认发版方式。默认的 Windows 包是「零安装」的：
 解压 → 双击 `START-DESK.vbs`，用 Edge/Chrome 的应用模式开成一个独立窗口。
@@ -29,7 +29,7 @@ npm run dist
 
 ```bash
 cd windows/electron && npm install
-npx electron-packager . "课桌 The Desk" --platform=win32 --arch=x64 --out=dist \
+npx electron-packager . "Folio" --platform=win32 --arch=x64 --out=dist \
   --icon=../desk.ico
 ```
 

@@ -1,4 +1,4 @@
-# 课桌 · The Desk — 交接日志
+# Folio — 交接日志
 
 > 只记录**位置、结构、概念、边界**。不含开发过程，不写心得。
 > 接手这一份，就能在不问人的情况下改内容、加学科、出包、发布。
@@ -14,14 +14,14 @@
 | 运行方式 | 双击 `index.html`，`file://` 直接打开；无需构建、无需服务器、无需联网 |
 | 远程仓库 | `github.com/Leica-Shen/accounting-studio`（public，MIT；仓库名沿用旧名，产品已更名） |
 | 当前版本 | `3.2.0`（`assets/app.js` 的 `APP_VERSION`，`tools/write-version.js` 写入 `version.json`） |
-| 发布包（macOS） | `build/课桌-TheDesk-v<版本>-macOS.dmg`、`build/课桌 The Desk.app` |
-| 已安装 | `~/Applications/课桌 The Desk.app`（启动台与程序坞可见） |
+| 发布包（macOS） | `build/Folio-TheDesk-v<版本>-macOS.dmg`、`build/Folio.app` |
+| 已安装 | `~/Applications/Folio.app`（启动台与程序坞可见） |
 | 目录约定 | `data/` 放内容，`assets/` 放引擎与样式，`tools/` 放开发脚本，`desktop/` 放 macOS 外壳 |
 
 **三种打开方式**
 
 1. **网页**：双击 `index.html`。
-2. **App**：`open "build/课桌 The Desk.app"`。
+2. **App**：`open "build/Folio.app"`。
 3. **安装**：打开 DMG，把 App 拖进 Applications；或 `bash tools/build-macos.sh --install`（会顺带 lsregister 注册、写程序坞）。
 
 ---
@@ -172,7 +172,7 @@ accounting-studio/
 
 ## 三、概念
 
-**1. 一张课桌，多门功课**
+**1. 一张Folio，多门功课**
 学科是**整包**：每门课自带 curriculum / lessons / glossary / exampoints / formulas / questions。`index.html` 里每门课的脚本段跑完，`boot-data.js` 就把全局收进 `window.__BAGS.<学科>` 并清空；最后只放回当前学科那一袋。几十个数据文件因此一行都不用改成模块，代价是**加载顺序变成有意义的**。换学科 = 记住选择 + 整页重载（`?sub=`）。
 
 **2. 静态优先**

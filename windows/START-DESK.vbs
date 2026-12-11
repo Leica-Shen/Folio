@@ -1,5 +1,5 @@
 ' ============================================================
-' 课桌 The Desk · Windows 启动器
+' Folio · Windows 启动器
 ' ------------------------------------------------------------
 ' 用 Edge / Chrome 的「应用模式」把本地网页开成一个独立窗口：
 ' 没有地址栏、没有标签页，看起来与桌面程序一样；关掉窗口即退出。
@@ -19,7 +19,7 @@ page = base & "\app\index.html"
 
 If Not fso.FileExists(page) Then
   MsgBox "找不到 app\index.html。" & vbCrLf & vbCrLf & _
-         "请把压缩包完整解压后再运行本文件（不要只拖出单个文件）。", 16, "课桌 The Desk"
+         "请把压缩包完整解压后再运行本文件（不要只拖出单个文件）。", 16, "Folio"
   WScript.Quit 1
 End If
 

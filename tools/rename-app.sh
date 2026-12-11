@@ -6,14 +6,14 @@
 # 首页标题、PWA 清单、文档抬头、入关文案。散着改一定漏，所以收在这里。
 
 # 用法：
-#   bash tools/rename-app.sh 课桌 "The Desk"
+#   bash tools/rename-app.sh Folio "Folio"
 #   bash tools/rename-app.sh 书案 "The Study" --dry
 # ============================================================
 set -euo pipefail
 
 NEW_ZH="${1:-}"; NEW_EN="${2:-}"
 MODE="${3:-}"
-OLD_ZH="书桌"; OLD_EN="The Desk"       # 上一次的名字，脚本里只改这两处常量即可重复使用
+OLD_ZH="书桌"; OLD_EN="Folio"       # 上一次的名字，脚本里只改这两处常量即可重复使用
 
 if [ -z "$NEW_ZH" ] || [ -z "$NEW_EN" ]; then
   echo '用法：bash tools/rename-app.sh 中文名 "English Name" [--dry]'
@@ -41,6 +41,6 @@ if [ "$MODE" = "--dry" ]; then exit 0; fi
 # 英文名里带空格时，App 文件名也得跟着
 sed -i '' "s/^DISPLAY_NAME=.*/DISPLAY_NAME=\"$NEW_ZH $NEW_EN\"/" tools/build-macos.sh
 sed -i '' "s/^APP_FILE=.*/APP_FILE=\"$NEW_ZH $NEW_EN\"/" tools/build-macos.sh
-sed -i '' "s/书桌-/$(echo "$NEW_ZH" | tr -d ' ')-/g; s/课桌-/$(echo "$NEW_ZH" | tr -d ' ')-/g" tools/build-macos.sh
+sed -i '' "s/书桌-/$(echo "$NEW_ZH" | tr -d ' ')-/g; s/Folio-/$(echo "$NEW_ZH" | tr -d ' ')-/g" tools/build-macos.sh
 
 echo "✓ 已更名。下一步：bash tools/build-macos.sh --install"

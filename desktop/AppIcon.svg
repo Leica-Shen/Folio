@@ -1,43 +1,44 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <!-- 墨绿到深青的竖向渐变：和网页强调色同源，但在 Dock 里更压得住 -->
-    <linearGradient id="ink" x1="0" y1="0" x2="0.25" y2="1">
-      <stop offset="0" stop-color="#33795A"/>
-      <stop offset="0.55" stop-color="#22553F"/>
-      <stop offset="1" stop-color="#143327"/>
+    <!-- 纸白底：极浅的暖白渐变，比纯白更有纸感，也不抢主体 -->
+    <linearGradient id="paper" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.62" stop-color="#F7F4EC"/>
+      <stop offset="1" stop-color="#EDE8DC"/>
     </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#F2CE86"/>
-      <stop offset="1" stop-color="#C9963C"/>
+    <!-- 页身：一口墨绿，上浅下深，像纸被光压住 -->
+    <linearGradient id="ink" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#357A5A"/>
+      <stop offset="1" stop-color="#17402F"/>
     </linearGradient>
-    <linearGradient id="sheen" x1="0" y1="0" x2="0.7" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/>
-      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.03"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    <!-- 折角：比页身亮一档，靠明度区分层次 -->
+    <linearGradient id="fold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FC7AC"/>
+      <stop offset="1" stop-color="#5CA184"/>
     </linearGradient>
     <filter id="drop" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#0a1a13" flood-opacity="0.34"/>
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#0d1f17" flood-opacity="0.22"/>
     </filter>
   </defs>
 
   <!-- macOS 图标栅格：824/1024 画面、185 圆角、外投影 -->
   <g filter="url(#drop)">
-    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#ink)"/>
-    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#sheen)"/>
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#paper)"/>
   </g>
 
-  <!-- 两页对折的书：左页向右倾，右页向左倾，中间一道金线当书脊 -->
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M300 372 L512 318 L512 726 L300 664 Z" fill="#FBF7EF" stroke="#FBF7EF" stroke-width="10" opacity="0.97"/>
-    <path d="M724 372 L512 318 L512 726 L724 664 Z" fill="#EFE7D6" stroke="#EFE7D6" stroke-width="10" opacity="0.93"/>
-    <path d="M512 318 L512 726" stroke="url(#gold)" stroke-width="16"/>
-    <!-- 左页上的三行字（示意，不是真文字） -->
-    <g stroke="#22553F" stroke-width="12" opacity="0.45">
-      <path d="M356 430 L462 404"/>
-      <path d="M356 486 L462 460"/>
-      <path d="M356 542 L430 524"/>
-    </g>
-    <!-- 右页的金色书签 -->
-    <path d="M604 352 L604 560 L648 528 L692 560 L692 340" fill="url(#gold)" stroke="none"/>
-  </g>
+  <!-- 一页纸，右上角折下来。除此之外什么都没有。 -->
+  <path d="M356 268
+           H612
+           L724 380
+           V756
+           a48 48 0 0 1 -48 48
+           H356
+           a48 48 0 0 1 -48 -48
+           V316
+           a48 48 0 0 1 48 -48
+           Z"
+        fill="url(#ink)"/>
+
+  <!-- 折角本体 -->
+  <path d="M612 268 L724 380 H660 a48 48 0 0 1 -48 -48 Z" fill="url(#fold)"/>
 </svg>

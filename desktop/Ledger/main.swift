@@ -1,5 +1,5 @@
 // ============================================================
-// Ledger.app — 账房 The Ledger 的 macOS 外壳
+// Ledger.app — Folio 的 macOS 外壳
 // ------------------------------------------------------------
 // 为什么要有它：网页版只能「查到更新、自己去下载」。
 // 装成 App 之后，同一个仓库的 release 可以就地升级——
@@ -99,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         window = NSWindow(contentRect: rect,
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "课桌 · The Desk"
+        window.title = "Folio"
         window.minSize = NSSize(width: 720, height: 560)
         window.center()
 
@@ -133,12 +133,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "关于 课桌 The Desk", action: #selector(about), keyEquivalent: "")
+        appMenu.addItem(withTitle: "关于 Folio", action: #selector(about), keyEquivalent: "")
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "检查更新…", action: #selector(checkForUpdates), keyEquivalent: "u")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "隐藏 课桌", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        appMenu.addItem(withTitle: "退出 课桌", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "隐藏 Folio", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "退出 Folio", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         main.addItem(appItem)
 
@@ -169,7 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     @objc func about() {
         let alert = NSAlert()
-        alert.messageText = "课桌 · The Desk"
+        alert.messageText = "Folio"
         alert.informativeText = "Version \(readVersion(loadedFrom))\n剑桥 IGCSE 学习桌 · 会计 0452 / 数学 0580\nMIT License"
         alert.runModal()
     }

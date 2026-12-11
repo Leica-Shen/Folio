@@ -1,9 +1,9 @@
-<p align="center"><img src="assets/logo.svg" width="72" height="72" alt="课桌 The Desk"></p>
+<p align="center"><img src="assets/logo.svg" width="72" height="72" alt="Folio"></p>
 
-<h1 align="center">课桌 · The Desk</h1>
+<h1 align="center">Folio</h1>
 <p align="center"><sub>剑桥 IGCSE 多科学习桌 · <strong>会计 0452</strong> ｜ <strong>数学 0580</strong></sub></p>
 
-「课桌」是一张**可以换学科的课桌**：同一套骨架（精讲 → 术语 → 题库 → 考点 → 公式 → 记忆复习），装不同的功课。目前两门：
+「Folio」是一张**可以换学科的Folio**：同一套骨架（精讲 → 术语 → 题库 → 考点 → 公式 → 记忆复习），装不同的功课。目前两门：
 
 - **会计 0452 / 0985 / 7707** —— 基于 *Cambridge IGCSE and O Level Accounting*（Malik & Baptista, Hachette 2025），27 章，所有例子来自同一家独资企业 Nord。
 - **数学 0580 / 0980** —— 基于 *Cambridge IGCSE Mathematics Core and Extended*（Morrison & Hamshaw, CUP 2nd ed.），24 章，按 Core 与 Extended 的题型切口组织。
@@ -27,7 +27,7 @@
 | 版本检测更稳 | `assets/update.js` 三级回退：GitHub API → `/tags` → **仓库根目录 `version.json`（raw，不限流）**；因此把项目下载成 zip、直接双击 `index.html` 也能检测更新；设置里可手动「检查更新」 |
 | 真题全量 | 1,147 道历年 Paper 1 真题随仓库分发（2014–2019 · 230 道 / 2020–2025 · 887 道 / 2026 · 30 道），全部带官方答案与卷次题号 |
 | 更新说明 | 检查到新版本时，横幅直接列出本版改动（来自 `CHANGELOG.md` → `version.json` 的 notes），最多三条，可展开查看全部 |
-| 发布包 | `build/课桌-TheDesk-v<版本>-macOS.dmg`，拖进 Applications 即装；App 会自己检查更新 |
+| 发布包 | `build/Folio-TheDesk-v<版本>-macOS.dmg`，拖进 Applications 即装；App 会自己检查更新 |
 | 自动检查更新 | 桌面版启动 4 秒后自动查一次，有新版本直接弹窗（列出三条改动）；菜单里也可手动查。网页版打开 15 秒后静默查，横幅可展开看全部 |
 | 学科切换 | 顶栏左侧切换「会计 / 数学」：数据整包隔离、进度各自独立，切换即重载，不串账 |
 | 课程精讲 | 27 章、227 个教学块。每章：知识地图 → 通俗讲解 → 分步演算 → 易错点 → 口诀 → 课堂提问 → 学完自检 → 章末速测 |
@@ -40,7 +40,7 @@
 | 语言切换 | 顶栏一键切「中 / EN」：英文模式整站无中文（界面、章节、术语、公式、考点、题库全英），中文模式下每个内容块下方挂英文对照，两者都不是半成品 |
 | 中英对照 | 中文是本体、英文是参照：章节目标、讲义段落、公式、易错点、术语、题目一律中英并列，英文降一档字号与对比度，不抢正文 |
 | 更新检测 | 打开 15 秒后静默查一次 GitHub（Release 优先，只打 tag 时回退 /tags）；有新版弹横幅。失败不打扰，全程不联网也能用 |
-| 桌面版 | `tools/build-macos.sh` 产出 `账房 The Ledger.app` 与 DMG：原生 WKWebView 外壳、菜单「检查更新…」可就地下载 zipball → 解包 → 替换 → 重载；`--install` 装进应用程序文件夹、钉进程序坞 |
+| 桌面版 | `tools/build-macos.sh` 产出 `Folio.app` 与 DMG：原生 WKWebView 外壳、菜单「检查更新…」可就地下载 zipball → 解包 → 替换 → 重载；`--install` 装进应用程序文件夹、钉进程序坞 |
 | 稳定性 | 答题交互统一为 document 级委托，重绘不叠加监听（修复分录题「点一次没反应 / 第二次失效 / 卡死」） |
 | 选项打乱 | 每次出题随机排列选项顺序，正确答案位置不再有统计规律（原题库 74% 落在 B） |
 | 可撤销 | 移出错题、清空错题本均为可撤销操作，误触可一键还原 |
@@ -259,7 +259,7 @@ accounting-studio/
 
 ## 视觉（旧）
 
-皮肤层 `assets/skin-warm.css`（「账房 · 暖」），只做覆盖、不改信息架构：
+皮肤层 `assets/skin-warm.css`（「Folio · 暖」），只做覆盖、不改信息架构：
 
 - **暖纸底** `#FBF7EF` + **墨绿**主色 + 砖红警示，来自「教室」方向的亲和力
 - **宋体标题** + 无衬线正文，标题有书卷气，正文保证屏幕可读性
