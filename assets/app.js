@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '3.10.2';
+  var APP_VERSION = '3.11.0';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
