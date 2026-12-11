@@ -68,6 +68,7 @@ func isNewer(_ a: String, _ b: String) -> Bool {
 final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler {
     var window: NSWindow!
     var offeredTag: String?
+    var lastAutoCheck = Date.distantPast
     var webView: WKWebView!
     var loadedFrom: URL!
 
@@ -136,6 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         appMenu.addItem(withTitle: "关于 Folio", action: #selector(about), keyEquivalent: "")
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "检查更新…", action: #selector(checkForUpdates), keyEquivalent: "u")
+        appMenu.addItem(withTitle: "回滚到上一版", action: #selector(rollbackWeb), keyEquivalent: "")
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "隐藏 Folio", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         appMenu.addItem(withTitle: "退出 Folio", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -189,25 +191,70 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     // ---------- 检查更新 ----------
     @objc func checkForUpdates() { checkThenInstall(false) }
 
+    /// 从后台切回来时补查一次：长时间开着不重启也能收到更新提示（6 小时节流）
+    func applicationDidBecomeActive(_ note: Notification) {
+        let now = Date()
+        if now.timeIntervalSince(lastAutoCheck) < 6 * 3600 { return }
+        lastAutoCheck = now
+        autoCheck()
+    }
+
+    /// 菜单里可手动回滚到上一个版本（备份在 web.bak）
+    @objc func rollbackWeb() {
+        let fm = FileManager.default
+        let backup = supportDir().appendingPathComponent("web.bak", isDirectory: true)
+        guard fm.fileExists(atPath: backup.path) else { alert("没有可回滚的版本", "还没做过在线更新。"); return }
+        let dest = webDir()
+        let aside = supportDir().appendingPathComponent("web.old", isDirectory: true)
+        try? fm.removeItem(at: aside)
+        if fm.fileExists(atPath: dest.path) { try? fm.moveItem(at: dest, to: aside) }
+        do { try fm.moveItem(at: backup, to: dest) } catch {
+            if fm.fileExists(atPath: aside.path) { try? fm.moveItem(at: aside, to: dest) }
+            alert("回滚失败", "无法写回备份目录。")
+            return
+        }
+        alert("已回滚", "已恢复到上一个版本，应用会重新加载。")
+        load()
+    }
+
     /// 先读 Release（带 zip 资源）；仓库只打了 tag 时退回 /tags
+    /// 拿最新版本号：API → /tags → 仓库 version.json（raw 不限流）。
+    /// GitHub 未认证 API 每小时只有 60 次，同 IP 很容易打满——这是「有时不提示更新」的主因。
     func latestTag(_ done: @escaping (String?) -> Void) {
+        func finish(_ tag: String?) { DispatchQueue.main.async { done(tag) } }
+
         var req = URLRequest(url: URL(string: API)!)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        req.timeoutInterval = 20
+        req.setValue("Desk-Updater", forHTTPHeaderField: "User-Agent")
+        req.timeoutInterval = 15
         URLSession.shared.dataTask(with: req) { data, resp, _ in
-            if let data = data,
+            if let http = resp as? HTTPURLResponse, http.statusCode == 200,
+               let data = data,
                let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                let tag = j["tag_name"] as? String {
-                DispatchQueue.main.async { done(tag) }
-                return
+                finish(tag); return
             }
             var r2 = URLRequest(url: URL(string: TAGS)!)
             r2.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-            r2.timeoutInterval = 20
-            URLSession.shared.dataTask(with: r2) { d2, _, _ in
-                let list = d2.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [[String: Any]] }
-                let tag = (list?.first)?["name"] as? String
-                DispatchQueue.main.async { done(tag) }
+            r2.setValue("Desk-Updater", forHTTPHeaderField: "User-Agent")
+            r2.timeoutInterval = 15
+            URLSession.shared.dataTask(with: r2) { d2, r2resp, _ in
+                if let http = r2resp as? HTTPURLResponse, http.statusCode == 200,
+                   let d2 = d2,
+                   let list = try? JSONSerialization.jsonObject(with: d2) as? [[String: Any]],
+                   let tag = list.first?["name"] as? String {
+                    finish(tag); return
+                }
+                // 第三顺位：raw 的 version.json（不限流，限流时也能拿到）
+                var r3 = URLRequest(url: URL(string: RAW_VER + "?t=" + String(Int(Date().timeIntervalSince1970)))!)
+                r3.setValue("Desk-Updater", forHTTPHeaderField: "User-Agent")
+                r3.timeoutInterval = 15
+                URLSession.shared.dataTask(with: r3) { d3, _, _ in
+                    guard let d3 = d3,
+                          let j = try? JSONSerialization.jsonObject(with: d3) as? [String: Any],
+                          let v = j["version"] as? String else { finish(nil); return }
+                    finish(v.hasPrefix("v") ? v : "v" + v)
+                }.resume()
             }.resume()
         }.resume()
     }
@@ -263,18 +310,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         latestTag { t in
             let name = tag ?? t ?? ""
             guard !name.isEmpty else { self.reportFail("找不到版本号"); return }
-            let zip = "https://api.github.com/repos/\(REPO)/zipball/\(name)"
+            /* 用 codeload 而不是 api.github.com/zipball：后者算在每小时 60 次的配额里，
+               这正是「有时更新失败」的主因（下载直接被 403）。 */
+            let zip = "https://codeload.github.com/\(REPO)/zip/refs/tags/\(name)"
             guard let url = URL(string: zip) else { self.reportFail("找不到下载地址"); return }
             self.progress("下载中")
-            URLSession.shared.downloadTask(with: url) { tmp, _, err in
-                guard let tmp = tmp, err == nil else {
-                    DispatchQueue.main.async { self.reportFail("下载失败") }
-                    return
-                }
+            self.download(url, attempt: 1) { tmp in
+                guard let tmp = tmp else { return }
                 DispatchQueue.main.async { self.progress("解包中") }
                 self.unpackAndSwap(tmp)
-            }.resume()
+            }
         }
+    }
+
+    /// 下载带三次重试：网络抖动与 CDN 偶发 403 都能自己恢复
+    func download(_ url: URL, attempt: Int, done: @escaping (URL?) -> Void) {
+        var req = URLRequest(url: url)
+        req.setValue("Desk-Updater", forHTTPHeaderField: "User-Agent")
+        req.timeoutInterval = 60
+        URLSession.shared.downloadTask(with: req) { tmp, resp, err in
+            let ok = (resp as? HTTPURLResponse).map { $0.statusCode == 200 } ?? false
+            if ok, let tmp = tmp, err == nil { done(tmp); return }
+            if attempt < 3 {
+                DispatchQueue.main.async { self.progress("下载重试 \(attempt)/3") }
+                DispatchQueue.global().asyncAfter(deadline: .now() + Double(attempt) * 2) {
+                    self.download(url, attempt: attempt + 1, done: done)
+                }
+            } else {
+                DispatchQueue.main.async {
+                    self.reportFail("下载失败（已重试 3 次）\n可能原因：网络不通，或该版本还没有打包。")
+                    done(nil)
+                }
+            }
+        }.resume()
     }
 
     func unpackAndSwap(_ zip: URL) {
@@ -297,6 +365,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let newWeb = root.appendingPathComponent("web", isDirectory: true)
         let src = fm.fileExists(atPath: newWeb.path) ? newWeb : root
 
+        /* 换装前先确认这份包是完好的：
+           少了 index.html 或 assets/app.js，装进去就是一个打不开的 App。
+           这是「有时更新失败后应用变白」的真正原因。 */
+        for need in ["index.html", "assets/app.js"] {
+            guard fm.fileExists(atPath: src.appendingPathComponent(need).path) else {
+                reportFail("这个版本包不完整（缺少 \(need)），已放弃安装，当前版本未受影响。")
+                return
+            }
+        }
+
         let dest = webDir()
         let backup = supportDir().appendingPathComponent("web.bak", isDirectory: true)
         try? fm.removeItem(at: backup)
@@ -305,12 +383,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             try fm.moveItem(at: src, to: dest)
         } catch {
             if fm.fileExists(atPath: backup.path) { try? fm.moveItem(at: backup, to: dest) }
-            reportFail("替换失败")
+            reportFail("替换失败（磁盘权限或空间不足），已回滚到原版本。")
             return
         }
         try? fm.removeItem(at: work)
 
+        /* 装完再验一次：读不到版本号说明包是坏的，直接回滚，别让用户对着白屏 */
         let v = readVersion(dest)
+        if v == "0.0.0" && fm.fileExists(atPath: backup.path) {
+            try? fm.removeItem(at: dest)
+            try? fm.moveItem(at: backup, to: dest)
+            reportFail("新版本校验未通过（version.json 不可读），已回滚。")
+            return
+        }
         evaluate("window.LedgerUpdate && window.LedgerUpdate.ready('\(v)')")
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { self.load() }
     }
