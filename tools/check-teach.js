@@ -21,8 +21,8 @@ const verbose = process.argv.includes('--verbose');
 
 const SUBJECTS = {
   acct: { label: '会计 0452', dir: 'data', lessons: ['lessons-a', 'lessons-b', 'lessons-c', 'lessons-d'], en: ['lessons-en-a', 'lessons-en-b', 'lessons-en-c'], cur: 'curriculum', extra: 'lessons-extra-acct', teach: ['acct-1', 'acct-2', 'acct-3'] },
-  math: { label: '数学 0580', dir: 'data/math', lessons: ['lessons'], en: ['lessons-en'], cur: 'curriculum', extra: 'lessons-extra-math', teach: ['math-1', 'math-2'] },
-  mech: { label: '力学 9709/4', dir: 'data/mech', lessons: ['lessons'], en: ['lessons-en'], cur: 'curriculum', extra: 'lessons-extra-mech', teach: ['mech'] }
+  math: { label: '数学 0580', dir: 'data/math', lessons: ['lessons'], en: ['lessons-en'], cur: 'curriculum', extra: ['lessons-extra-math', 'lessons-deep-math'], teach: ['math-1', 'math-2'] },
+  mech: { label: '力学 9709/4', dir: 'data/mech', lessons: ['lessons'], en: ['lessons-en'], cur: 'curriculum', extra: ['lessons-extra-mech', 'lessons-deep-mech'], teach: ['mech'] }
 };
 
 /* 每章应有的结构（按教学中该出现的顺序，不强制相邻） */
@@ -54,7 +54,7 @@ function audit(id) {
   S.en.forEach(f => load(path.join(S.dir, f).replace(/\\/g, '/')));
   S.teach.forEach(f => load('data/teach/' + f));   // 教学层统一在 data/teach/
   load(path.join(S.dir, S.cur));
-  load('data/' + S.extra);
+  [].concat(S.extra).forEach(f => load('data/' + f));
 
   const lessons = sandbox.LESSONS || [];
   const en = sandbox.LESSONS_EN || {};
@@ -74,7 +74,9 @@ function audit(id) {
     const t = teach[l.no] || {};
     const missing = STRUCT.filter(s => !has(s.key)).map(s => s.name);
     const enCh = en[l.no];
-    const aligned = !!(enCh && (enCh.blocks || []).length === l.blocks.length);
+    const addEn = (extra[l.no] && extra[l.no].en && extra[l.no].en.blocks) || [];
+    const aligned = !!(enCh && (enCh.blocks || []).length === l.blocks.length &&
+      (!add.length || addEn.length === add.length));
     const teachOk = !!(t.mis && t.mis.think && t.mis.why && t.mis.breaks && t.mis.fix && t.self && t.self.ask) ||
                     (has('misconception') && has('selfexplain'));
     return {

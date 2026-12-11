@@ -62,6 +62,8 @@ accounting-studio/
 │   ├── formulas.js            # 会计：11 组 / 51 条公式
 │   ├── questions-*.js         # 会计题库（含 2014–2026 真题、ig/x 系列、纯英派生）
 │   ├── lessons-extra-acct.js  # 教学补充块（37 块，gen-extra-acct.py 生成）
+│   ├── lessons-deep-math.js   # 数学章末自测（24 块，gen-deep-math.py 生成）
+│   ├── lessons-deep-mech.js   # 力学深度块（54 块，gen-depth-mech.py 生成）
 │   ├── teach/acct-1..3.js     # 教学层：每章误区诊断 + 自我解释
 │   ├── i18n-*.js              # 会计英文覆盖层（按题目 id 索引）
 │   ├── lang-en.js / -b.js     # 会计英文内容层（板块、章节、公式、指令词、考点、术语）
@@ -247,7 +249,7 @@ accounting-studio/
 |---|---|---|---|
 | 板块 / 单元 | 7 | 6 | 3 |
 | 章 | 27 | 24 | 9 |
-| 讲义块 | 227 + 补充 37 = 264 | 133 + 20 = 153 | 56 + 11 = 67 |
+| 讲义块 | 227 + 补充 37 = 264 | 133 + 20 + 自测 24 = 177 | 56 + 11 + 深度 54 = 121 |
 | 英文讲义 | 逐块对齐 | 逐块对齐 | 逐块对齐 |
 | 教学层 | 27 章（teach/acct-1..3） | 24 章（teach/math-1..2） | 9 章（teach/mech） |
 | 术语 | 266 | 160 | 120 |
