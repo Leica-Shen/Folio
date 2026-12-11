@@ -1,15 +1,10 @@
 {
-  "version": "3.10.1",
+  "version": "3.10.2",
   "app": "Folio",
   "repo": "Leica-Shen/Folio",
-  "built": "2026-12-11T12:10:01Z",
+  "built": "2026-12-11T12:14:49Z",
   "notes": [
-    "修学科串台：数学/力学的首页、目录、进度页不再显示「27 章 / 七个板块 / 会计页脚」，章节数与板块数改从各自 curriculum 读取",
-    "修书页皮肤：数学/力学扉页改用本科目自己的 about / howTo，不再整段照搬会计与 Nord；中英两种语言都补齐，页脚换成本科教材出处",
-    "修英文模式漏网：书页目录的「篇 / 分钟 / 已读」、目录页标题、练习页全部表单与题型名、练习页计数均改为随语言切换",
-    "修首页「9 种题型」写死：改为按本科目实际题型数显示；数学/力学不再出现空的「只看真题」筛选项与「生成器出题」说明",
-    "修工具漏查：check-bilingual 补上 math/questions-ext2 与 mech/questions-3|4；audit-bank 支持 --math/--mech 并按各科章节数校验；check-en 新增 --book 并确实在启动前写入语言与皮肤（此前书页皮肤从未被查过）",
-    "修元数据：version.json 的 app 名从 Desk 改为 Folio；index.html 标题/描述补力学，去掉重复加载的 util.js；README / HANDOVER / 打开我 的题量与版本号按实测订正",
-    "缩更新包：web.zip 只留运行时文件（不再塞 preview/tools/docs/windows 与文档），3.97 MB → 1.9 MB；build-macos.sh 的 Info.plist 版权说明与产物名一并订正"
+    "修首页学科概览仍写死「9 种题型」：数学与力学实际各 4 种（选择 / 判断 / 填空 / 计算），改为按本学科题库实际题型数统计",
+    "仓库改名同步：`update.js` / `main.swift` / `write-version.js` 的 REPO 改为 `Leica-Shen/Folio`（raw 直取不吃 GitHub 的 301 旧链跳转）"
   ]
 }
