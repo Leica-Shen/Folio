@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head><script>
+  try{
+    localStorage.setItem('desk.subject', "mech");
+    localStorage.setItem('desk.v1.mech.skin', JSON.stringify("warm"));
+    localStorage.setItem('desk.v1.mech.lang', JSON.stringify('zh'));
+    localStorage.setItem('desk.v1.mech.onboarded', 'true');
+  }catch(e){}
+  window.__ERR__=[];
+  window.addEventListener('error',function(e){if(e.target===window)window.__ERR__.push(String(e.message||e.error));},true);
+  window.addEventListener('unhandledrejection',function(e){window.__ERR__.push('promise:'+e.reason);});
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Folio — 剑桥 IGCSE 学习桌｜会计 0452 · 数学 0580</title>
+<meta name="description" content="Folio —— 剑桥 IGCSE 多科学习桌：会计 0452、数学 0580。中英双语精讲、术语词库、真题级题库、记忆复习与离线可用。">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2E6B4F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Folio">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
+<link rel="icon"  href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d1d1f'/%3E%3Cg stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M15.4 10.4C12.7 9.2 10.2 9.2 7.6 10.6v11.6c2.6-1.4 5.1-1.4 7.8-.2z' stroke-width='1.9'/%3E%3Cpath d='M16.6 10.4c2.7-1.2 5.2-1.2 7.8.2v11.6c-2.6-1.4-5.1-1.4-7.8-.2z' stroke-width='1.9'/%3E%3Cpath d='M16 10.9v11.2' stroke-width='1.4' opacity='.55'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/views.css">
+<link rel="stylesheet" href="assets/ux.css">
+<link rel="stylesheet" href="assets/skin-warm.css" id="skinWarm">
+<!-- 书页皮肤按需加载：默认不加载，切换时动态注入 -->
+<link rel="stylesheet" href="" id="skinBook" disabled>
+</head>
+<body>
+<div class="app">
+  <div id="topbarHost"></div>
+  <div class="layout">
+    <aside class="rail" id="rail"></aside>
+    <main class="main"><div id="view"></div></main>
+  </div>
+</div>
+
+<!-- 1. core -->
+<script src="assets/util.js"></script>
+
+<!-- 1. core -->
+<script src="assets/util.js"></script>
+<script src="data/subjects.js"></script>
+<script src="assets/boot-data.js"></script>
+
+<!-- ============================================================
+     2. 会计 0452 —— 这一段的脚本写完，把全局收进 acct 袋子里
+     ============================================================ -->
+<script src="data/curriculum.js"></script>
+<script src="data/glossary-a.js"></script>
+<script src="data/glossary-b.js"></script>
+<script src="data/lessons-a.js"></script>
+<script src="data/lessons-b.js"></script>
+<script src="data/lessons-c.js"></script>
+<script src="data/lessons-d.js"></script>
+<script src="data/exampoints.js"></script>
+<script src="data/commandwords.js"></script>
+<script src="data/formulas.js"></script>
+<script src="data/questions-a.js"></script>
+<script src="data/questions-b.js"></script>
+<script src="data/questions-c.js"></script>
+<script src="data/questions-d.js"></script>
+<script src="data/questions-en.js"></script>
+<script src="data/questions-en-2.js"></script>
+<script src="data/questions-exam.js"></script>
+<script src="data/questions-exam-2.js"></script>
+<script src="data/questions-exam-3.js"></script>
+<script src="data/i18n-b1.js"></script>
+<script src="data/i18n-en.js"></script>
+<script src="data/i18n-b2.js"></script>
+<script src="data/i18n-b3.js"></script>
+<script src="data/i18n-b4.js"></script>
+<script src="data/i18n-b5.js"></script>
+<script src="data/i18n-exam.js"></script>
+<script src="data/questions-bi.js"></script>
+<script src="data/questions-x1.js"></script>
+<script src="data/questions-x2.js"></script>
+<script src="data/questions-x3.js"></script>
+<script src="data/questions-x4.js"></script>
+<script src="data/questions-x5.js"></script>
+<script src="data/questions-x6.js"></script>
+<script src="data/questions-ig1.js"></script>
+<script src="data/questions-ig2.js"></script>
+<script src="data/questions-ig3.js"></script>
+<script src="data/questions-ig4.js"></script>
+<script src="data/questions-ig5.js"></script>
+<script src="data/questions-pastpaper-2026.js"></script>
+<script src="data/questions-pastpaper-2014-2019.js"></script>
+<script src="data/questions-pastpaper-2020-2025.js"></script>
+
+<script src="data/questions-en-auto.js"></script>
+<script src="data/generators.js"></script>
+<script src="data/generators-en.js"></script>
+<script src="data/lang-en.js"></script>
+<script src="data/lang-en-b.js"></script>
+<script src="data/lessons-en-a.js"></script>
+<script src="data/lessons-en-b.js"></script>
+<script src="data/lessons-en-c.js"></script>
+<script src="data/lessons-extra-acct.js"></script>
+<script src="data/teach/acct-1.js"></script>
+<script src="data/teach/acct-2.js"></script>
+<script src="data/teach/acct-3.js"></script>
+<script>window.__capture('acct'); window.__clear();</script>
+
+<!-- ============================================================
+     3. 数学 0580
+     ============================================================ -->
+<script src="data/math/curriculum.js"></script>
+<script src="data/math/glossary.js"></script>
+<script src="data/math/lessons.js"></script>
+<script src="data/math/exampoints.js"></script>
+<script src="data/math/formulas.js"></script>
+<script src="data/math/questions-num.js"></script>
+<script src="data/math/questions-alg.js"></script>
+<script src="data/math/questions-geo.js"></script>
+<script src="data/math/questions-sta.js"></script>
+<script src="data/math/questions-ext.js"></script>
+<script src="data/math/questions-ext2.js"></script>
+<script src="data/math/questions-en.js"></script>
+<script src="data/math/lessons-en.js"></script>
+<script src="data/math/lang-en.js"></script>
+<script src="data/math/lang-en-b.js"></script>
+<script src="data/lessons-extra-math.js"></script>
+<script src="data/teach/math-1.js"></script>
+<script src="data/teach/math-2.js"></script>
+<script>window.__capture('math'); window.__clear();</script>
+
+<!-- 5. 还原当前学科（会计 / 数学 / 力学），之后 app.js 才能拿到数据 -->
+<!-- ============================================================
+     4. 力学 9709/4
+     ============================================================ -->
+<script src="data/mech/curriculum.js"></script>
+<script src="data/mech/glossary.js"></script>
+<script src="data/mech/lessons.js"></script>
+<script src="data/mech/exampoints.js"></script>
+<script src="data/mech/formulas.js"></script>
+<script src="data/mech/questions-1.js"></script>
+<script src="data/mech/questions-2.js"></script>
+<script src="data/mech/questions-3.js"></script>
+<script src="data/mech/questions-4.js"></script>
+<script src="data/mech/questions-en.js"></script>
+<script src="data/mech/lessons-en.js"></script>
+<script src="data/mech/lang-en.js"></script>
+<script src="data/mech/lang-en-b.js"></script>
+<script src="data/lessons-extra-mech.js"></script>
+<script src="data/teach/mech.js"></script>
+<script>window.__capture('mech'); window.__clear();</script>
+
+<script>window.__applySubject();</script>
+
+<!-- 6. 与学科无关的词典 -->
+<script src="data/i18n-auto.js"></script>
+<script src="data/i18n-ui.js"></script>
+
+<script src="assets/app.js"></script>
+<script src="assets/quiz.js"></script>
+<script src="assets/cloud.js"></script>
+<script src="assets/flash.js"></script>
+<script src="assets/i18n.js"></script>
+<script src="assets/onboard.js"></script>
+<script src="assets/update.js"></script>
+
+<script>
+/* 优雅降级：如果某个数据文件缺失，脚本会 404 但不阻塞；此处给出提示 */
+window.addEventListener('error', function (e) {
+  if (e.target && e.target.tagName === 'SCRIPT') {
+    console.warn('数据文件加载失败：', e.target.src);
+  }
+}, true);
+</script>
+<div id="out" style="display:none"></div><script>
+(function(){
+  var routes=["#/home","#/learn","#/lesson/1","#/lesson/2","#/glossary","#/cloud","#/export","#/practice","#/wrong","#/methods","#/reference","#/exams","#/review","#/progress"], i=0, res={};
+  function txt(){return document.body.textContent.replace(/\s+/g,' ');}
+  function step(){
+    if(i>=routes.length){
+      res.__errors=window.__ERR__.slice(0,20);
+      document.getElementById('out').textContent='SMOKE'+JSON.stringify(res)+'ENDSMOKE';
+      document.title='DONE';return;
+    }
+    var r=routes[i++]; location.hash=r;
+    setTimeout(function(){
+      var t=txt();
+      res[r]={err:/渲染时出错/.test(t), len:t.length, text:t.slice(0,1200)};
+      setTimeout(step,200);
+    },700);
+  }
+  setTimeout(step,1200);
+})();
+</script></body>
+</html>

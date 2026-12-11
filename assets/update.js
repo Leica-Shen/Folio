@@ -181,7 +181,12 @@
     check: function () { return check().then(function (r) { offer(r); return r; }); },
     /* 外壳解包完成时调用 */
     ready: function (v) { banner('<span>Updated to v' + v + ' — restarting…</span>'); },
-    progress: function (p) { banner('<span>Updating… ' + p + '%</span>'); },
+    /* p 可能是「下载中」这样的文字，也可能是 0–100 的数字 */
+    progress: function (p) {
+      var txt = String(p == null ? '' : p);
+      if (/^\d+$/.test(txt)) txt = txt + '%';
+      banner('<span>Updating… ' + txt + '</span>');
+    },
     failed: function (msg) { banner('<span>Update failed: ' + msg + '</span>'); }
   };
 
