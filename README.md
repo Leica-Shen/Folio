@@ -1,12 +1,13 @@
 <p align="center"><img src="assets/logo.svg" width="72" height="72" alt="Folio"></p>
 
 <h1 align="center">Folio</h1>
-<p align="center"><sub>剑桥 IGCSE 多科学习桌 · <strong>会计 0452</strong> ｜ <strong>数学 0580</strong></sub></p>
+<p align="center"><sub>剑桥 IGCSE / A Level 多科学习桌 · <strong>会计 0452</strong> ｜ <strong>数学 0580</strong> ｜ <strong>力学 9709/4</strong></sub></p>
 
 「Folio」是一张**可以换学科的Folio**：同一套骨架（精讲 → 术语 → 题库 → 考点 → 公式 → 记忆复习），装不同的功课。目前两门：
 
 - **会计 0452 / 0985 / 7707** —— 基于 *Cambridge IGCSE and O Level Accounting*（Malik & Baptista, Hachette 2025），27 章，所有例子来自同一家独资企业 Nord。
 - **数学 0580 / 0980** —— 基于 *Cambridge IGCSE Mathematics Core and Extended*（Morrison & Hamshaw, CUP 2nd ed.），24 章，按 Core 与 Extended 的题型切口组织。
+- **力学 9709/4** —— 基于 *Cambridge International AS & A Level Mathematics: Mechanics*（Dangerfield & Haring），9 章，从描述运动到受力、摩擦、连接体、动量与能量。
 
 标志取**摊开的书**：一门学问摊在两页上，左边是讲解，右边是练习。
 

@@ -87,10 +87,50 @@ window.SUBJECT_META = {
       '<strong>3. Units and significant figures are marks.</strong> In 0580, accuracy marks hang on units and rounding.',
       '<strong>4. Sort your mistakes by type.</strong> Two of the same kind means go back to that chapter, not on to more questions.'
     ]
+  },
+  mech: {
+    id: 'mech',
+    code: '9709/4',
+    kicker: 'CAMBRIDGE INTERNATIONAL AS & A LEVEL MATHEMATICS · MECHANICS 9709/4',
+    kickerEnNote: 'Mechanics · 9709 Paper 4',
+    kickerShort: 'A Level 力学 · 9709/4',
+    name: '力学',
+    nameEn: 'Mechanics',
+    short: '力学',
+    stats: { chapters: 9, questions: 840, terms: 120 },
+    tagline: '一张书桌，几门功课。',
+    title: '先描述运动，',
+    titleEm: '再找出让它变成这样的力。',
+    deck: '力学不难在公式，难在「先画图、再定方向、最后判正负」。这本书按这三步走：每一章都先给你一个能想象出来的场景，再从中长出方程，最后用真题验证。九章之后，你会知道力该往哪画。',
+    aboutTitle: '这本书为什么长这样',
+    about: [
+      '大多数力学教辅把公式排成一列，学生背下来了，一遇到斜面、摩擦、连接体就不知道从哪儿下手。这本书反过来：<strong>先问你「这个物体受几个力」</strong>，再问「哪个方向是正的」，最后才写方程。三步做完，题就只剩算术。',
+      '练习不是附加题。每道题都带「为什么这样选方向、正负号怎么定」的解析；做错的题自动进错题本，按记忆曲线安排复习——<strong>同一个符号错不犯第二次，比多刷十套卷有用</strong>。'
+    ],
+    howTo: [
+      '一、先画受力图。</strong>把所有力画在图上，标出方向；漏一个力，后面全错。',
+      '二、定正方向。</strong>一开始就写清「向上为正」或「沿斜面向下为正」，之后所有式子都用它。',
+      '三、单位与有效数字是分。</strong>g 取 9.8 还是 9.81、答案保留几位，题目里都写着。',
+      '四、错题按类型整理。</strong>同一类错连着两次，就回那一章重读受力分析。'
+    ],
+    titleEn: 'Describe the motion first,',
+    titleEmEn: 'then find the forces behind it.',
+    deckEn: 'Mechanics is not hard because of the formulas. It is hard because you have to draw the diagram, choose a positive direction and keep your signs straight. This book walks those three steps for nine chapters.',
+    aboutTitleEn: 'Why this book looks like this',
+    aboutEn: [
+      'Most mechanics guides print the formulas in a list. Students memorise them and still freeze at an inclined plane, a friction question or a connected-particle problem. This book asks a different question first: <strong>how many forces act on this body?</strong> Then: which direction is positive? Only then do you write the equation.',
+      'Practice is not an optional extra. Every question is explained by <em>why</em> that direction was chosen and how the signs were fixed; mistakes are collected and rescheduled on a forgetting curve.'
+    ],
+    howToEn: [
+      '<strong>1. Draw the force diagram.</strong> Every force, with its direction. Miss one and the rest is wrong.',
+      '<strong>2. Fix a positive direction.</strong> Write it down before any equation.',
+      '<strong>3. Units and significant figures are marks.</strong> Take g as 9.8 or 9.81 as the question says.',
+      '<strong>4. Sort mistakes by type.</strong> Two of the same kind means back to force diagrams.'
+    ]
   }
 };
 
-window.SUBJECT_ORDER = ['acct', 'math'];
+window.SUBJECT_ORDER = ['acct', 'math', 'mech'];
 
 /* 当前学科：先看 URL（?sub=math），再看本地记住的选择，最后回落到会计 */
 window.currentSubject = (function () {

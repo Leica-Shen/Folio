@@ -13,8 +13,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const SUB = process.argv.includes('math') ? 'math' : 'acct';
-const D = SUB === 'math' ? path.join(ROOT, 'data/math') : path.join(ROOT, 'data');
+const SUB = process.argv.includes('mech') ? 'mech' : (process.argv.includes('math') ? 'math' : 'acct');
+const D = SUB === 'acct' ? path.join(ROOT, 'data') : path.join(ROOT, 'data', SUB);
 
 global.window = global;
 require(path.join(ROOT, 'assets/util.js'));
@@ -57,6 +57,36 @@ if (SUB === 'acct') {
   row('章节引子与目标', CH.filter(c => ENX.chapters && ENX.chapters[c.no]).length, CH.length, '');
 }
 
+/* ---------- 力学 ---------- */
+if (SUB === 'mech') {
+  ['curriculum', 'lessons', 'glossary', 'exampoints', 'formulas',
+    'questions-1', 'questions-2', 'questions-en', 'lessons-en', 'lang-en', 'lang-en-b'
+  ].forEach(f => {
+    const p = path.join(D, f + '.js');
+    if (!fs.existsSync(p)) return;
+    try { require(p); } catch (e) { console.warn('跳过 ' + f + '（' + e.message.split('\n')[0] + '）'); }
+  });
+  const ENX = window.I18N_EN || {};
+  const L = window.LESSONS || [];
+  const enL = window.LESSONS_EN || {};
+  row('讲义（章）', L.filter(l => enL[l.no]).length, L.length, '');
+  row('讲义块（对齐）', L.reduce((s, l) => s + (enL[l.no] && (enL[l.no].blocks || []).length === (l.blocks || []).length ? (l.blocks || []).length : 0), 0),
+    L.reduce((s, l) => s + (l.blocks || []).length, 0), '');
+  const G = window.GLOSSARY || [];
+  row('术语（定义）', G.filter(t => t.enDef).length, G.length, '');
+  const E = window.EXAMPTS || [];
+  row('考点', E.filter(e => ENX.eps && ENX.eps[e.id]).length, E.length, '');
+  const F = window.FORMULAS || [];
+  const totalF = F.reduce((s, g) => s + (g.items || []).length, 0);
+  const haveF = (ENX.formulas || []).reduce((s, g) => s + (g.items || []).length, 0);
+  row('公式条目', haveF, totalF, '');
+  const CH = (window.CURRICULUM.chapters || []);
+  row('章节引子与目标', CH.filter(c => ENX.chapters && ENX.chapters[c.no]).length, CH.length, '');
+  const Q = window.QUESTIONS || [];
+  row('题目（双语原题）', Q.filter(q => q.lang !== 'en' && q.en && q.en.stem).length, Q.filter(q => q.lang !== 'en').length, '');
+  row('题目（纯英池）', Q.filter(q => q.lang === 'en').length, Q.filter(q => q.lang === 'en').length, '规模');
+}
+
 /* ---------- 数学 ---------- */
 if (SUB === 'math') {
   ['curriculum', 'lessons', 'glossary', 'exampoints', 'formulas', 'questions-num',
@@ -92,7 +122,7 @@ if (SUB === 'math') {
 }
 
 /* ---------- 输出 ---------- */
-console.log('学科            ' + (SUB === 'math' ? '数学 0580' : '会计 0452'));
+console.log('学科            ' + (SUB === 'math' ? '数学 0580' : SUB === 'mech' ? '力学 9709/4' : '会计 0452'));
 console.log('');
 const pad = (s, n) => { let w = 0; for (const c of String(s)) w += /[\u4e00-\u9fff]/.test(c) ? 2 : 1; return String(s) + ' '.repeat(Math.max(1, n - w)); };
 rows.forEach(r => {

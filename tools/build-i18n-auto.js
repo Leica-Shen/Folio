@@ -25,6 +25,9 @@ harvest('acct');
 delete window.CURRICULUM;
 require(path.join(ROOT, 'data/math/curriculum.js'));
 harvest('math');
+delete window.CURRICULUM;
+require(path.join(ROOT, 'data/mech/curriculum.js'));
+harvest('mech');
 
 const body = '/* 自动生成，勿手改：node tools/build-i18n-auto.js */\n' +
   'window.__I18N_AUTO = ' + JSON.stringify(out, null, 2) + ';\n';
