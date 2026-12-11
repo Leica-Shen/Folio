@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '3.10.1';
+  var APP_VERSION = '3.10.2';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -879,9 +879,14 @@
       '<div class="eyebrow accent">' + esc(SUBJ.kicker || '') + '</div>' +
       '<h1 class="display">' + esc(S_('title', 'titleEn')) + '<br><em>' + esc(S_('titleEm', 'titleEmEn')) + '</em></h1>' +
       '<p class="lead">' + esc(S_('deck', 'deckEn')) + '</p>' +
-      '<p class="micro faint mt-8">' + (isEnMode()
-        ? CH.length + ' chapters · ' + D.terms.length + ' terms · ' + D.qs.length + ' questions · 9 question types'
-        : CH.length + ' 章 · ' + D.terms.length + ' 条中英术语 · ' + D.qs.length + ' 道题 · 9 种题型') + '</p>' +
+      '<p class="micro faint mt-8">' + (function () {
+        var seen = {};
+        D.qs.forEach(function (q) { seen[q.type] = 1; });
+        var nTypes = Object.keys(seen).length;
+        return isEnMode()
+          ? CH.length + ' chapters · ' + D.terms.length + ' terms · ' + D.qs.length + ' questions · ' + nTypes + ' question types'
+          : CH.length + ' 章 · ' + D.terms.length + ' 条中英术语 · ' + D.qs.length + ' 道题 · ' + nTypes + ' 种题型';
+      })() + '</p>' +
       '<div class="row gap-10 mt-24">' +
       '<a class="btn btn-primary btn-lg" href="' + href('lesson', String(nextCh.no)) + '">' +
       (readCount ? '继续学第 ' + nextCh.no + ' 章' : '从第 1 章开始') + icon('arrow') + '</a>' +
