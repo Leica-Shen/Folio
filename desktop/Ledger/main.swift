@@ -12,7 +12,7 @@ import Cocoa
 import WebKit
 
 let APP_NAME = "Desk"
-let REPO = "Leica-Shen/accounting-studio"
+let REPO = "Leica-Shen/Folio"
 let API = "https://api.github.com/repos/\(REPO)/releases/latest"
 let TAGS = "https://api.github.com/repos/\(REPO)/tags"
 let RAW_VER = "https://raw.githubusercontent.com/\(REPO)/main/version.json"

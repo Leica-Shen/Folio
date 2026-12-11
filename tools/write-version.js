@@ -34,7 +34,7 @@ if (fs.existsSync(clPath)) {
 const out = {
   version,
   app: 'Folio',
-  repo: 'Leica-Shen/accounting-studio',
+  repo: 'Leica-Shen/Folio',
   built: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
   notes: notes.length ? notes : ['常规更新']
 };

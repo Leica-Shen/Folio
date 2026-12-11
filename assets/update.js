@@ -14,7 +14,7 @@
 (function () {
   'use strict';
 
-  var REPO = 'Leica-Shen/accounting-studio';
+  var REPO = 'Leica-Shen/Folio';
   var API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var TAGS = 'https://api.github.com/repos/' + REPO + '/tags';
   /* 兜底源：仓库根目录的 version.json。

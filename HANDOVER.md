@@ -12,7 +12,7 @@
 | 根目录 | `/Users/Leica_Shen/Documents/deepseek-harness/Website Project/accounting-studio/` |
 | 入口 | `index.html` |
 | 运行方式 | 双击 `index.html`，`file://` 直接打开；无需构建、无需服务器、无需联网 |
-| 远程仓库 | `github.com/Leica-Shen/accounting-studio`（public，MIT；仓库名沿用旧名，产品已更名） |
+| 远程仓库 | `github.com/Leica-Shen/Folio`（public，MIT；旧名 accounting-studio，GitHub 侧已改名，旧链自动跳转） |
 | 当前版本 | `3.10.0`（`assets/app.js` 的 `APP_VERSION`，`tools/write-version.js` 写入 `version.json`） |
 | 发布包（macOS） | `build/Folio-v<版本>-macOS.dmg`、`build/Folio.app`；Windows 为 `build/Folio-v<版本>-Windows.zip` |
 | 已安装 | `~/Applications/Folio.app`（启动台与程序坞可见） |
