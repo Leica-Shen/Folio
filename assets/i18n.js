@@ -47,25 +47,50 @@
     for (var i = 0; i < pats.length; i++) {
       if (pats[i][0].test(key)) return s.replace(key, key.replace(pats[i][0], pats[i][1]));
     }
-    /* 拆段兜底：像「借贷分录（38 静态 + 生成）」这种「中文 + 数字」混排，
-       把每一段中文单独查词典，全段都认得才替换；有一段不认识就整串不动，
-       宁可留着让 check-en 报出来，也不要翻出一半。 */
-    var parts = key.split(/([\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+)/);
-    var allKnown = false;
+    /* 拆段兜底：中文与全角标点常常连成一片（「计算（369 静态）」），
+       整串查不到就按「最长已知词」贪心切开，逐块翻；有一段认不出就整串不动。 */
+    var PUNCT = { '（': ' (', '）': ') ', '：': ': ', '，': ', ', '。': '. ', '、': ', ',
+      '·': ' · ', '「': '“', '」': '”', '《': '“', '》': '”', '；': '; ', '？': '? ', '！': '! ' };
+    var reCJK = /([\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+)/;
+    var parts = key.split(reCJK);
+    var allKnown = false, changed = false;
     if (parts.length > 1) {
       allKnown = true;
       for (var j = 0; j < parts.length; j++) {
-        if (j % 2 === 0) continue;                 // 非中文段原样保留
-        var seg = parts[j];
-        if (dict[seg] != null) { parts[j] = dict[seg]; continue; }
-        var hit = false;
-        for (var k = 0; k < pats.length; k++) {
-          if (pats[k][0].test(seg)) { parts[j] = seg.replace(pats[k][0], pats[k][1]); hit = true; break; }
+        if (j % 2 === 0) continue;                 // 非中文段原样
+        var run = parts[j];
+        var out = '', i2 = 0, guard = 0;
+        while (i2 < run.length && guard++ < 60) {
+          var rest = run.slice(i2), hitLen = 0, hitTxt = '';
+          /* 先试最长的词典命中（最多 12 字） */
+          for (var len = Math.min(12, rest.length); len >= 1; len--) {
+            var head = rest.slice(0, len);
+            if (dict[head] != null) { hitLen = len; hitTxt = dict[head]; break; }
+          }
+          if (!hitLen) {
+            /* 再试数字模板 */
+            for (var k2 = 0; k2 < pats.length; k2++) {
+              var seg = pats[k2][0].exec(rest);
+              if (seg && seg.index === 0 && seg[0].length) {
+                hitLen = seg[0].length; hitTxt = seg[0].replace(pats[k2][0], pats[k2][1]); break;
+              }
+            }
+          }
+          if (!hitLen) {
+            var ch1 = rest[0];
+            if (PUNCT[ch1]) { hitLen = 1; hitTxt = PUNCT[ch1]; }
+            else if (!/[\u4e00-\u9fff\uff00-\uffef\u3000-\u303f]/.test(ch1)) {
+              hitLen = 1; hitTxt = ch1;            // 数字、字母、半角符号原样带走
+            }
+          }
+          if (!hitLen) { allKnown = false; break; }
+          out += hitTxt; i2 += hitLen;
         }
-        if (!hit) { allKnown = false; break; }
+        if (!allKnown) break;
+        if (out !== run) { parts[j] = out; changed = true; }
       }
     }
-    if (allKnown) return s.replace(key, parts.join(''));
+    if (allKnown && changed) return s.replace(key, parts.join('').replace(/\s+/g, ' ').trim());
     return s;
   }
 
@@ -179,13 +204,22 @@
       c.zh = c.en;
       // def 形如「English. 中文。」——EN 下只保留第一段英文
       if (c.def) c.def = String(c.def).split(/[\u4e00-\u9fff]/)[0].trim();
-      if (c.eg && ENX.cwEg && ENX.cwEg[c.en]) c.eg = { q: c.eg.q, a: ENX.cwEg[c.en] };
+      var CWE = ENX.cwEg || (window.__BAGS && window.__BAGS.acct && window.__BAGS.acct.I18N_EN && window.__BAGS.acct.I18N_EN.cwEg) || null;
+      if (c.eg && CWE && CWE[c.en]) c.eg = { q: c.eg.q, a: CWE[c.en] };
       c.how = (ENX.cw && ENX.cw[c.en] && ENX.cw[c.en].how) || '';
       c.fail = (ENX.cw && ENX.cw[c.en] && ENX.cw[c.en].fail) || '';
     });
     (window.FORMULAS || []).forEach(function (g, gi) {
       var x = (ENX.formulas || [])[gi];
-      if (!x) return;
+      if (!x) {
+        /* 这一组还没翻：保留公式符号（数学符号本身不是中文），标题与注解换成英文占位，
+           不让中文漏进英文模式 */
+        g.zh = 'Formula group ' + (gi + 1);
+        g.items = (g.items || []).map(function (it) {
+          return { name: 'Formula ' + (gi + 1), f: it.f, note: '' };
+        });
+        return;
+      }
       g.zh = x.group || g.group;
       g.items = (g.items || []).map(function (it, ii) {
         var y = x.items && x.items[ii];

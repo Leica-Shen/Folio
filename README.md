@@ -1,11 +1,16 @@
-<p align="center"><img src="assets/logo.svg" width="72" height="72" alt="账房 The Ledger"></p>
+<p align="center"><img src="assets/logo.svg" width="72" height="72" alt="书桌 The Desk"></p>
 
-<h1 align="center">账房 · The Ledger</h1>
-<p align="center"><sub>从零学会计 · Cambridge IGCSE & O Level Accounting（0452 / 0985 / 7707）</sub></p>
+<h1 align="center">书桌 · The Desk</h1>
+<p align="center"><sub>剑桥 IGCSE 多科学习桌 · <strong>会计 0452</strong> ｜ <strong>数学 0580</strong></sub></p>
 
-「账房」是一套中英双语会计学习系统，内容基于 *Cambridge IGCSE and O Level Accounting, Second Edition*（Malik & Baptista, Hachette 2025，0452 / 0985 / 7707，2027 首考）。标志取 **T 型账（ledger T）**——全书贯穿的记账符号。
+「书桌」是一张**可以换学科的书桌**：同一套骨架（精讲 → 术语 → 题库 → 考点 → 公式 → 记忆复习），装不同的功课。目前两门：
 
-**打开方式：双击 `index.html`。** 纯静态页面，无需安装、无需联网、无需服务器。学习记录保存在浏览器本地（localStorage）。
+- **会计 0452 / 0985 / 7707** —— 基于 *Cambridge IGCSE and O Level Accounting*（Malik & Baptista, Hachette 2025），27 章，所有例子来自同一家独资企业 Nord。
+- **数学 0580 / 0980** —— 基于 *Cambridge IGCSE Mathematics Core and Extended*（Morrison & Hamshaw, CUP 2nd ed.），24 章，按 Core 与 Extended 的题型切口组织。
+
+标志取**摊开的书**：一门学问摊在两页上，左边是讲解，右边是练习。
+
+**打开方式：双击 `index.html`。** 纯静态页面，无需安装、无需联网、无需服务器。学习记录按学科分开保存在浏览器本地（`desk.v1.<学科>.*`），换学科不会串进度。
 
 ---
 
@@ -13,6 +18,7 @@
 
 | 模块 | 内容 |
 |---|---|
+| 学科切换 | 顶栏左侧切换「会计 / 数学」：数据整包隔离、进度各自独立，切换即重载，不串账 |
 | 课程精讲 | 27 章、227 个教学块。每章：知识地图 → 通俗讲解 → 分步演算 → 易错点 → 口诀 → 课堂提问 → 学完自检 → 章末速测 |
 | 中英词库 | 266 条术语。英文术语 / 中文 / 英文定义 / 一句人话 / 例子 / 考试提示 / 关联词；正文中术语自动内联，点一下就出解释 |
 | 术语词云 | Canvas 渲染，字号 = 考点权重，颜色 = 所属板块，点击直达词条，中英切换 |

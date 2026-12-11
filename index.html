@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>账房 · The Ledger — 从零学会计</title>
-<meta name="description" content="账房 The Ledger —— 基于 Cambridge IGCSE & O Level Accounting 的中英双语学习系统：27 章精讲、266 条术语、460 道中英双语题 + 纯英题库、词云、公式速查与记忆复习。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d1d1f'/%3E%3Cg stroke='%23fff' stroke-linecap='round' fill='none'%3E%3Cpath d='M8 10.5H24' stroke-width='2.2'/%3E%3Cpath d='M16 10.5V22.5' stroke-width='2.2'/%3E%3Cpath d='M9.6 16.5h3.2M19.2 16.5h3.2' stroke-width='1.3' opacity='.5'/%3E%3C/g%3E%3C/svg%3E">
+<title>书桌 · The Desk — 剑桥 IGCSE 学习桌｜会计 0452 · 数学 0580</title>
+<meta name="description" content="书桌 The Desk —— 剑桥 IGCSE 多科学习桌：会计 0452、数学 0580。中英双语精讲、术语词库、真题级题库、记忆复习与离线可用。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d1d1f'/%3E%3Cg stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M15.4 10.4C12.7 9.2 10.2 9.2 7.6 10.6v11.6c2.6-1.4 5.1-1.4 7.8-.2z' stroke-width='1.9'/%3E%3Cpath d='M16.6 10.4c2.7-1.2 5.2-1.2 7.8.2v11.6c-2.6-1.4-5.1-1.4-7.8-.2z' stroke-width='1.9'/%3E%3Cpath d='M16 10.9v11.2' stroke-width='1.4' opacity='.55'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/theme.css">
 <link rel="stylesheet" href="assets/views.css">
 <link rel="stylesheet" href="assets/skin-warm.css" id="skinWarm">
@@ -24,7 +24,14 @@
 <!-- 1. core -->
 <script src="assets/util.js"></script>
 
-<!-- 2. data（必须在 app.js 之前加载） -->
+<!-- 1. core -->
+<script src="assets/util.js"></script>
+<script src="data/subjects.js"></script>
+<script src="assets/boot-data.js"></script>
+
+<!-- ============================================================
+     2. 会计 0452 —— 这一段的脚本写完，把全局收进 acct 袋子里
+     ============================================================ -->
 <script src="data/curriculum.js"></script>
 <script src="data/glossary-a.js"></script>
 <script src="data/glossary-b.js"></script>
@@ -61,16 +68,36 @@
 <script src="data/questions-ig1.js"></script>
 <script src="data/questions-ig2.js"></script>
 <script src="data/questions-ig3.js"></script>
-<!-- 真题本地层：文件不存在时浏览器仅报 404，应用继续运行；该文件被 .gitignore 排除 -->
 <script src="data/questions-pastpaper.local.js"></script>
 <script src="data/generators.js"></script>
 <script src="data/generators-en.js"></script>
-<script src="data/lessons-en-a.js"></script>
 <script src="data/lang-en.js"></script>
+<script src="data/lessons-en-a.js"></script>
+<script>window.__capture('acct'); window.__clear();</script>
+
+<!-- ============================================================
+     3. 数学 0580
+     ============================================================ -->
+<script src="data/math/curriculum.js"></script>
+<script src="data/math/glossary.js"></script>
+<script src="data/math/lessons.js"></script>
+<script src="data/math/exampoints.js"></script>
+<script src="data/math/formulas.js"></script>
+<script src="data/math/questions-num.js"></script>
+<script src="data/math/questions-alg.js"></script>
+<script src="data/math/questions-geo.js"></script>
+<script src="data/math/questions-sta.js"></script>
+<script src="data/math/lessons-en.js"></script>
+<script src="data/math/lang-en.js"></script>
+<script>window.__capture('math'); window.__clear();</script>
+
+<!-- 4. 还原当前学科（会计或数学），之后 app.js 才能拿到数据 -->
+<script>window.__applySubject();</script>
+
+<!-- 5. 与学科无关的词典 -->
 <script src="data/i18n-auto.js"></script>
 <script src="data/i18n-ui.js"></script>
 
-<!-- 3. app -->
 <script src="assets/app.js"></script>
 <script src="assets/quiz.js"></script>
 <script src="assets/cloud.js"></script>

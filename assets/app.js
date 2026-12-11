@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '2.7.1';
+  var APP_VERSION = '2.8.0';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -380,10 +380,9 @@
     var nEn = D.qs.filter(function (q) { return q.lang === 'en'; }).length;
 
     var h = '<div class="view-in book-front">' +
-      '<div class="kicker">Cambridge IGCSE · O Level Accounting　0452 / 0985 / 7707</div>' +
-      '<h1>从一杯咖啡开始，<br><em>学会整套会计。</em></h1>' +
-      '<p class="deck">这不是一本要背的书。你会在同一家店里，看它开张、记账、算利润，' +
-      '一路走到被银行评估。二十七章之后，这些数字你会自己算。</p>' +
+      '<div class="kicker">' + esc(SUBJ.kicker || '') + '</div>' +
+      '<h1>' + esc(S_('title', 'titleEn')) + '<br><em>' + esc(S_('titleEm', 'titleEmEn')) + '</em></h1>' +
+      '<p class="deck">' + esc(S_('deck', 'deckEn')) + '</p>' +
       '<div class="cta-row">' +
       '<a class="btn btn-primary btn-lg" href="' + href('lesson', String(next.no)) + '">' +
       (readCount ? '继续读第 ' + next.no + ' 章' : '从第一章开始读') + ' →</a>' +
@@ -480,16 +479,16 @@
     return (src.kind === 'real' ? '真题 · ' : '仿真 · ') + (src.ref || src.paper || '');
   }
 
-  /* 标志：T 型账。tile 用前景色，笔画用背景色，深浅色自动反转 */
+  /* 标志：摊开的书。tile 用前景色，书页用背景色，深浅色自动反转 */
   function logoSvg(size, cls) {
     var n = size || 24;
     return '<svg class="' + (cls || 'logo') + '" width="' + n + '" height="' + n + '" viewBox="0 0 32 32" ' +
-      'role="img" aria-label="账房 The Ledger">' +
+      'role="img" aria-label="书桌 The Desk">' +
       '<rect width="32" height="32" rx="9" fill="var(--text)"/>' +
-      '<g stroke="var(--bg)" stroke-linecap="round" fill="none">' +
-      '<path d="M8 10.5H24" stroke-width="2.2"/>' +
-      '<path d="M16 10.5V22.5" stroke-width="2.2"/>' +
-      '<path d="M9.6 16.5h3.2M19.2 16.5h3.2" stroke-width="1.3" opacity="0.5"/>' +
+      '<g stroke="var(--bg)" stroke-linecap="round" stroke-linejoin="round" fill="none">' +
+      '<path d="M15.4 10.4C12.7 9.2 10.2 9.2 7.6 10.6v11.6c2.6-1.4 5.1-1.4 7.8-.2z" stroke-width="1.9"/>' +
+      '<path d="M16.6 10.4c2.7-1.2 5.2-1.2 7.8.2v11.6c-2.6-1.4-5.1-1.4-7.8-.2z" stroke-width="1.9"/>' +
+      '<path d="M16 10.9v11.2" stroke-width="1.4" opacity="0.55"/>' +
       '</g></svg>';
   }
 
@@ -523,8 +522,16 @@
     VIEWS.learn = book ? bookLearn : origLearn;
   }
 
-  function brandName() { return store.get('brandName', '账房'); }
-  function brandSub() { return store.get('brandSub', 'The Ledger · 从零学会计'); }
+  var SUBJ = window.SUBJECT || { name: '会计', code: '0452' };
+  function S_(zhKey, enKey) {
+    if (isEnMode() && SUBJ[enKey]) return SUBJ[enKey];
+    return SUBJ[zhKey] || '';
+  }
+  function brandName() { return store.get('brandName', '书桌'); }
+  function brandSub() {
+    var auto = 'The Desk · ' + (isEnMode() ? (SUBJ.nameEn || SUBJ.name) : SUBJ.name) + ' ' + SUBJ.code;
+    return store.get('brandSub', auto);
+  }
   function accentId() { return store.get('accent', 'green'); }
 
   function applyAccent() {
@@ -664,6 +671,10 @@
       '<div class="topbar-spacer"></div>' +
       '<button class="search-trigger" id="searchBtn">' + icon('search') +
       '<span>搜索章节、术语、考点</span><kbd>⌘K</kbd></button>' +
+      '<button class="subject-btn" id="subjectBtn" data-no-i18n="1" title="切换学科">' +
+      '<span class="subject-zh">' + esc(isEnMode() ? (SUBJ.nameEn || SUBJ.name) : SUBJ.name) + '</span>' +
+      '<span class="subject-code">' + esc(SUBJ.code) + '</span>' +
+      icon('chevron') + '</button>' +
       '<button class="icon-btn" id="settingsBtn" title="外观与名称" aria-label="设置">' + icon('grid') + '</button>' +
       '<button class="icon-btn" id="themeBtn" title="切换外观" aria-label="切换外观">' +
       icon(theme === 'dark' ? 'sun' : 'moon') + '</button>' +
@@ -786,10 +797,12 @@
     var h = '<div class="view-in"><div class="hero"><div class="hero-grid">' +
       '<div class="hero-copy">' +
       '<div class="hero-logo">' + logoSvg(44) + '</div>' +
-      '<div class="eyebrow accent">Cambridge IGCSE · O Level Accounting 0452 / 7707</div>' +
-      '<h1 class="display">从一杯咖啡开始，<br>学会整套会计。</h1>' +
-      '<p class="lead">27 章精讲、' + D.terms.length + ' 条中英术语、' + D.qs.length + ' 道题（中英 / 纯英两套）、' +
-      '9 种题型。所有例子都来自同一家店——Nord，你会看着它从开张、记账、算利润，一路走到被银行评估。</p>' +
+      '<div class="eyebrow accent">' + esc(SUBJ.kicker || '') + '</div>' +
+      '<h1 class="display">' + esc(S_('title', 'titleEn')) + '<br><em>' + esc(S_('titleEm', 'titleEmEn')) + '</em></h1>' +
+      '<p class="lead">' + esc(S_('deck', 'deckEn')) + '</p>' +
+      '<p class="micro faint mt-8">' + (isEnMode()
+        ? CH.length + ' chapters · ' + D.terms.length + ' terms · ' + D.qs.length + ' questions · 9 question types'
+        : CH.length + ' 章 · ' + D.terms.length + ' 条中英术语 · ' + D.qs.length + ' 道题 · 9 种题型') + '</p>' +
       '<div class="row gap-10 mt-24">' +
       '<a class="btn btn-primary btn-lg" href="' + href('lesson', String(nextCh.no)) + '">' +
       (readCount ? '继续学第 ' + nextCh.no + ' 章' : '从第 1 章开始') + icon('arrow') + '</a>' +
@@ -833,8 +846,10 @@
     h += '</div>';
 
     /* exam formats */
-    h += '<div class="grid grid-2 mt-32">' + D.cur.book.papers.map(function (p) {
-      return '<div class="card card-pad"><div class="eyebrow">' + esc(p.id) + ' · ' + esc(p.zh) + '</div>' +
+    var papers = (D.cur.book && D.cur.book.papers) || [];
+    h += '<div class="grid grid-2 mt-32">' + papers.map(function (p) {
+      return '<div class="card card-pad"><div class="eyebrow">' + esc(p.id) + ' · ' +
+        esc(isEnMode() && p.en ? p.en : p.zh) + '</div>' +
         '<div class="h2 mb-8">' + esc(p.name) + '</div>' +
         '<div class="small muted">' + esc(p.time) + ' · ' + esc(p.count) + '</div>' +
         '<div class="spread mt-12"><span class="small">满分 ' + p.marks + ' 分</span>' +
@@ -1451,6 +1466,10 @@
     };
     var counts = {};
     types.forEach(function (t) { counts[t] = D.qs.filter(function (x) { return x.type === t; }).length; });
+    /* 学科不同，题型也不同：数学没有分录/填表题，就别把空题型摆在选择框里 */
+    var hasGen = window.GENERATORS || {};
+    var hasGenEn = window.GENERATORS_EN || {};
+    types = types.filter(function (t) { return counts[t] > 0 || hasGen[t] || hasGenEn[t]; });
 
     var nZh = D.qs.filter(function (q) { return (q.lang || 'zh') !== 'en'; }).length;
     var nEn = D.qs.filter(function (q) { return q.lang === 'en'; }).length;
@@ -2258,6 +2277,55 @@
   /* ============================================================
      Boot
      ============================================================ */
+  /* ---------- 学科切换 ---------- */
+  function switchSubject(id) {
+    if (!window.SUBJECT_META || !window.SUBJECT_META[id]) return;
+    try { localStorage.setItem('desk.subject', id); } catch (e) {}
+    var base = location.href.split('#')[0].split('?')[0];
+    location.replace(base + '?sub=' + id);
+  }
+
+  function showSubjectMenu() {
+    var old = document.getElementById('subjectMenu');
+    if (old) { old.remove(); return; }
+    var box = document.createElement('div');
+    box.id = 'subjectMenu';
+    box.setAttribute('data-no-i18n', '1');
+    box.style.cssText = 'position:fixed;z-index:9998;background:var(--surface,#fff);border:1px solid var(--line);' +
+      'border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:8px;min-width:230px';
+    var btn = document.getElementById('subjectBtn');
+    if (btn) {
+      var r = btn.getBoundingClientRect();
+      box.style.top = (r.bottom + 8) + 'px';
+      box.style.left = Math.max(12, r.right - 230) + 'px';
+    }
+    box.innerHTML = (window.SUBJECT_ORDER || ['acct', 'math']).map(function (id) {
+      var m = window.SUBJECT_META[id];
+      var on = id === (window.currentSubject || 'acct');
+      return '<button data-sub="' + id + '" style="display:flex;width:100%;gap:10px;align-items:center;' +
+        'padding:9px 10px;border:0;border-radius:10px;cursor:pointer;text-align:left;background:' +
+        (on ? 'var(--accent-soft)' : 'transparent') + '">' +
+        '<b style="font-size:13px">' + esc(m.name) + '</b>' +
+        '<span style="font-size:11px;opacity:.6">' + esc(m.code) + '</span>' +
+        '<span style="margin-left:auto;font-size:11px;opacity:.55">' + esc(m.nameEn) + '</span></button>';
+    }).join('');
+    document.body.appendChild(box);
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sub]');
+      if (!b) return;
+      switchSubject(b.getAttribute('data-sub'));
+    });
+    setTimeout(function () {
+      document.addEventListener('click', function close(ev) {
+        if (!ev.target.closest('#subjectMenu') && !ev.target.closest('#subjectBtn')) {
+          var m = document.getElementById('subjectMenu');
+          if (m) m.remove();
+          document.removeEventListener('click', close);
+        }
+      });
+    }, 0);
+  }
+
   function boot() {
     var saved = store.get('theme', 'auto');
     var theme = saved;
@@ -2268,7 +2336,11 @@
     applySkin();
     applyAccent();
 
+    store.migrate();
     $('#topbarHost').innerHTML = renderTopbar();
+    if ($('#topbarHost').querySelector('#subjectBtn')) {
+      $('#topbarHost').querySelector('#subjectBtn').addEventListener('click', showSubjectMenu);
+    }
     renderRail();
     bindGlobal();
 
