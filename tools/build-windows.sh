@@ -33,7 +33,7 @@ mkdir -p "$STAGE/app"
 
 # 1. 网页本体（不含开发用目录与本地私有层）
 rsync -a \
-  --exclude 'build' --exclude 'desktop' --exclude 'windows' --exclude 'tools' \
+  --exclude 'build' --exclude 'dist' --exclude 'desktop' --exclude 'windows' --exclude 'tools' \
   --exclude '.git' --exclude '.tmp' --exclude 'preview' \
   --exclude '*.local.js' --exclude '.DS_Store' --exclude '_*.html' \
   --exclude 'HANDOVER.md' --exclude 'CHANGELOG.md' \

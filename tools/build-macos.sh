@@ -38,7 +38,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web"
 
 # ---------- 3. 拷贝网页资源（排除开发用目录） ----------
 rsync -a --delete \
-  --exclude 'build' --exclude 'desktop' --exclude '.git' --exclude '.tmp' \
+  --exclude 'build' --exclude 'dist' --exclude 'desktop' --exclude '.git' --exclude '.tmp' \
   --exclude '*.local.js' --exclude '.DS_Store' --exclude '_dump.html' \
   "$ROOT/" "$APP/Contents/Resources/web/"
 cp "$ROOT/version.json" "$APP/Contents/Resources/web/version.json"
@@ -115,6 +115,12 @@ rm -rf "$STAGE"
 
 # ---------- 9. 收尾 ----------
 echo
+# ---------- 8. 网页本体压缩包（在线更新只下这个，几 MB，不是整个仓库） ----------
+mkdir -p "$ROOT/dist"
+rm -f "$ROOT/dist/web.zip"
+(cd "$APP/Contents/Resources/web" && zip -rq "$ROOT/dist/web.zip" . -x '.DS_Store')
+echo "✓ $ROOT/dist/web.zip（$(du -h "$ROOT/dist/web.zip" | cut -f1)）"
+
 echo "✓ $APP"
 echo "✓ $DMG"
 du -sh "$APP" "$DMG" | sed 's/^/  /'

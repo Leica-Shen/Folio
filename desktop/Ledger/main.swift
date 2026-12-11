@@ -16,6 +16,9 @@ let REPO = "Leica-Shen/accounting-studio"
 let API = "https://api.github.com/repos/\(REPO)/releases/latest"
 let TAGS = "https://api.github.com/repos/\(REPO)/tags"
 let RAW_VER = "https://raw.githubusercontent.com/\(REPO)/main/version.json"
+/// 只含网页本体的压缩包（约 4–6 MB）。整个仓库 zip 有几十 MB，
+/// 国内线路实测只有 ~32 KB/s，会让人以为「卡在下载中」。
+let RAW_WEB = "https://raw.githubusercontent.com/\(REPO)/main/dist/web.zip"
 
 struct Release {
     let tag: String
@@ -65,6 +68,33 @@ func isNewer(_ a: String, _ b: String) -> Bool {
 }
 
 // ------------------------------------------------------------
+/// 下载进度回调：百分比与 KB/s
+final class ProgressDelegate: NSObject, URLSessionDownloadDelegate {
+    private let report: (Double, Double) -> Void
+    private var lastBytes: Int64 = 0
+    private var lastTime = Date()
+    init(_ report: @escaping (Double, Double) -> Void) { self.report = report }
+
+    func urlSession(_ s: URLSession, downloadTask: URLSessionDownloadTask,
+                    didWriteData bytesWritten: Int64, totalBytesWritten: Int64,
+                    totalBytesExpectedToWrite: Int64) {
+        guard totalBytesExpectedToWrite > 0 else { return }
+        let pct = Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
+        let now = Date()
+        let dt = now.timeIntervalSince(lastTime)
+        var kbs = 0.0
+        if dt > 0.5 {
+            kbs = Double(totalBytesWritten - lastBytes) / 1024.0 / dt
+            lastBytes = totalBytesWritten
+            lastTime = now
+        }
+        report(pct, kbs)
+    }
+
+    func urlSession(_ s: URLSession, downloadTask: URLSessionDownloadTask,
+                    didFinishDownloadingTo location: URL) { }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler {
     var window: NSWindow!
     var offeredTag: String?
@@ -310,42 +340,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         latestTag { t in
             let name = tag ?? t ?? ""
             guard !name.isEmpty else { self.reportFail("找不到版本号"); return }
-            /* 用 codeload 而不是 api.github.com/zipball：后者算在每小时 60 次的配额里，
-               这正是「有时更新失败」的主因（下载直接被 403）。 */
-            let zip = "https://codeload.github.com/\(REPO)/zip/refs/tags/\(name)"
+            /* 下载优先级：① 仓库里的 dist/web.zip（几 MB，最快）
+               ② codeload 的 tag zip（几十 MB，慢但一定存在）
+               ③ api zipball（会计入每小时 60 次配额，仅作兜底） */
+            let zip = RAW_WEB + "?t=" + String(Int(Date().timeIntervalSince1970))
             guard let url = URL(string: zip) else { self.reportFail("找不到下载地址"); return }
-            self.progress("下载中")
-            self.download(url, attempt: 1) { tmp in
+            self.progress("下载中 0%")
+            let cands = [url,
+                         URL(string: "https://codeload.github.com/\(REPO)/zip/refs/tags/\(name)")!,
+                         URL(string: "https://api.github.com/repos/\(REPO)/zipball/\(name)")!]
+            self.download(cands, index: 0, attempt: 1) { tmp in
                 guard let tmp = tmp else { return }
-                DispatchQueue.main.async { self.progress("解包中") }
-                self.unpackAndSwap(tmp)
+                /* URLSession 的临时文件在回调返回后会被删掉，先搬到固定位置 */
+                let stable = supportDir().appendingPathComponent("incoming.zip")
+                try? FileManager.default.removeItem(at: stable)
+                guard (try? FileManager.default.copyItem(at: tmp, to: stable)) != nil else {
+                    self.reportFail("下载完成但无法保存临时文件（磁盘空间不足？）")
+                    return
+                }
+                self.progress("解包中")
+                DispatchQueue.global(qos: .userInitiated).async { self.unpackAndSwap(stable) }
             }
         }
     }
 
-    /// 下载带三次重试：网络抖动与 CDN 偶发 403 都能自己恢复
-    func download(_ url: URL, attempt: Int, done: @escaping (URL?) -> Void) {
-        var req = URLRequest(url: url)
+    /// 下载并回报真实进度（百分比 + 速度）。国内线路慢，没有进度用户会以为卡死。
+    func download(_ urls: [URL], index: Int, attempt: Int, done: @escaping (URL?) -> Void) {
+        guard index < urls.count else {
+            reportFail("下载失败（三个地址都试过了）\n请检查网络，或稍后用手动方式下载 DMG。")
+            done(nil); return
+        }
+        let cfg = URLSessionConfiguration.default
+        cfg.timeoutIntervalForRequest = 60
+        cfg.timeoutIntervalForResource = 900          // 慢线路要给足时间（15 分钟）
+        let session = URLSession(configuration: cfg, delegate: ProgressDelegate { pct, kbs in
+            self.progress(String(format: "下载中 %.0f%% · %.0f KB/s", pct * 100, kbs))
+        }, delegateQueue: nil)
+
+        var req = URLRequest(url: urls[index])
         req.setValue("Desk-Updater", forHTTPHeaderField: "User-Agent")
-        req.timeoutInterval = 60
-        URLSession.shared.downloadTask(with: req) { tmp, resp, err in
-            let ok = (resp as? HTTPURLResponse).map { $0.statusCode == 200 } ?? false
-            if ok, let tmp = tmp, err == nil { done(tmp); return }
-            if attempt < 3 {
-                DispatchQueue.main.async { self.progress("下载重试 \(attempt)/3") }
-                DispatchQueue.global().asyncAfter(deadline: .now() + Double(attempt) * 2) {
-                    self.download(url, attempt: attempt + 1, done: done)
+        let task = session.downloadTask(with: req) { tmp, resp, err in
+            session.invalidateAndCancel()
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            if code == 200, let tmp = tmp, err == nil { done(tmp); return }
+            if attempt < 2 {
+                DispatchQueue.main.async { self.progress("换了线路重试") }
+                DispatchQueue.global().asyncAfter(deadline: .now() + 3) {
+                    self.download(urls, index: index, attempt: attempt + 1, done: done)
                 }
             } else {
-                DispatchQueue.main.async {
-                    self.reportFail("下载失败（已重试 3 次）\n可能原因：网络不通，或该版本还没有打包。")
-                    done(nil)
-                }
+                DispatchQueue.main.async { self.progress("换一个下载源") }
+                self.download(urls, index: index + 1, attempt: 1, done: done)
             }
-        }.resume()
+        }
+        task.resume()
     }
 
     func unpackAndSwap(_ zip: URL) {
+        progress("解包中")
         let fm = FileManager.default
         let work = supportDir().appendingPathComponent("incoming", isDirectory: true)
         try? fm.removeItem(at: work)
@@ -358,12 +410,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         p.waitUntilExit()
         guard p.terminationStatus == 0 else { reportFail("解包失败"); return }
 
-        // zipball 里只有一个顶层目录，web 内容在其下
-        let kids = (try? fm.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)) ?? []
-        guard let root = kids.first(where: { (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true })
-        else { reportFail("包结构异常"); return }
-        let newWeb = root.appendingPathComponent("web", isDirectory: true)
-        let src = fm.fileExists(atPath: newWeb.path) ? newWeb : root
+        /* 两种包都要认：
+           · dist/web.zip —— 扁平结构，解出来就是 index.html/assets/data
+           · 仓库 zip —— 有一个顶层目录，web 在其中（或根目录） */
+        var src: URL
+        if fm.fileExists(atPath: work.appendingPathComponent("index.html").path) {
+            src = work
+        } else {
+            let kids = (try? fm.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)) ?? []
+            guard let root = kids.first(where: { (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true })
+            else { reportFail("包结构异常：找不到 index.html"); return }
+            let newWeb = root.appendingPathComponent("web", isDirectory: true)
+            src = fm.fileExists(atPath: newWeb.path) ? newWeb : root
+        }
 
         /* 换装前先确认这份包是完好的：
            少了 index.html 或 assets/app.js，装进去就是一个打不开的 App。
@@ -400,11 +459,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { self.load() }
     }
 
-    func evaluate(_ js: String) { webView.evaluateJavaScript(js, completionHandler: nil) }
+    /// WKWebView 的 JS 求值必须在主线程；这里统一兜住，避免后台回调里调用导致卡死
+    func evaluate(_ js: String) {
+        if Thread.isMainThread { webView.evaluateJavaScript(js, completionHandler: nil) }
+        else { DispatchQueue.main.async { self.webView.evaluateJavaScript(js, completionHandler: nil) } }
+    }
     func progress(_ t: String) { evaluate("window.LedgerUpdate && window.LedgerUpdate.progress('\(t)')") }
     func reportFail(_ t: String) {
         evaluate("window.LedgerUpdate && window.LedgerUpdate.failed('\(t)')")
-        alert("更新失败", t)
+        DispatchQueue.main.async { self.alert("更新失败", t) }
     }
 
     func alert(_ title: String, _ body: String) {

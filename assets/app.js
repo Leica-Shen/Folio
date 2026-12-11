@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '3.9.0';
+  var APP_VERSION = '3.10.0';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -364,6 +364,20 @@
 
   /* 教学层注入：把 TEACH[学科][章] 的「误区 + 自我解释」插到第一个 worked 之后。
      返回 {zh, en} 配对，这样原有的英文影子（eBlocks[i]）不会被我破坏。 */
+  /* 补充块：LESSONS_EXTRA[章] 里的方法步骤 / 速查表 / 考场动作，
+     追加在章末（在「要带走的东西」之前），中英各一份。 */
+  function withExtra(no, pairs) {
+    var subj = window.currentSubject;
+    var all = (window.LESSONS_EXTRA && subj && window.LESSONS_EXTRA[subj]) || null;
+    var ex = all && all[no];
+    if (!ex || !ex.blocks) return pairs;
+    var out = pairs.slice();
+    ex.blocks.forEach(function (b, i) {
+      out.push({ zh: b, en: (ex.en && ex.en.blocks && ex.en.blocks[i]) || null });
+    });
+    return out;
+  }
+
   function withTeach(no, blocks, eBlocks) {
     var subj = window.currentSubject;
     var all = (window.TEACH && subj && window.TEACH[subj]) || null;
@@ -1056,7 +1070,7 @@
         (eLead && !isEnMode() ? '<span class="bi-lead">' + rich(eLead, tm) + '</span>' : '') + '</p>';
     }
     var eBlocks = (enLesson(l.no) && enLesson(l.no).blocks) || null;
-    var seq = withTeach(l.no, l.blocks, eBlocks);
+    var seq = withExtra(l.no, withTeach(l.no, l.blocks, eBlocks));
     seq.forEach(function (pair, i) {
       var zhHtml = renderBlock(pair.zh, tm);
       var enHtml = pair.en ? renderBlock(pair.en, tm) : '';
