@@ -3,6 +3,12 @@
 > 每个版本三条以内说清「这次改了什么」。`tools/write-version.js` 会把最新一节写进 `version.json` 的 `notes`，
 > 网页与桌面端的「检查更新」就靠它告诉用户这次更新的大致内容。
 
+## 3.8.0 — 2026-12-11
+
+- 新增教学法纲要 docs/TEACHING.md：七条原则（认知负荷、范例渐隐、提取练习、自我解释、误区诊断、间隔交错、反馈可行动）与每章标准结构
+- 引擎新增两种教学块：`selfexplain`（先想再点开的「为什么」）与 `misconception`（学生常以为 / 为什么会这么想 / 在哪儿失效 / 正确图景）
+- 力学第 1 章按新结构重写，作为示范；随后逐科铺开
+
 ## 3.7.0 — 2026-12-11
 
 - 新增第三门学科：力学（Cambridge International AS & A Level Mathematics, Mechanics · 9709 Paper 4）

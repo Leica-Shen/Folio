@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '3.7.0';
+  var APP_VERSION = '3.8.0';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -332,6 +332,30 @@
       }).join('') + '</div></div>';
   }
 
+  /* 自我解释：一个「为什么」问题，先想再点开（Chi 的 self-explanation） */
+  function bSelfExplain(b, tm) {
+    return '<div class="selfex"><div class="selfex-head">' + icon('tip') +
+      '<span>' + (b.ask ? rich(b.ask) : '为什么这一步要这么做？') + '</span></div>' +
+      '<details class="selfex-a"><summary>' + (isEnMode() ? 'Think first, then reveal' : '先自己想，再点开') + '</summary>' +
+      '<div class="selfex-body">' + rich(b.answer || '', tm) + '</div></details></div>';
+  }
+
+  /* 误区诊断：学生常以为 → 为什么会这么想 → 在哪儿失效 → 正确图景 */
+  function bMisconception(b, tm) {
+    var rows = [
+      [isEnMode() ? 'What students often think' : '学生常以为', b.think],
+      [isEnMode() ? 'Why it feels right' : '为什么会这么想', b.why],
+      [isEnMode() ? 'Where it breaks' : '它在哪儿失效', b.breaks],
+      [isEnMode() ? 'The correct picture' : '正确的图景', b.fix]
+    ].filter(function (r) { return r[1]; });
+    return '<div class="miscon"><div class="miscon-head">' + icon('alert') +
+      (b.title ? esc(b.title) : (isEnMode() ? 'A common misconception' : '一个常见误区')) + '</div>' +
+      rows.map(function (r, i) {
+        return '<div class="miscon-row m' + i + '"><span class="miscon-lab">' + r[0] + '</span>' +
+          '<span class="miscon-txt">' + rich(r[1], tm) + '</span></div>';
+      }).join('') + '</div>';
+  }
+
   function bCheckpoint(b, tm) {
     return '<details class="checkpoint"><summary>' + icon('target') +
       '<span>' + rich(b.q) + '</span><i>点开看答案</i></summary>' +
@@ -349,6 +373,8 @@
       case 'equation': return bEquation(b);
       case 'terms': return bTerms(b);
       case 'checkpoint': return bCheckpoint(b, tm);
+      case 'selfexplain': return bSelfExplain(b, tm);
+      case 'misconception': return bMisconception(b, tm);
       default: return '';
     }
   }
@@ -535,7 +561,7 @@
   }
   function brandName() { return store.get('brandName', 'Folio'); }
   function brandSub() {
-    var auto = 'Folio · ' + (isEnMode() ? (SUBJ.nameEn || SUBJ.name) : SUBJ.name) + ' ' + SUBJ.code;
+    var auto = (isEnMode() ? (SUBJ.nameEn || SUBJ.name) : SUBJ.name) + ' ' + SUBJ.code;
     return store.get('brandSub', auto);
   }
   function accentId() { return store.get('accent', 'green'); }
