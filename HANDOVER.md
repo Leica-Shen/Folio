@@ -13,8 +13,8 @@
 | 入口 | `index.html` |
 | 运行方式 | 双击 `index.html`，`file://` 直接打开；无需构建、无需服务器、无需联网 |
 | 远程仓库 | `github.com/Leica-Shen/accounting-studio`（public，MIT；仓库名沿用旧名，产品已更名） |
-| 当前版本 | `3.0.0`（`assets/app.js` 的 `APP_VERSION`，同时写入 `version.json`） |
-| 发布包 | `build/书桌-TheDesk-v3.0.0.dmg`、`build/书桌 The Desk.app` |
+| 当前版本 | `3.2.0`（`assets/app.js` 的 `APP_VERSION`，`tools/write-version.js` 写入 `version.json`） |
+| 发布包 | `build/书桌-TheDesk-v3.2.0.dmg`、`build/书桌 The Desk.app` |
 | 已安装 | `~/Applications/书桌 The Desk.app`（启动台与程序坞可见） |
 | 目录约定 | `data/` 放内容，`assets/` 放引擎与样式，`tools/` 放开发脚本，`desktop/` 放 macOS 外壳 |
 
@@ -202,8 +202,8 @@ accounting-studio/
 **10. 判分宽容但不含糊**
 数字相对误差约 0.2%（>1000 时至少 ±1）；文本允许 ≥5 字符的编辑距离 ≤1；分录忽略标点与行序；表格单元格同数字规则。
 
-**11. 真题边界**
-官方原题（如 0452/11/M/J/26）带 `source.kind: 'real'` 并注明卷次题号，界面显示「真题 · 0452/11/M/J/26 Q8」；其余标「仿真」。体积较大的真题层（`*.local.js`）被 `.gitignore` 排除，只在本机。
+**11. 真题已开放**
+官方原题（如 0452/11/M/J/26）带 `source.kind: 'real'` 并注明卷次题号，界面显示「真题 · 0452/11/M/J/26 Q8」；其余标「仿真」。**按馆主决定，历年真题层已随仓库分发**（2026 卷 30 道、2014–2019 层 230 道、2020–2025 层 887 道，合计 1147 道），`tools/extract-pastpaper*.js` 的默认输出也指向这几个公开文件。练习页可按「题目来源」只看真题。
 
 **12. 可校验**
 动题库前后按需跑：`audit-bank.js`（全库不变量）、`audit-questions.js`（单文件，供并行出题自检）、`check-i18n.js`（对照命中）、`check-bilingual.js`（英文覆盖）、`check-en.js`（英文模式残留）。
@@ -214,8 +214,8 @@ accounting-studio/
 **14. 首启先选课**
 `assets/onboard.js` 第一屏是两张大卡片（章数、题量、课程代码可见），选完进三屏教程；键盘 ← → Enter Esc 可用；选另一门会带 `?sub=` 重载。
 
-**15. 更新只查一次，失败不打扰**
-`assets/update.js` 打开 15 秒后查一次 GitHub：先 `/releases/latest`，只打 tag 时回退 `/tags`。桌面壳同一套逻辑，可就地下载 zipball、解包进 `~/Library/Application Support/Leica/Desk/web` 并重载。
+**15. 更新只查一次，失败不打扰，且说清改了什么**
+`assets/update.js` 打开 15 秒后查一次 GitHub，三级回退：`/releases/latest` → `/tags` → 仓库根 `version.json`（raw，不限流，`file://` 也能取到）。查到新版本时，横幅里列出 `version.json` 的 `notes`（最多三条，可点「查看全部」）；桌面壳的对话框同样列出。`notes` 由 `tools/write-version.js` 从 `CHANGELOG.md` 的对应小节生成，所以**发版前先写 CHANGELOG**，用户才知道这次更新值不值得装。
 
 **16. 外壳零依赖**
 `tools/build-macos.sh` 只用系统工具：`swiftc` 编译 WKWebView 外壳、`iconutil` 出 icns（母版按 macOS 图标栅格：824/1024 画面 + 185 圆角）、`hdiutil` 打 DMG。不装 Electron，不引第三方运行时。

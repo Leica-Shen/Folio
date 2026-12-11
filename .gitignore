@@ -3,9 +3,9 @@
 node_modules/
 *.log
 
-# 真题本地层：仅存在于本机，不进入公开仓库
-data/questions-pastpaper.local.js
+# 临时/私有文件（真题层已按馆主决定开放，不再排除）
 *.local.js
+data/questions-pastpaper.local.js
 
 # 桌面壳构建产物与临时检查文件
 build/
