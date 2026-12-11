@@ -1,0 +1,95 @@
+#!/usr/bin/env node
+/* ============================================================
+   check-en.js — 英文模式残留中文检查
+   ------------------------------------------------------------
+   把应用在无头 Chrome 里以英文模式跑起来，逐个路由抓取渲染后的
+   文本节点，任何含中日韩字符的字符串都报出来（脚本/样式节点除外）。
+
+   用法：
+     node tools/check-en.js            # 只报数
+     node tools/check-en.js --verbose  # 逐条列出残留
+   退出码：有残留 → 1，干净 → 0（可直接挂 CI / 提交前）
+   ============================================================ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const VERBOSE = process.argv.includes('--verbose');
+const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+
+const ROUTES = ['#/home', '#/learn', '#/lesson/1', '#/lesson/2', '#/lesson/5', '#/lesson/12',
+  '#/lesson/20', '#/glossary', '#/cloud', '#/export', '#/practice', '#/wrong',
+  '#/methods', '#/reference', '#/exams', '#/review', '#/progress'];
+
+if (!fs.existsSync(CHROME)) {
+  console.error('✗ 找不到 Chrome，无法做渲染态检查：' + CHROME);
+  process.exit(2);
+}
+
+const harness = path.join(ROOT, '_check-en.html');
+const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const inject = `
+<div id="checkOut" style="display:none"></div>
+<script>
+(function(){
+  localStorage.setItem('acctstudio.v1.lang', JSON.stringify('en'));
+  var CJK=/[\\u4e00-\\u9fff\\u3000-\\u303f\\uff00-\\uffef]/;
+  var routes=${JSON.stringify(ROUTES)};
+  function collect(){
+    var set={};
+    var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), n;
+    while((n=w.nextNode())){
+      var t=n.nodeValue.trim();
+      if(!t||!CJK.test(t))continue;
+      var p=n.parentNode;
+      if(p&&/SCRIPT|STYLE/.test(p.nodeName))continue;
+      set[t]=1;
+    }
+    document.querySelectorAll('[placeholder],[title],[aria-label]').forEach(function(el){
+      ['placeholder','title','aria-label'].forEach(function(a){
+        var v=el.getAttribute(a);
+        if(v&&CJK.test(v))set['@'+a+':'+v]=1;
+      });
+    });
+    return Object.keys(set);
+  }
+  var all={}, i=0;
+  function step(){
+    if(i>=routes.length){
+      document.getElementById('checkOut').textContent='ENLEFT'+JSON.stringify(Object.keys(all))+'END';
+      document.title='DONE'; return;
+    }
+    location.hash=routes[i++];
+    setTimeout(function(){
+      collect().forEach(function(s){all[s]=1;});
+      setTimeout(step,280);
+    },850);
+  }
+  setTimeout(step,1500);
+})();
+</script>`;
+
+fs.writeFileSync(harness, src.replace('</body>', inject + '</body>'), 'utf8');
+
+let dom = '';
+try {
+  dom = execFileSync(CHROME, ['--headless=new', '--disable-gpu', '--virtual-time-budget=45000',
+    '--dump-dom', 'file://' + harness], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+} finally {
+  fs.unlinkSync(harness);
+}
+
+const m = dom.match(/ENLEFT(\[.*?\])END/s);
+if (!m) { console.error('✗ 没拿到检查结果（页面可能没跑起来）'); process.exit(2); }
+const raw = m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  .replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+const left = JSON.parse(raw);
+
+console.log('检查路由        ' + ROUTES.length + ' 个');
+console.log('英文模式残留    ' + left.length + ' 条');
+if (left.length && VERBOSE) left.forEach(s => console.log('  ✗ ' + s));
+if (!left.length) console.log('\n✓ 英文模式下没有中文残留');
+process.exit(left.length ? 1 : 0);

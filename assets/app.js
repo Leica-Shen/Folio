@@ -4,7 +4,8 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '2.6.0';
+  var APP_VERSION = '2.7.0';
+  window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
     store = U.store, toast = U.toast, icon = U.icon, go = U.go, href = U.href;
@@ -545,7 +546,7 @@
     var html = '<div class="sheet-body welcome">' +
       '<div class="welcome-logo">' + logoSvg(56) + '</div>' +
       '<h2 class="welcome-title">账房 · The Ledger</h2>' +
-      '<p class="welcome-sub">从零学会会计。27 章、366 道题，全部离线。</p>' +
+      '<p class="welcome-sub">从零学会会计。27 章、' + D.qs.length + ' 道题，全部离线。</p>' +
       '<div class="welcome-list">' +
       '<div class="welcome-item"><b>先学，再练</b><span>每章有通俗讲解、分步演算、学完自检与章末速测。</span></div>' +
       '<div class="welcome-item"><b>练错，能改</b><span>错题自动收集，按记忆曲线安排复习，直到真的记住。</span></div>' +
@@ -725,8 +726,10 @@
      ============================================================ */
   /* ---------- 章末速测（内联 3 题） ---------- */
   function miniPool(no) {
+    var wantEn = !!(window.I18N && window.I18N.isEn());
     var pool = D.qs.filter(function (q) {
-      return q.ch === no && (q.type === 'mcq' || q.type === 'tf');
+      if (q.ch !== no || (q.type !== 'mcq' && q.type !== 'tf')) return false;
+      return wantEn ? q.lang === 'en' : q.lang !== 'en';
     });
     return U.shuffle(pool).slice(0, 5);
   }
