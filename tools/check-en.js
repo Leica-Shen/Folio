@@ -20,8 +20,12 @@ const ROOT = path.resolve(__dirname, '..');
 const VERBOSE = process.argv.includes('--verbose');
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
-const SUB = process.argv.includes('--math') ? 'math' : 'acct';
-const ROUTES = SUB === 'math'
+const SUB = process.argv.includes('--mech') ? 'mech' : (process.argv.includes('--math') ? 'math' : 'acct');
+const ROUTES = SUB === 'mech'
+  ? ['#/home', '#/learn', '#/lesson/1', '#/lesson/4', '#/lesson/7', '#/lesson/9',
+     '#/glossary', '#/cloud', '#/export', '#/practice', '#/wrong',
+     '#/methods', '#/reference', '#/exams', '#/review', '#/progress']
+  : SUB === 'math'
   ? ['#/home', '#/learn', '#/lesson/1', '#/lesson/7', '#/lesson/15', '#/lesson/22',
      '#/glossary', '#/cloud', '#/export', '#/practice', '#/wrong',
      '#/methods', '#/reference', '#/exams', '#/review', '#/progress']

@@ -16,8 +16,8 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const which = (process.argv[2] || '').toLowerCase();
-if (which !== 'math' && which !== 'acct') {
-  console.error('用法：node tools/build-en-bank.js math|acct');
+if (which !== 'math' && which !== 'acct' && which !== 'mech') {
+  console.error('用法：node tools/build-en-bank.js math|acct|mech');
   process.exit(2);
 }
 
@@ -25,7 +25,12 @@ global.window = global;
 require(path.join(ROOT, 'assets/util.js'));
 
 let files, out, label;
-if (which === 'math') {
+if (which === 'mech') {
+  files = ['curriculum', 'questions-1', 'questions-2']
+    .map(f => path.join(ROOT, 'data/mech', f + '.js'));
+  out = path.join(ROOT, 'data/mech/questions-en.js');
+  label = '力学 9709/4';
+} else if (which === 'math') {
   files = ['curriculum', 'questions-num', 'questions-alg', 'questions-geo', 'questions-sta', 'questions-ext']
     .map(f => path.join(ROOT, 'data/math', f + '.js'));
   out = path.join(ROOT, 'data/math/questions-en.js');
