@@ -819,3 +819,51 @@
 .subject-btn .subject-code { font-weight: 500; font-size: 10.5px; opacity: .55; }
 .subject-btn svg { width: 12px; height: 12px; opacity: .5; }
 @media (max-width: 640px) { .subject-btn .subject-code { display: none; } }
+
+/* ============================================================
+   教学块：自我解释 与 误区诊断
+   ------------------------------------------------------------
+   这两块是「课本 → 教学」的分界线：
+   · selfexplain 把「看懂了」逼成「说得出」
+   · misconception 先认可学生的错误直觉，再把它拆掉
+   ============================================================ */
+.selfex {
+  margin: 18px 0;
+  border: 1px dashed var(--accent-line, rgba(46,107,79,.35));
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: var(--accent-soft, rgba(46,107,79,.05));
+}
+.selfex-head { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; font-size: .95rem; }
+.selfex-head svg { width: 17px; height: 17px; flex: none; margin-top: 2px; color: var(--accent); }
+.selfex-a { margin-top: 10px; }
+.selfex-a > summary {
+  cursor: pointer; font-size: .86rem; color: var(--accent);
+  list-style: none; display: inline-flex; align-items: center; gap: 6px;
+}
+.selfex-a > summary::-webkit-details-marker { display: none; }
+.selfex-a > summary::before { content: '▸'; transition: transform var(--t-el, 200ms); }
+.selfex-a[open] > summary::before { transform: rotate(90deg); }
+.selfex-body { margin-top: 8px; font-size: .92rem; color: var(--text-2); line-height: 1.75; }
+
+.miscon {
+  margin: 20px 0;
+  border-left: 3px solid var(--warn, #C08A2E);
+  border-radius: 0 14px 14px 0;
+  padding: 14px 16px 12px;
+  background: rgba(192, 138, 46, .06);
+}
+.miscon-head {
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 700; font-size: .95rem; margin-bottom: 10px;
+}
+.miscon-head svg { width: 17px; height: 17px; color: var(--warn, #C08A2E); }
+.miscon-row { display: grid; grid-template-columns: 6.5em 1fr; gap: 10px; padding: 6px 0; }
+.miscon-row + .miscon-row { border-top: 1px solid rgba(0,0,0,.06); }
+.miscon-lab { font-size: .78rem; color: var(--text-4); padding-top: 3px; }
+.miscon-txt { font-size: .92rem; line-height: 1.7; }
+.miscon-row.m0 .miscon-txt { color: var(--text-2); font-style: italic; }
+.miscon-row.m3 .miscon-txt { font-weight: 500; }
+@media (max-width: 560px) {
+  .miscon-row { grid-template-columns: 1fr; gap: 2px; }
+}

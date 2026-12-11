@@ -45,6 +45,15 @@ window.LESSONS_EN[1] = {
         '⑥ Add the two stages: total displacement = 60 + 40 = 100 m; total time = 3 + 4 = 7 s.'
       ],
       answer: 'So the car covers **100 m** in **7 s**. The whole question turns on one move: **the final velocity of stage one must be carried over, unchanged, as the initial velocity of stage two** — it is not zero, and it is not something to work out again. Most lost marks on multi-stage questions are lost by leaving that sentence out.' },
+    { t: 'misconception',
+      title: 'Displacement and distance are the easiest pair to confuse',
+      think: '“The car goes 40 m forward and then 10 m back, so it travelled 50 m — and its displacement is 50 m too, right?”',
+      why: 'In everyday speech “how far” always means distance; only in physics do the two split. Merging them is a reasonable instinct — it just costs marks here.',
+      breaks: 'Send the car back: distance 40 + 10 = 50 m, but displacement 40 − 10 = 30 m. Average speed uses 50 m; average velocity uses 30 m. Same journey, answers 40% apart.',
+      fix: 'One line: **displacement looks at the two ends, distance looks at the whole trip.** Self-check: ask “would this number shrink if it came back the same way?” Yes means displacement, no means distance.' },
+    { t: 'selfexplain',
+      ask: 'The teacher asks: why split this into a cruise stage and a braking stage instead of using s = ut + ½at² once from start to finish?',
+      answer: 'Because the acceleration only exists in the second stage. In the first stage a = 0; in the second a ≠ 0. A single formula needs one constant a, and each stage has only one. The reason to split is never “the question is written that way” — it is **constant acceleration inside each stage**.' },
     { t: 'callout', variant: 'trap', title: 'Distance and displacement are two different things, and the sign is not decoration', body:
       'Throw a ball vertically upwards at 19.6 m/s, with g = 9.8 m/s². At t = 2 s it reaches its highest point, 19.6 m up; at t = 4 s it is back in your hand.\n\n**Distance** = 19.6 m up + 19.6 m down = 39.2 m. **Displacement** = 0, because the start and the finish are the same point.\n\nWhy it goes wrong: in everyday speech “how far did it go” means distance, while s in physics always means displacement — the directed line from start to finish. In English the two words sit very close together.\n\nWhat it costs: the question asks for “the displacement in 4 s”, you answer 39.2 m, and four marks go at once. Worse, on a v–t graph question, adding the area below the axis as though it were positive gives a displacement that is too large.\n\nHow to guard against it: whenever the words up and down, back and forth, or bounce appear, put a circle round the start point and another round the finish point in your head, and only then decide whether the distance has to be taken in two pieces.' },
     { t: 'steps', title: 'The v–t graph: gradient is acceleration, area is displacement', items: [
