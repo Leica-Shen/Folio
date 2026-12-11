@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '2.7.0';
+  var APP_VERSION = '2.7.1';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -464,6 +464,16 @@
     { id: 'ochre',    name: '赭石', a: '#8A6316', d: '#D8B15C' },
     { id: 'graphite', name: '石墨', a: '#3A3A38', d: '#9A9A96' }
   ];
+
+  /* ---------- 中英对照：中文模式下的英文影子 ---------- */
+  function isEnMode() { return !!(window.I18N && window.I18N.isEn()); }
+  function enChapter(no) { return (window.I18N_EN && window.I18N_EN.chapters || {})[no] || null; }
+  function enLesson(no) { return (window.LESSONS_EN || {})[no] || null; }
+  function enExamPoint(id) { return (window.I18N_EN && window.I18N_EN.eps || {})[id] || null; }
+  function bi(zhHTML, enHTML) {
+    if (isEnMode() || !enHTML) return zhHTML;
+    return zhHTML + '<div class="bi-en">' + enHTML + '</div>';
+  }
 
   function srcLabel(src) {
     if (!src) return '';
@@ -930,7 +940,10 @@
       (isRead(no) ? '<span class="chip chip-ok">' + icon('check') + '已学完</span>' : '') +
       '</div>' +
       (c.objectives ? '<div class="obj-box mt-24"><div class="obj-h">学完你能</div><ul>' +
-        c.objectives.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul></div>' : '') +
+        c.objectives.map(function (o, oi) {
+          var eo = enChapter(c.no) && enChapter(c.no).objectives && enChapter(c.no).objectives[oi];
+          return '<li>' + esc(o) + (eo && !isEnMode() ? '<span class="bi-inline">' + esc(eo) + '</span>' : '') + '</li>';
+        }).join('') + '</ul></div>' : '') +
       '</div>';
 
     /* 知识地图：从哪来、这一章、到哪去 + 核心术语 */
@@ -955,15 +968,25 @@
 
     h += '<div class="reader mt-32">';
     h += '<div class="lesson-body" id="lessonBody">';
-    if (l.lead) h += '<p class="lesson-lead">' + rich(l.lead, tm) + '</p>';
+    if (l.lead) {
+      var eLead = enLesson(l.no) && enLesson(l.no).lead;
+      h += '<p class="lesson-lead">' + rich(l.lead, tm) +
+        (eLead && !isEnMode() ? '<span class="bi-lead">' + rich(eLead, tm) + '</span>' : '') + '</p>';
+    }
+    var eBlocks = (enLesson(l.no) && enLesson(l.no).blocks) || null;
     l.blocks.forEach(function (b, i) {
-      h += '<div class="blk-wrap" data-blk="' + i + '">' + renderBlock(b, tm) + '</div>';
+      h += '<div class="blk-wrap" data-blk="' + i + '">' +
+        bi(renderBlock(b, tm), eBlocks && eBlocks[i] ? renderBlock(eBlocks[i], tm) : '') + '</div>';
     });
 
     /* summary */
     if (l.summary && l.summary.length) {
+      var eSum = (enLesson(l.no) && enLesson(l.no).summary) || null;
       h += '<div class="summary-box"><div class="summary-h">' + icon('check') + '这一章要带走的东西</div><ul>' +
-        l.summary.map(function (s) { return '<li>' + inline(s) + '</li>'; }).join('') + '</ul></div>';
+        l.summary.map(function (s, si) {
+          return '<li>' + inline(s) +
+            (eSum && eSum[si] && !isEnMode() ? '<span class="bi-inline">' + inline(eSum[si]) + '</span>' : '') + '</li>';
+        }).join('') + '</ul></div>';
     }
 
     /* 学完自检 */
@@ -1696,13 +1719,19 @@
     var tab = 'formula';
     function paint() {
       if (tab === 'formula') {
-        body.innerHTML = D.formulas.map(function (g) {
+        var ENF = (window.I18N_EN && window.I18N_EN.formulas) || [];
+        body.innerHTML = D.formulas.map(function (g, gi) {
+          var eg = ENF[gi] || null;
           return '<div class="fgroup"><div class="fgroup-head"><span class="fgroup-name">' + esc(g.zh) + '</span>' +
+            (eg && !isEnMode() ? '<span class="bi-inline">' + esc(eg.group) + '</span>' : '') +
             '<span class="chip chip-outline micro">Ch' + g.ch.join(' / ') + '</span></div>' +
-            g.items.map(function (it) {
+            g.items.map(function (it, ii) {
+              var ei = eg && eg.items && eg.items[ii];
               return '<div class="frow"><div class="frow-l"><b>' + esc(it.name) + '</b>' +
-                (it.note ? '<span class="frow-note">' + inline(it.note) + '</span>' : '') + '</div>' +
-                '<code class="fform">' + inline(it.f) + '</code></div>';
+                (ei && !isEnMode() ? '<span class="bi-inline">' + esc(ei.name) + '</span>' : '') +
+                (it.note ? '<span class="frow-note">' + inline(it.note) + '</span>' : '') +
+                (ei && ei.note && !isEnMode() ? '<span class="frow-note bi">' + inline(ei.note) + '</span>' : '') +
+                '</div><code class="fform">' + inline(it.f) + '</code></div>';
             }).join('') + '</div>';
         }).join('');
         return;
@@ -1719,9 +1748,13 @@
           SEC_HUE[sec.no] + '"></span><span class="fgroup-name">板块 ' + sec.no + ' · ' + esc(sec.zh) + '</span>' +
           '<span class="chip chip-outline micro">' + items.length + ' 条</span></div>' +
           items.map(function (e) {
+            var xe = enExamPoint(e.id);
             return '<div class="traprow"><span class="traprow-ch">Ch' + e.ch + '</span>' +
               '<div class="traprow-b"><b>' + esc(e.title) + '</b>' +
-              '<span>' + inline(e.trap) + '</span></div></div>';
+              (xe && !isEnMode() ? '<span class="bi-inline">' + esc(xe.title) + '</span>' : '') +
+              '<span>' + inline(e.trap) + '</span>' +
+              (xe && xe.trap && !isEnMode() ? '<span class="bi-inline">' + inline(xe.trap) + '</span>' : '') +
+              '</div></div>';
           }).join('') + '</div>';
       });
       body.innerHTML = h;

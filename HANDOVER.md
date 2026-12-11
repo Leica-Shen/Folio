@@ -12,8 +12,8 @@
 | 入口 | `index.html` |
 | 运行方式 | 双击 `index.html`，`file://` 直接打开，无需构建、无需服务器、无需联网 |
 | 远程仓库 | `github.com/Leica-Shen/accounting-studio`（public，MIT） |
-| 当前版本 | `2.6.0`（`assets/app.js` 的 `APP_VERSION`） |
-| 发布包 | `../账房-TheLedger-v2.6.0.zip` |
+| 当前版本 | `2.7.1`（`assets/app.js` 的 `APP_VERSION`） |
+| 发布包 | `build/账房-TheLedger-v2.7.1.dmg`、`build/账房 The Ledger.app` |
 | 远端目录约定 | `data/` 放内容，`assets/` 放引擎与样式，`tools/` 放开发脚本 |
 
 ---
@@ -55,9 +55,15 @@ accounting-studio/
 │   ├── i18n-*.js              # 英文对照覆盖层（按 id 索引）
 │   ├── generators*.js         # 无限生成式题目
 │   └── questions-pastpaper.local.example.js   # 本地真题层模板
+├── desktop/
+│   ├── Ledger/main.swift      # macOS 外壳（WKWebView + 检查更新 + 就地升级）
+│   └── AppIcon.svg            # 按 macOS 图标栅格画的 1024 母版
 └── tools/
     ├── check-i18n.js          # 覆盖率与一致性校验（自动发现题库文件）
     ├── audit-bank.js          # 题库结构体检（id/答案/选项/章号不变量）
+    ├── check-en.js            # 英文模式残留中文检查（17 路由，无头 Chrome）
+    ├── build-i18n-auto.js     # 从 curriculum 生成章节/板块词典条目
+    ├── build-macos.sh         # 编译外壳 → 生成 icns → 打 .app 与 DMG（--install 安装）
     ├── extract-pastpaper.js   # 试卷 HTML → 本地真题层（批量，带官方答案）
     └── import-pastpaper.js    # 纯文本 → 本地真题层（手工）
 ```
@@ -162,6 +168,15 @@ accounting-studio/
 
 **11. 真题靠提取，不靠手抄**
 `tools/extract-pastpaper.js` 读已保存的试卷页面：逐题取题干与 A–D 选项，从「Mark scheme: X」取官方答案，从「More questions on …」取官方知识点标签，按标签落到 27 章之一，按归一化题干去重（同一题在 11/12/13 三卷重复出现只留一条），自动丢弃「勾选矩阵」「多列金额表」等文本化后无法作答的题。产物仍是那个被 `.gitignore` 排除的本地层，来源标记 `kind: 'real'`，界面显示「真题 · 0452/11/M/J/23 Q17」。
+
+**13. 两种语言，两种呈现**
+`zh` 模式是**中英对照**：中文是本体，英文作为影子挂在下面（`.bi-en`），降字号与对比度；`en` 模式是**纯英文**：数据换成英文副本、题库强制走英文池，任何查不到译文的中文都会被 `tools/check-en.js` 抓出来（当前 17 个路由 0 条）。
+
+**14. 更新只查一次，失败不打扰**
+`assets/update.js` 在打开 15 秒后查一次 GitHub：先 `/releases/latest`，仓库只打 tag 没发 Release 时回退 `/tags`。桌面壳同一套逻辑，`--install` 之后的 App 能就地下载 zipball、解包进 `~/Library/Application Support/Leica/Ledger/web` 并重载。
+
+**15. 外壳是零依赖的**
+`tools/build-macos.sh` 只用系统自带工具：`swiftc` 编译 WKWebView 外壳、`iconutil` 出 icns（母版按 macOS 图标栅格：824/1024 画面 + 185 圆角）、`hdiutil` 打 DMG。不装 Electron，不引第三方运行时。
 
 **12. 出题池的索引**
 题库过千道后，出题池不再每次全表 `find`：`quiz.js` 按题目数组缓存一个 id→题目 的 `Map`，并把「已选题」比对从 `indexOf` 换成 `Set`。题库换数组时缓存自动失效。

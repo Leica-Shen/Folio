@@ -775,3 +775,34 @@
 .fb-en { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line-2); font-size: .9rem; color: var(--text-2); }
 .fb-en p { margin: 0 0 .5em; }
 .rail-divider { height: 1px; background: var(--line-2); margin: 14px 0 10px; }
+
+/* ============================================================
+   中英对照（中文模式下的英文影子）
+   ------------------------------------------------------------
+   原则：中文是本体，英文是参照。英文一律降一档字号与对比度，
+   左侧一条细线表示「这一段是上一个块的英文版」，不喧宾夺主。
+   ============================================================ */
+.bi-en {
+  margin: 8px 0 4px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line, rgba(0,0,0,.12));
+  opacity: .72;
+  font-size: .94em;
+}
+.bi-en .blk-h, .bi-en .blk-title { font-size: .96em; }
+.bi-inline {
+  display: block;
+  margin-top: 3px;
+  font-size: .88em;
+  font-weight: 400;
+  opacity: .62;
+  letter-spacing: .005em;
+}
+.bi-lead {
+  display: block;
+  margin-top: 8px;
+  font-size: .92em;
+  opacity: .68;
+  font-style: italic;
+}
+.frow-note.bi { opacity: .55; font-style: italic; }

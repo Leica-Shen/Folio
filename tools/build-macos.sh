@@ -16,6 +16,7 @@ cd "$ROOT"
 
 APP_NAME="Ledger"
 DISPLAY_NAME="账房 The Ledger"
+APP_FILE="账房 The Ledger"
 BUNDLE_ID="com.leica.ledger"
 VERSION="$(python3 - <<'PY'
 import re
@@ -23,7 +24,7 @@ print(re.search(r"APP_VERSION = '([0-9.]+)'", open('assets/app.js').read()).grou
 PY
 )"
 BUILD="$ROOT/build"
-APP="$BUILD/$APP_NAME.app"
+APP="$BUILD/$APP_FILE.app"
 DMG="$BUILD/账房-TheLedger-v$VERSION.dmg"
 
 echo "→ 版本 v$VERSION"
@@ -77,32 +78,32 @@ swiftc -O -o "$APP/Contents/MacOS/$APP_NAME" \
   desktop/Ledger/main.swift \
   -framework Cocoa -framework WebKit
 
-# ---------- 6. 图标：logo.svg → icns ----------
-if [ -f assets/logo.svg ]; then
+# ---------- 6. 图标：按 macOS 图标栅格生成 icns ----------
+if [ -f desktop/AppIcon.svg ]; then
   echo "→ 生成图标"
   ICONSET="$BUILD/AppIcon.iconset"
   mkdir -p "$ICONSET"
   PNG="$BUILD/icon-base.png"
-  # 用 Chrome 无头渲染 SVG（系统没有可用的 svg→png 时退回占位）
   CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-  if [ -x "$CHROME" ]; then
-    TMPHTML="$BUILD/icon.html"
-    cat > "$TMPHTML" <<EOF
-<html><body style="margin:0;background:transparent">
-<img src="file://$ROOT/assets/logo.svg" width="1024" height="1024">
-</body></html>
-EOF
-    "$CHROME" --headless=new --disable-gpu --hide-scrollbars \
-      --default-background-color=00000000 --window-size=1024,1024 \
-      --screenshot="$PNG" "file://$TMPHTML" >/dev/null 2>&1 || true
-  fi
+  TMPHTML="$BUILD/icon.html"
+  cat > "$TMPHTML" <<HTMLEOF
+<html><head><style>html,body{margin:0;background:transparent}</style></head>
+<body><img src="file://$ROOT/desktop/AppIcon.svg" width="1024" height="1024"></body></html>
+HTMLEOF
+  "$CHROME" --headless=new --disable-gpu --hide-scrollbars \
+    --default-background-color=00000000 --window-size=1024,1024 \
+    --screenshot="$PNG" "file://$TMPHTML" >/dev/null 2>&1 || true
+
   if [ -f "$PNG" ]; then
-    for s in 16 32 64 128 256 512 1024; do
-      sips -z $s $s "$PNG" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
+    # Apple 要求的 10 个尺寸，名字必须完全一致，iconutil 才认
+    for pair in "16:16x16" "32:16x16@2x" "32:32x32" "64:32x32@2x" \
+                "128:128x128" "256:128x128@2x" "256:256x256" "512:256x256@2x" \
+                "512:512x512" "1024:512x512@2x"; do
+      s="${pair%%:*}"; name="${pair##*:}"
+      sips -z "$s" "$s" "$PNG" --out "$ICONSET/icon_$name.png" >/dev/null
     done
-    cp "$ICONSET/icon_512x512.png" "$ICONSET/icon_256x256@2x.png"
-    cp "$ICONSET/icon_32x32.png"   "$ICONSET/icon_16x16@2x.png"
-    iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns" || true
+    iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+    echo "  icns 尺寸：$(iconutil -c iconset "$APP/Contents/Resources/AppIcon.icns" -o /tmp/_ic 2>/dev/null; ls /tmp/_ic 2>/dev/null | wc -l | tr -d ' ') 个"
   fi
 fi
 
@@ -125,5 +126,30 @@ echo "✓ $APP"
 echo "✓ $DMG"
 du -sh "$APP" "$DMG" | sed 's/^/  /'
 echo
-echo "安装：打开 DMG，把「$APP_NAME」拖进 Applications；之后在启动台或程序坞里点开即可。"
+if [ "${1:-}" = "--install" ]; then
+  echo "→ 安装"
+  TARGET_DIR="/Applications"
+  if [ ! -w "$TARGET_DIR" ]; then
+    TARGET_DIR="$HOME/Applications"
+    mkdir -p "$TARGET_DIR"
+    echo "  /Applications 需要管理员权限，改装到用户级：$TARGET_DIR"
+  fi
+  rm -rf "$TARGET_DIR/$APP_FILE.app"
+  cp -R "$APP" "$TARGET_DIR/$APP_FILE.app"
+  xattr -dr com.apple.quarantine "$TARGET_DIR/$APP_FILE.app" 2>/dev/null || true
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
+    -f "$TARGET_DIR/$APP_FILE.app" >/dev/null 2>&1 || true
+  echo "✓ 已安装：$TARGET_DIR/$APP_FILE.app（启动台可见）"
+
+  # 钉进程序坞（可随时右键移除；重复安装不会重复添加）
+  if ! defaults read com.apple.dock persistent-apps 2>/dev/null | grep -q "$APP_FILE.app"; then
+    defaults write com.apple.dock persistent-apps -array-add \
+      "<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>$TARGET_DIR/$APP_FILE.app</string><key>_CFURLStringType</key><integer>0</integer></dict></dict></dict>"
+    killall Dock 2>/dev/null || true
+    echo "✓ 已加入程序坞"
+  fi
+fi
+
+echo
+echo "安装：打开 DMG，把「$APP_FILE」拖进 Applications；之后在启动台或程序坞里点开即可。"
 echo "首次打开若被 Gatekeeper 拦下：右键 → 打开，或 系统设置 → 隐私与安全性 → 仍要打开。"
