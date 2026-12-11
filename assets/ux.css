@@ -1,0 +1,254 @@
+/* ============================================================
+   ux.css — 动效与交互反馈的统一层
+   ------------------------------------------------------------
+   三条规矩：
+   1) 所有动效只动 transform / opacity / filter，不动布局，不引发重排；
+   2) 时长分三档：微反馈 120ms、元素 200ms、页面 320ms，缓动统一用
+      cubic-bezier(.2,.8,.2,1)（先快后缓，像东西被手放到位）；
+   3) 尊重 prefers-reduced-motion：系统开了「减弱动态效果」就全部关掉。
+   ============================================================ */
+
+:root {
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --t-micro: 120ms;
+  --t-el: 200ms;
+  --t-page: 320ms;
+}
+
+/* ---------- 1. 按钮与可点元素 ---------- */
+.btn, .icon-btn, .pill-tab, .seg button, .chip, .subject-btn,
+.opt, .miniq-opt, .gloss-row, .type-card, .frow, .toc-row, .rail-link {
+  transition: transform var(--t-micro) var(--ease),
+              background-color var(--t-el) var(--ease),
+              color var(--t-el) var(--ease),
+              border-color var(--t-el) var(--ease),
+              box-shadow var(--t-el) var(--ease),
+              opacity var(--t-el) var(--ease);
+}
+.btn:active, .icon-btn:active, .pill-tab:active, .seg button:active,
+.subject-btn:active, .opt:active, .miniq-opt:active { transform: scale(.97); }
+
+.btn-primary:hover { box-shadow: 0 6px 18px -6px var(--accent-line, rgba(46,107,79,.5)); }
+
+/* 键盘可达性：只在键盘导航时显示焦点环 */
+:focus-visible {
+  outline: 2px solid var(--accent-line, rgba(46,107,79,.45));
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* ---------- 2. 页面切换 ---------- */
+.view-in { animation: viewIn var(--t-page) var(--ease) both; }
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* 列表与卡片：轻微错峰入场，靠 nth-child 而不是 JS，零成本 */
+.toc-row, .type-card, .gloss-row, .frow, .rail-link {
+  animation: fadeUp var(--t-page) var(--ease) both;
+}
+.toc-row:nth-child(1), .gloss-row:nth-child(1) { animation-delay: 0ms; }
+.toc-row:nth-child(2), .gloss-row:nth-child(2) { animation-delay: 24ms; }
+.toc-row:nth-child(3), .gloss-row:nth-child(3) { animation-delay: 48ms; }
+.toc-row:nth-child(4), .gloss-row:nth-child(4) { animation-delay: 72ms; }
+.toc-row:nth-child(5), .gloss-row:nth-child(5) { animation-delay: 96ms; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---------- 3. 答题反馈 ---------- */
+.opt { position: relative; }
+.opt:hover { transform: translateY(-1px); }
+
+/* 选对：绿色一次性脉冲 + 勾号弹入 */
+.opt.correct { animation: popOk 420ms var(--ease); }
+@keyframes popOk {
+  0%   { transform: scale(1); box-shadow: 0 0 0 0 rgba(46,107,79,.35); }
+  45%  { transform: scale(1.015); box-shadow: 0 0 0 8px rgba(46,107,79,0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(46,107,79,0); }
+}
+/* 选错：横向抖动两下，幅度很小，像被轻轻挡回来 */
+.opt.wrong { animation: shake 360ms var(--ease); }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  22% { transform: translateX(-5px); }
+  44% { transform: translateX(4px); }
+  66% { transform: translateX(-2px); }
+  88% { transform: translateX(1px); }
+}
+
+/* 解析条：从上方展开，不是突然出现 */
+.feedback { animation: dropIn 260ms var(--ease) both; }
+@keyframes dropIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* 小测选项同样处理 */
+.miniq-opt.correct, .miniq-opt.wrong { animation: popOk 380ms var(--ease); }
+
+/* 得分数字滚动感：变化时轻微放大 */
+#liveScore { transition: transform var(--t-el) var(--ease); }
+#liveScore.bump { transform: scale(1.12); }
+
+/* ---------- 4. 弹层 / 抽屉 ---------- */
+.sheet, .sheet-body { animation: sheetIn 260ms var(--ease) both; }
+@keyframes sheetIn {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* toast 从下往上浮 */
+.toast, .toast-wrap > * { animation: toastIn 240ms var(--ease) both; }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* 折叠块（讲义里的 checkpoint）平滑展开 */
+details.checkpoint > div { animation: dropIn 200ms var(--ease); }
+
+/* ---------- 5. 进度环 / 进度条 ---------- */
+.bar > i, .progress > i { transition: width 520ms var(--ease); }
+[data-ring] { transition: transform 320ms var(--ease); }
+
+/* ---------- 6. 首启教程 ---------- */
+.ob-backdrop {
+  position: fixed; inset: 0; z-index: 10000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+  background: rgba(24, 22, 18, .38);
+  backdrop-filter: blur(6px) saturate(1.05);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  opacity: 0; transition: opacity 280ms var(--ease);
+}
+.ob-backdrop.in { opacity: 1; }
+.ob-backdrop.out { opacity: 0; }
+
+.ob-panel {
+  width: min(760px, 100%);
+  max-height: min(88vh, 720px);
+  overflow: auto;
+  background: var(--surface, #fffdf8);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 30px 80px -30px rgba(0,0,0,.45);
+  padding: 22px 26px 18px;
+  transform: translateY(12px) scale(.985);
+  transition: transform 320ms var(--ease);
+}
+.ob-backdrop.in .ob-panel { transform: none; }
+
+.ob-head { display: flex; align-items: center; justify-content: space-between; }
+.ob-brand { display: flex; align-items: center; gap: 8px; }
+.ob-brand-ico {
+  width: 26px; height: 26px; display: grid; place-items: center;
+  border-radius: 8px; background: var(--text); color: var(--bg);
+}
+.ob-brand-ico svg { width: 15px; height: 15px; }
+.ob-brand-name { font-weight: 700; letter-spacing: -.01em; }
+.ob-brand-sub { font-size: 11.5px; color: var(--text-4); }
+.ob-skip {
+  border: 0; background: transparent; color: var(--text-4);
+  font-size: 12.5px; cursor: pointer; padding: 6px 8px; border-radius: 8px;
+}
+.ob-skip:hover { color: var(--text-2); background: rgba(0,0,0,.04); }
+
+.ob-page { padding-top: 14px; animation: fadeUp 300ms var(--ease) both; }
+.ob-eyebrow {
+  font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--accent, #2E6B4F); font-weight: 600; margin-bottom: 8px;
+}
+.ob-title { font-size: 1.45rem; line-height: 1.25; letter-spacing: -.02em; margin: 0 0 8px; }
+.ob-sub { color: var(--text-2); font-size: .92rem; margin: 0 0 20px; }
+
+/* 学科卡片：这是首屏最该被看见的东西，所以给足尺寸与反馈 */
+.ob-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 620px) { .ob-cards { grid-template-columns: 1fr; } }
+
+.ob-card {
+  position: relative; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; gap: 5px;
+  padding: 18px 18px 16px;
+  border: 1.5px solid var(--line); border-radius: 16px;
+  background: var(--surface, #fff);
+  transition: transform 200ms var(--ease), border-color 200ms var(--ease),
+              box-shadow 200ms var(--ease), background-color 200ms var(--ease);
+}
+.ob-card:hover { transform: translateY(-3px); box-shadow: 0 16px 36px -22px rgba(0,0,0,.45); }
+.ob-card:active { transform: translateY(-1px) scale(.995); }
+.ob-card.on {
+  border-color: var(--accent, #2E6B4F);
+  background: var(--accent-soft, rgba(46,107,79,.07));
+  box-shadow: 0 14px 34px -22px var(--accent-line, rgba(46,107,79,.6));
+}
+.ob-card-top { display: flex; align-items: center; justify-content: space-between; }
+.ob-card-ico {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--text); color: var(--bg);
+}
+.ob-card-ico svg { width: 18px; height: 18px; }
+.ob-card-code { font-size: 11px; letter-spacing: .06em; color: var(--text-4); font-weight: 600; }
+.ob-card-name { font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; margin-top: 8px; }
+.ob-card-en { font-size: 11.5px; color: var(--text-4); }
+.ob-card-meta { font-size: 12px; color: var(--text-2); margin-top: 6px; }
+.ob-card-note { font-size: 11px; color: var(--text-4); line-height: 1.5; }
+.ob-card-tick {
+  position: absolute; top: 14px; right: 14px;
+  width: 20px; height: 20px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--accent, #2E6B4F); color: #fff;
+  transform: scale(0); transition: transform 200ms var(--ease);
+}
+.ob-card-tick svg { width: 12px; height: 12px; }
+.ob-card.on .ob-card-tick { transform: scale(1); }
+
+/* 教程三步 */
+.ob-steps { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+.ob-step {
+  display: flex; gap: 14px; align-items: flex-start;
+  padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--surface, #fff);
+  animation: fadeUp 340ms var(--ease) both;
+}
+.ob-step:nth-child(2) { animation-delay: 70ms; }
+.ob-step:nth-child(3) { animation-delay: 140ms; }
+.ob-step-ico {
+  width: 32px; height: 32px; flex: none; border-radius: 10px;
+  display: grid; place-items: center;
+  background: var(--accent-soft, rgba(46,107,79,.1)); color: var(--accent, #2E6B4F);
+}
+.ob-step-ico svg { width: 17px; height: 17px; }
+.ob-step h3 { font-size: .95rem; margin: 0 0 4px; letter-spacing: -.01em; }
+.ob-step p { font-size: .86rem; color: var(--text-2); margin: 0; line-height: 1.65; }
+
+/* 底部 */
+.ob-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 20px; }
+.ob-dots { display: flex; gap: 7px; }
+.ob-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--line); transition: all 200ms var(--ease);
+}
+.ob-dot.on { width: 20px; border-radius: 4px; background: var(--accent, #2E6B4F); }
+.ob-actions { display: flex; gap: 8px; }
+
+/* ---------- 7. 减弱动态效果 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+  .ob-card:hover, .btn:active, .opt:hover { transform: none !important; }
+}
+
+/* hidden 属性必须真的隐藏（.btn 等自带 display，会盖掉默认行为） */
+[hidden] { display: none !important; }
+
+/* 进度环：从 0 长到目标值（JS 里先设满偏移，再改到目标） */
+.ring-fill { transition: stroke-dashoffset 700ms var(--ease); }
+.ring .ring-track { opacity: .18; }

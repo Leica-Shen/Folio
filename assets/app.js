@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '2.8.0';
+  var APP_VERSION = '2.9.1';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -579,13 +579,14 @@
   }
 
   function openSettings() {
+    var _opened = true;   // 占位：保持签名不变
     var cur = accentId();
     var html = '<div class="sheet-head"><b>外观与名称</b>' +
       '<button class="icon-btn" id="closeSettings" style="margin-left:auto">' + icon('x') + '</button></div>' +
       '<div class="sheet-body">' +
       '<div class="sheet-sec"><div class="sheet-sec-h">应用名称</div>' +
       '<div class="row gap-12 mb-12" style="align-items:center">' + logoSvg(40) +
-      '<div class="micro faint">标志固定为 T 型账（Ledger T）——全书贯穿的记账符号</div></div>' +
+      '<div class="micro faint">标志是摊开的书：一门学问摊在两页上，左边讲解，右边练习</div></div>' +
       '<div class="field"><label>名称</label><input class="input" id="setName" value="' + esc(brandName()) + '"></div>' +
       '<div class="field mt-10"><label>副标题</label><input class="input" id="setSub" value="' + esc(brandSub()) + '"></div>' +
       '</div>' +
@@ -723,7 +724,12 @@
       el.innerHTML = '<svg width="38" height="38" viewBox="0 0 38 38">' +
         '<circle class="ring-track" cx="19" cy="19" r="' + r + '" fill="none" stroke-width="3"/>' +
         '<circle class="ring-fill" cx="19" cy="19" r="' + r + '" fill="none" stroke-width="3" ' +
-        'stroke-dasharray="' + c + '" stroke-dashoffset="' + (c - c * v / 100) + '"/></svg>';
+        'stroke-dasharray="' + c + '" stroke-dashoffset="' + c + '"/></svg>';
+      /* 先画成空的，再让它长到目标值——进度环「长出来」比直接出现更有说服力 */
+      var fill = el.querySelector('.ring-fill');
+      requestAnimationFrame(function () {
+        setTimeout(function () { fill.style.strokeDashoffset = (c - c * v / 100); }, 60);
+      });
     });
     highlightNav();
   }
@@ -2182,6 +2188,15 @@
     });
   }
 
+  function bindOnboardReplay() {
+    var b = $('#replayOnboard');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      closeSheet();
+      if (window.Onboard) window.Onboard.reset();
+    });
+  }
+
   function afterProgress() {
     var b = $('#resetAll');
     if (b) b.addEventListener('click', function () {
@@ -2233,6 +2248,13 @@
 
     var searchBtn = $('#searchBtn');
     if (searchBtn) searchBtn.addEventListener('click', openSearch);
+
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('#replayOnboard')) {
+        closeSheet();
+        if (window.Onboard) window.Onboard.reset();
+      }
+    });
 
     var settingsBtn = $('#settingsBtn');
     if (settingsBtn) settingsBtn.addEventListener('click', openSettings);
@@ -2362,7 +2384,7 @@
     window.addEventListener('hashchange', render);
     if (!location.hash) location.replace('#/home');
     render();
-    if (!store.get('welcomed', false)) setTimeout(showWelcome, 420);
+    if (window.Onboard) window.Onboard.maybe();
 
     // mobile: close rail after nav
     document.addEventListener('click', function (e) {
@@ -2375,6 +2397,17 @@
     D: D, S: S, save: save, recordAnswer: recordAnswer, markRead: markRead,
     termById: termById, lessonByNo: lessonByNo, qById: qById,
     render: render, openTerm: openTerm, closeSheet: closeSheet, showSheet: showSheet,
+    refreshShell: function () {
+      var host = $('#topbarHost');
+      if (host) {
+        host.innerHTML = renderTopbar();
+        var sb = host.querySelector('#subjectBtn');
+        if (sb) sb.addEventListener('click', showSubjectMenu);
+      }
+      renderRail();
+      highlightNav();
+      render();
+    },
     rich: rich, srcLabel: srcLabel, refreshWrongBadge: refreshWrongBadge, langMode: langMode, masteryOf: masteryOf, SC: { CH: CH, SEC: SEC, SEC_HUE: SEC_HUE },
     isRead: isRead, chapterProgress: chapterProgress, quizStat: quizStat
   };

@@ -109,7 +109,11 @@
     var n, hits = 0;
     while ((n = walker.nextNode())) {
       var out = translate(n.nodeValue);
-      if (out !== n.nodeValue) { n.nodeValue = out; hits++; }
+      if (out !== n.nodeValue) {
+        if (!origText.has(n)) origText.set(n, n.nodeValue);
+        n.nodeValue = out;
+        hits++;
+      }
     }
     var els = root.querySelectorAll ? root.querySelectorAll('[placeholder],[title],[aria-label],[alt]') : [];
     for (var i = 0; i < els.length; i++) {
@@ -119,6 +123,18 @@
       }
     }
     return hits;
+  }
+
+  /* 反向还原：翻译时把原文记在节点上，切回中文时逐节点放回去。
+     这样即使某块区域没有被重绘（浮层、提示、用 JS 拼的临时节点），
+     也不会停在英文里。 */
+  var origText = new WeakMap();
+  function restoreAll(root) {
+    var walker = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, null);
+    var n;
+    while ((n = walker.nextNode())) {
+      if (origText.has(n)) { n.nodeValue = origText.get(n); origText.delete(n); }
+    }
   }
 
   var observer = null;
@@ -279,8 +295,17 @@
     var next = l === 'en' ? 'en' : 'zh';
     store.set('lang', next);
     document.documentElement.setAttribute('lang', next === 'en' ? 'en' : 'zh-CN');
-    if (next === 'en') toEn(); else toZh();
-    if (window.App && window.App.render) window.App.render();
+    if (next === 'en') toEn(); else { toZh(); restoreAll(document.body); }
+    /* 切语言要把「壳」也重画：顶栏、侧栏是独立宿主，
+       只 render() 视图会让侧边栏停在上一门语言里 */
+    if (window.App && window.App.refreshShell) window.App.refreshShell();
+    else if (window.App && window.App.render) window.App.render();
+    if (next === 'zh') {
+      /* 从英文切回来时，DOM 里还留着被替换过的英文节点；
+         整壳重绘后会自然回到模板里的中文，这里再把面板清干净 */
+      var ob = document.getElementById('subjectMenu');
+      if (ob) ob.remove();
+    }
     if (next === 'en') {
       // 首屏与切换瞬间的字符串一次性补完，其余交给 MutationObserver
       setTimeout(function () { applyText(document.body); paintSwitcher(); }, 0);
