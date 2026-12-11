@@ -17,6 +17,11 @@
   var REPO = 'Leica-Shen/accounting-studio';
   var API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var TAGS = 'https://api.github.com/repos/' + REPO + '/tags';
+  /* 兜底源：仓库根目录的 version.json。
+     GitHub API 每小时只给未认证请求 60 次，同 IP 很容易被打满
+     （实测返回 403 rate limit）；raw.githubusercontent 不限流，
+     且从 file:// 打开也能 fetch 到——这是「下载 zip 后仍能检测更新」的关键。 */
+  var RAW_VER = 'https://raw.githubusercontent.com/' + REPO + '/main/version.json';
   var RELEASES = 'https://github.com/' + REPO + '/releases/latest';
   var RAW_VERSION = 'https://raw.githubusercontent.com/' + REPO + '/main/version.json';
 
@@ -49,6 +54,20 @@
   }
 
   /* ---------------- 检测 ---------------- */
+  function verNum(v) { return String(v || '').replace(/^v/i, ''); }
+
+  /* 第三顺位：直接读仓库里的 version.json（不受 API 限流影响） */
+  function fromRaw() {
+    return fetch(RAW_VER + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) {
+        if (!j || !j.version) throw new Error('no version');
+        var tag = 'v' + verNum(j.version);
+        return { tag: tag, notes: '', asset: '',
+          url: 'https://github.com/' + REPO + '/tree/' + tag };
+      });
+  }
+
   /* 优先读 Release；仓库只打了 tag、还没发 Release 时退回 /tags */
   function fetchMeta() {
     var h = { Accept: 'application/vnd.github+json' };
@@ -68,6 +87,9 @@
           return { tag: first.name, notes: '', url: 'https://github.com/' + REPO + '/tree/' + first.name, asset: '' };
         });
       });
+    }).catch(function () {
+      /* API 打满或断网时，走 raw 兜底 */
+      return fromRaw();
     });
   }
 
@@ -137,6 +159,14 @@
   /* ---------------- 供外壳回调 ---------------- */
   window.LedgerUpdate = {
     current: current,
+    /* 设置里「检查更新」按钮用：立刻查一次并给出结论 */
+    manual: function () {
+      banner('<span>' + (window.I18N && window.I18N.isEn() ? 'Checking for updates…' : '正在检查更新…') + '</span>');
+      return check().then(function (r) {
+        offer(r);
+        return r;
+      });
+    },
     check: function () { return check().then(function (r) { offer(r); return r; }); },
     /* 外壳解包完成时调用 */
     ready: function (v) { banner('<span>Updated to v' + v + ' — restarting…</span>'); },
