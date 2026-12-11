@@ -252,3 +252,13 @@ details.checkpoint > div { animation: dropIn 200ms var(--ease); }
 /* 进度环：从 0 长到目标值（JS 里先设满偏移，再改到目标） */
 .ring-fill { transition: stroke-dashoffset 700ms var(--ease); }
 .ring .ring-track { opacity: .18; }
+
+/* 答题反馈里的「下一步」：来源标签 + 回章重读 + 练这一章 */
+.fb-next {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  margin-top: 12px; padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  animation: fadeUp 260ms var(--ease) both;
+}
+.fb-next a.chip { text-decoration: none; }
+.fb-next a.chip-accent { font-weight: 600; }

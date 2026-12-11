@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '3.0.0';
+  var APP_VERSION = '3.1.0';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -1503,6 +1503,11 @@
       '<option value="0">全书混合</option>' +
       CH.map(function (c) { return '<option value="' + c.no + '"' + (chF === c.no ? ' selected' : '') + '>Ch' + c.no + ' · ' + esc(c.zh) + '</option>'; }).join('') +
       '</select></div>' +
+      '<div class="field"><label>题目来源</label><select class="select" id="quizSrc">' +
+      '<option value="all">全部题目</option>' +
+      '<option value="real">只看真题（带官方答案）</option>' +
+      '<option value="style">只看仿真题</option>' +
+      '</select></div>' +
       '<div class="field"><label>题型</label><select class="select" id="quizType">' +
       '<option value="all">全部题型</option>' +
       types.map(function (t) {
@@ -1681,6 +1686,8 @@
           '<button class="icon-btn" data-wdel="' + e.id + '" title="移出错题本" style="width:26px;height:26px">' + icon('x') + '</button>' +
           '</div>' +
           '<div class="wstem">' + inline(s.stem) + '</div>' + body +
+          '<div class="fb-next" style="margin-top:8px"><span class="micro faint">回去重读</span>' +
+          '<a class="chip chip-accent" href="#/lesson/' + s.ch + '">第 ' + s.ch + ' 章</a></div>' +
           (s.explain ? '<div class="wexp"><b>解析</b>' + rich(s.explain) + '</div>' : '') +
           (s.model ? '<div class="wexp"><b>参考答案</b>' + rich(s.model) + '</div>' : '') +
           '</div>';
@@ -2188,6 +2195,7 @@
       var mode = $('#quizMode').value;
       window.Quiz.begin({
         ch: ch, type: type, count: count, mode: mode, wrong: false, lang: currentLang(),
+        src: $('#quizSrc') ? $('#quizSrc').value : 'all',
         interleave: ch === 0 && $('#quizInterleave') && $('#quizInterleave').checked
       });
     });
@@ -2259,6 +2267,11 @@
     if (searchBtn) searchBtn.addEventListener('click', openSearch);
 
     document.addEventListener('click', function (e) {
+      if (e.target.closest('#checkUpdate')) {
+        e.preventDefault();
+        if (window.LedgerUpdate) window.LedgerUpdate.manual();
+        return;
+      }
       if (e.target.closest('#replayOnboard')) {
         closeSheet();
         if (window.Onboard) window.Onboard.reset();

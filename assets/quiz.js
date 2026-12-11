@@ -136,6 +136,8 @@
       if (cfg.ch && q.ch !== cfg.ch) return;
       if (types && q.type !== types) return;
       if (!langOk(q)) return;
+      if (cfg.src === 'real' && !(q.source && q.source.kind === 'real')) return;
+      if (cfg.src === 'style' && q.source && q.source.kind === 'real') return;
       all.push(q);
     });
 
@@ -459,6 +461,22 @@
     return '';
   }
 
+  /* 教学出口：答完题除了给解析，还要给下一步该去哪
+     ——「回第 N 章重读」与「练这一章」，比多刷十道题有用 */
+  function nextStepHtml(q, ok) {
+    var App = window.App;
+    var ch = q.ch;
+    var CH = (App.SC && App.SC.CH) || [];
+    var label = CH[ch - 1] ? CH[ch - 1].zh : ('第 ' + ch + ' 章');
+    var src = q.source ? '<span class="chip chip-violet micro">' + U.esc(App.srcLabel(q.source)) + '</span>' : '';
+    var tip = ok ? L('Next step', '下一步') : L('Go back to', '回去重读');
+    return '<div class="fb-next">' + src +
+      '<span class="micro faint">' + tip + '</span>' +
+      '<a class="chip chip-accent" href="#/lesson/' + ch + '">' + U.esc(label) + '</a>' +
+      '<a class="chip" href="#/practice?ch=' + ch + '">' + L('Practise this chapter', '练这一章') + '</a>' +
+      '</div>';
+  }
+
   function feedbackHtml(q, ok) {
     var ex = q.explain || '';
     var enEx = (window.App.langMode() === 'bi' && q.en && q.en.explain)
@@ -466,7 +484,8 @@
     return '<div class="feedback ' + (ok ? 'ok' : 'bad') + '">' +
       '<div class="feedback-head">' + icon(ok ? 'check' : 'x') +
       (ok ? L('Correct', '答对了') : L('Not quite', '再看一眼')) + '</div>' +
-      '<div class="feedback-body">' + (ex ? window.App.rich(ex) : '') + enEx + '</div></div>';
+      '<div class="feedback-body">' + (ex ? window.App.rich(ex) : '') + enEx + '</div>' +
+      nextStepHtml(q, ok) + '</div>';
   }
 
   /* ---- journal ---- */

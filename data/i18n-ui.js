@@ -64,7 +64,11 @@ window.I18N_DICT = {
 
   /* ---- 题库 ---- */
   '题库': 'Question bank', '题库语种': 'Question language', '题型': 'Type', '题量': 'How many',
-  '范围': 'Scope', '模式': 'Mode', '全部': 'All', '全书混合': 'Whole book',
+  '范围': 'Scope', '模式': 'Mode',
+  '题目来源': 'Question source', '全部题目': 'All questions',
+  '只看真题（带官方答案）': 'Real exam questions only (official answers)',
+  '只看仿真题': 'Practice-written questions only',
+  '回去重读': 'Go back to', '下一步': 'Next step', '全部': 'All', '全书混合': 'Whole book',
   '全部章节': 'All chapters', '全部题型': 'All types', '全部板块': 'All sections', '全部类别': 'All categories',
   '开始练习': 'Start practice', '直接做题': 'Go straight to questions', '重新选择': 'Choose again',
   '即时解析（练习）': 'Instant explanations',
