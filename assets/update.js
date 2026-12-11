@@ -63,7 +63,7 @@
       .then(function (j) {
         if (!j || !j.version) throw new Error('no version');
         var tag = 'v' + verNum(j.version);
-        return { tag: tag, notes: '', asset: '',
+        return { tag: tag, notes: '', noteList: j.notes || [], asset: '',
           url: 'https://github.com/' + REPO + '/tree/' + tag };
       });
   }
@@ -99,8 +99,8 @@
         var tag = j.tag || '';
         return {
           ok: true, latest: tag.replace(/^v/i, ''), tag: tag,
-          body: j.notes || '', url: j.url || RELEASES, asset: j.asset || '',
-          newer: newer(tag, current())
+          body: j.notes || '', noteList: j.noteList || [], url: j.url || RELEASES, asset: j.asset || '',
+          newer: newer(tag, current()) || false     // 兜底源只有当前版本，对不上时不算更新
         };
       })
       .catch(function (e) {
@@ -146,8 +146,19 @@
     var action = inApp()
       ? '<button id="ubGo" style="border:0;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600">Install v' + res.latest + '</button>'
       : '<a href="' + res.url + '" target="_blank" rel="noopener" style="color:inherit;font-weight:700">Download v' + res.latest + ' →</a>';
-    banner('<span>New version available · v' + res.latest + '</span>' + action +
-      '<button id="ubClose" style="background:transparent;border:0;color:inherit;opacity:.7;cursor:pointer">✕</button>');
+
+    /* 这次更新改了什么：有摘要就列出来，最多三条，其余交给「查看全部」 */
+    var notes = (res.noteList && res.noteList.length) ? res.noteList
+      : (res.body ? String(res.body).split(/\r?\n/).filter(function (l) { return l.trim(); }).slice(0, 6) : []);
+    var list = notes.slice(0, 3).map(function (n) {
+      return '<li>' + String(n).replace(/^[-*]\s*/, '') + '</li>';
+    }).join('');
+    var more = notes.length > 3 ? '<a href="' + res.url + '" target="_blank" rel="noopener" style="color:inherit;opacity:.75;font-size:12px">查看全部 ' + notes.length + ' 条 →</a>' : '';
+
+    banner('<div style="display:flex;align-items:center;gap:12px">' +
+      '<span>New version available · v' + res.latest + '</span>' + action +
+      '<button id="ubClose" style="background:transparent;border:0;color:inherit;opacity:.7;cursor:pointer">✕</button></div>' +
+      (list ? '<ul class="ub-notes">' + list + '</ul>' : '') + (more ? '<div style="margin-top:6px">' + more + '</div>' : ''));
     document.getElementById('ubClose').onclick = closeBanner;
     var go = document.getElementById('ubGo');
     if (go) go.onclick = function () {

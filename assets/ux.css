@@ -262,3 +262,11 @@ details.checkpoint > div { animation: dropIn 200ms var(--ease); }
 }
 .fb-next a.chip { text-decoration: none; }
 .fb-next a.chip-accent { font-weight: 600; }
+
+/* 更新横幅里的「这次改了什么」 */
+.ub-notes {
+  margin: 8px 0 0; padding-left: 18px;
+  font-size: 12.5px; line-height: 1.6; opacity: .9;
+  animation: fadeUp 240ms var(--ease) both;
+}
+.ub-notes li { margin: 2px 0; }

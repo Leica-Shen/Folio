@@ -20,7 +20,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const DEFAULT_OUT = path.join(ROOT, 'data', 'questions-pastpaper.local.js');
+const DEFAULT_OUT = path.join(ROOT, 'data', 'questions-pastpaper-2020-2025.js');
 
 /* ---------- 解析参数 ---------- */
 const argv = process.argv.slice(2);

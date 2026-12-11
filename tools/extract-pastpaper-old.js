@@ -11,7 +11,7 @@
    从评分标准里读官方答案；章节用关键词表落到 27 章（旧卷没有官方知识点标签）。
 
    用法：node tools/extract-pastpaper-old.js .tmp/papers
-   产物：data/questions-pastpaper-old.local.js（已被 .gitignore 排除）
+   产物：data/questions-pastpaper-2014-2019.js（已开放进仓库）
    ============================================================ */
 'use strict';
 
@@ -20,7 +20,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.resolve(process.argv[2] || path.join(ROOT, '.tmp', 'papers'));
-const OUT = path.join(ROOT, 'data', 'questions-pastpaper-old.local.js');
+const OUT = path.join(ROOT, 'data', 'questions-pastpaper-2014-2019.js');
 
 const htmlToText = f => f.replace(/<[^>]+>/g, ' ')
   .replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&')

@@ -29,15 +29,8 @@ DMG="$BUILD/书桌-TheDesk-v$VERSION.dmg"
 
 echo "→ 版本 v$VERSION"
 
-# ---------- 1. 版本清单（外壳与网页共用） ----------
-cat > version.json <<EOF
-{
-  "version": "$VERSION",
-  "app": "$APP_NAME",
-  "repo": "Leica-Shen/accounting-studio",
-  "built": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-}
-EOF
+# ---------- 1. 版本清单（外壳与网页共用，含本版更新摘要） ----------
+node tools/write-version.js
 
 # ---------- 2. 目录骨架 ----------
 rm -rf "$BUILD"

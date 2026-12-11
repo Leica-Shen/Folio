@@ -15,6 +15,7 @@ let APP_NAME = "Desk"
 let REPO = "Leica-Shen/accounting-studio"
 let API = "https://api.github.com/repos/\(REPO)/releases/latest"
 let TAGS = "https://api.github.com/repos/\(REPO)/tags"
+let RAW_VER = "https://raw.githubusercontent.com/\(REPO)/main/version.json"
 
 struct Release {
     let tag: String
@@ -210,13 +211,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                     }
                     return
                 }
-                let a = NSAlert()
-                a.messageText = "发现新版本 v\(version)"
-                a.informativeText = "当前 v\(here)。现在下载并安装？应用会自动重启到新版本。"
-                a.addButton(withTitle: "下载并安装")
-                a.addButton(withTitle: "稍后")
-                if a.runModal() == .alertFirstButtonReturn { self.startUpdate(tag: tag) }
+                self.offerUpdate(version: version, here: here, tag: tag)
         }
+    }
+
+    /// 检查到新版本时，把「这次改了什么」一起显示（读仓库里的 version.json）
+    func offerUpdate(version: String, here: String, tag: String) {
+        var body = "当前 v\(here)。现在下载并安装？应用会自动重启到新版本。"
+        let a = NSAlert()
+        a.messageText = "发现新版本 v\(version)"
+        var shown = false
+        let sem = DispatchSemaphore(value: 0)
+        var req = URLRequest(url: URL(string: RAW_VER)!)
+        req.timeoutInterval = 12
+        URLSession.shared.dataTask(with: req) { data, _, _ in
+            defer { sem.signal() }
+            guard let data = data,
+                  let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let notes = j["notes"] as? [String], !notes.isEmpty else { return }
+            let lines = notes.prefix(3).map { "• " + $0 }.joined(separator: "\n")
+            body = "当前 v\(here)。这次更新：\n" + lines + "\n\n现在下载并安装？"
+            shown = true
+        }.resume()
+        _ = sem.wait(timeout: .now() + 13)
+        _ = shown
+        a.informativeText = body
+        a.addButton(withTitle: "下载并安装")
+        a.addButton(withTitle: "稍后")
+        if a.runModal() == .alertFirstButtonReturn { self.startUpdate(tag: tag) }
     }
 
     func startUpdate(tag: String?) {
