@@ -12,8 +12,8 @@
 | 入口 | `index.html` |
 | 运行方式 | 双击 `index.html`，`file://` 直接打开，无需构建、无需服务器、无需联网 |
 | 远程仓库 | `github.com/Leica-Shen/accounting-studio`（public，MIT；仓库名沿用旧名，产品已更名） |
-| 当前版本 | `2.8.0`（`assets/app.js` 的 `APP_VERSION`） |
-| 发布包 | `build/书桌-TheDesk-v2.8.0.dmg`、`build/书桌 The Desk.app` |
+| 当前版本 | `2.9.0`（`assets/app.js` 的 `APP_VERSION`） |
+| 发布包 | `build/书桌-TheDesk-v2.9.0.dmg`、`build/书桌 The Desk.app` |
 | 远端目录约定 | `data/` 放内容，`assets/` 放引擎与样式，`tools/` 放开发脚本 |
 
 ---
@@ -183,6 +183,12 @@ accounting-studio/
 
 **13. 两种语言，两种呈现**
 `zh` 模式是**中英对照**：中文是本体，英文作为影子挂在下面（`.bi-en`），降字号与对比度；`en` 模式是**纯英文**：数据换成英文副本、题库强制走英文池，任何查不到译文的中文都会被 `tools/check-en.js` 抓出来（当前 17 个路由 0 条）。
+
+**13.5 动效只动三样东西**
+`assets/ux.css` 里所有过渡只碰 `transform / opacity / filter`，绝不触发重排；时长分 120 / 200 / 320ms 三档，缓动统一 `cubic-bezier(.2,.8,.2,1)`。系统开「减弱动态效果」时整层关闭。答题反馈用两种语言表达：对 = 绿色脉冲 + 勾号弹入，错 = 横向轻抖两下（幅度 5px，不刺眼）。
+
+**13.6 首启先选课**
+`assets/onboard.js` 的第一屏不是说明而是**两张大卡片**：章数、题量、课程代码一眼可见，选中打勾、悬停上浮；选完进三屏教程，末页才「开始学习」。选另一门会带着 `?sub=` 重载——因为数据是整包载入的，重载最不容易出错。
 
 **14. 更新只查一次，失败不打扰**
 `assets/update.js` 在打开 15 秒后查一次 GitHub：先 `/releases/latest`，仓库只打 tag 没发 Release 时回退 `/tags`。桌面壳同一套逻辑，`--install` 之后的 App 能就地下载 zipball、解包进 `~/Library/Application Support/Leica/Ledger/web` 并重载。

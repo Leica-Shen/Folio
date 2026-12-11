@@ -1028,6 +1028,14 @@
 
     if (session.mode === 'practice' || isSelf) {
       render();
+      /* 分数跳动：让「又对了一题」这件事被看见 */
+      var ls = document.getElementById('liveScore');
+      if (ls && ok) {
+        ls.classList.remove('bump');
+        void ls.offsetWidth;
+        ls.classList.add('bump');
+        setTimeout(function () { ls.classList.remove('bump'); }, 260);
+      }
       // scroll to feedback
       setTimeout(function () {
         var f = $$('.feedback');
