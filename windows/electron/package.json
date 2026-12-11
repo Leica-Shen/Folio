@@ -1,0 +1,24 @@
+{
+  "name": "desk-the-desk",
+  "productName": "课桌 The Desk",
+  "version": "3.5.0",
+  "description": "剑桥 IGCSE 学习桌 · 会计 0452 / 数学 0580",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:portable": "electron-packager . \"课桌 The Desk\" --platform=win32 --arch=x64 --out=dist --overwrite --icon=../desk.ico --app-version=3.5.0",
+    "dist": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^32.0.0",
+    "electron-builder": "^25.0.0",
+    "electron-packager": "^17.1.2"
+  },
+  "build": {
+    "appId": "com.leica.desk",
+    "productName": "课桌 The Desk",
+    "files": ["main.js", "preload.js", "web/**/*"],
+    "win": { "icon": "../desk.ico", "target": ["nsis", "portable"] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}

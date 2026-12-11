@@ -11,7 +11,8 @@ window.I18N_DICT = {
 
   /* ---- 品牌与页脚 ---- */
   '账房': 'Ledger', '账房 The Ledger': 'The Ledger',
-  '书桌': 'The Desk', '书桌 The Desk': 'The Desk', '切换学科': 'Switch subject',
+  '书桌': 'The Desk', '书桌 The Desk': 'The Desk',
+  '课桌': 'The Desk', '课桌 The Desk': 'The Desk', '切换学科': 'Switch subject',
   '会计': 'Accounting', '数学': 'Mathematics',
   '账房 · The Ledger': 'Ledger · The Ledger',
   'The Ledger · 从零学会计': 'Accounting from scratch',

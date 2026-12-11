@@ -67,6 +67,7 @@ func isNewer(_ a: String, _ b: String) -> Bool {
 // ------------------------------------------------------------
 final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler {
     var window: NSWindow!
+    var offeredTag: String?
     var webView: WKWebView!
     var loadedFrom: URL!
 
@@ -74,6 +75,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         buildMenu()
         buildWindow()
         load()
+        /* 启动后自动查一次更新：有新版直接弹窗，用户可以立刻装；
+           查不到（断网/限流）就安静地过去，不打扰。 */
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { self.autoCheck() }
+    }
+
+    /// 启动时的静默检查：只在确实有新版时弹窗
+    func autoCheck() {
+        latestTag { tag in
+            guard let tag = tag else { return }
+            let version = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+            let here = readVersion(self.loadedFrom)
+            guard isNewer(version, here) else { return }
+            self.offerUpdate(version: version, here: here, tag: tag)
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
@@ -84,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         window = NSWindow(contentRect: rect,
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "书桌 · The Desk"
+        window.title = "课桌 · The Desk"
         window.minSize = NSSize(width: 720, height: 560)
         window.center()
 
@@ -118,12 +133,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "关于 书桌 The Desk", action: #selector(about), keyEquivalent: "")
+        appMenu.addItem(withTitle: "关于 课桌 The Desk", action: #selector(about), keyEquivalent: "")
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "检查更新…", action: #selector(checkForUpdates), keyEquivalent: "u")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "隐藏 书桌", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        appMenu.addItem(withTitle: "退出 书桌", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "隐藏 课桌", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "退出 课桌", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         main.addItem(appItem)
 
@@ -154,7 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     @objc func about() {
         let alert = NSAlert()
-        alert.messageText = "书桌 · The Desk"
+        alert.messageText = "课桌 · The Desk"
         alert.informativeText = "Version \(readVersion(loadedFrom))\n剑桥 IGCSE 学习桌 · 会计 0452 / 数学 0580\nMIT License"
         alert.runModal()
     }
@@ -217,6 +232,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     /// 检查到新版本时，把「这次改了什么」一起显示（读仓库里的 version.json）
     func offerUpdate(version: String, here: String, tag: String) {
+        /* 同一次运行里只弹一次，避免启动检查与手动检查连着弹两遍 */
+        if offeredTag == tag { return }
+        offeredTag = tag
         var body = "当前 v\(here)。现在下载并安装？应用会自动重启到新版本。"
         let a = NSAlert()
         a.messageText = "发现新版本 v\(version)"
