@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '3.10.0';
+  var APP_VERSION = '3.10.1';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -429,16 +429,17 @@
     var h = '<ul class="toc">';
     SEC.forEach(function (sec) {
       h += '<li class="toc-part"><div class="toc-part-head">' +
-        '<span class="toc-part-no">篇 ' + sec.no + '</span>' +
-        '<span class="toc-part-title">' + esc(sec.zh) + '</span>' +
-        '<span class="toc-part-en">' + esc(sec.en) + '</span></div>';
+        '<span class="toc-part-no">' + (isEnMode() ? 'Part ' : '篇 ') + sec.no + '</span>' +
+        '<span class="toc-part-title">' + esc(isEnMode() ? sec.en : sec.zh) + '</span>' +
+        '<span class="toc-part-en">' + esc(isEnMode() ? sec.zh : sec.en) + '</span></div>';
       sec.chapters.forEach(function (n) {
         var c = D.cur.byNo[n];
         var st = quizStat(n);
-        var meta = isRead(n) ? '已读' : (st ? st.rate + '%' : (c.minutes || 20) + ' 分钟');
+        var meta = isRead(n) ? (isEnMode() ? 'read' : '已读')
+          : (st ? st.rate + '%' : (c.minutes || 20) + (isEnMode() ? ' min' : ' 分钟'));
         h += '<a class="toc-row' + (isRead(n) ? ' done' : '') + '" href="' + href('lesson', String(n)) + '">' +
           '<span class="toc-no">' + String(n).padStart(2, '0') + '</span>' +
-          '<span class="toc-title">' + esc(c.zh) + '</span>' +
+          '<span class="toc-title">' + esc(isEnMode() ? c.en : c.zh) + '</span>' +
           '<span class="toc-dots"></span>' +
           '<span class="toc-meta">' + meta + '</span></a>';
       });
@@ -458,28 +459,25 @@
       '<p class="deck">' + esc(S_('deck', 'deckEn')) + '</p>' +
       '<div class="cta-row">' +
       '<a class="btn btn-primary btn-lg" href="' + href('lesson', String(next.no)) + '">' +
-      (readCount ? '继续读第 ' + next.no + ' 章' : '从第一章开始读') + ' →</a>' +
-      '<a class="btn btn-ghost btn-lg" href="' + href('learn') + '">翻目录</a>' +
+      (isEnMode()
+        ? (readCount ? 'Continue with chapter ' + next.no : 'Start with chapter 1')
+        : (readCount ? '继续读第 ' + next.no + ' 章' : '从第一章开始读')) + ' →</a>' +
+      '<a class="btn btn-ghost btn-lg" href="' + href('learn') + '">' + (isEnMode() ? 'Contents' : '翻目录') + '</a>' +
       '</div>' +
-      '<div class="byline"><span>27 章</span><span>' + D.terms.length + ' 条术语</span>' +
-      '<span>' + D.qs.length + ' 道题</span><span>纯英 ' + nEn + '</span>' +
-      '<span>' + readCount + ' / 27 已读</span></div>' +
+      '<div class="byline"><span>' + (isEnMode() ? CH.length + ' chapters' : CH.length + ' 章') + '</span>' +
+      '<span>' + D.terms.length + (isEnMode() ? ' terms' : ' 条术语') + '</span>' +
+      '<span>' + D.qs.length + (isEnMode() ? ' questions' : ' 道题') + '</span>' +
+      '<span>' + (isEnMode() ? 'English ' : '纯英 ') + nEn + '</span>' +
+      '<span>' + readCount + ' / ' + CH.length + (isEnMode() ? ' read' : ' 已读') + '</span></div>' +
 
       '<hr class="book-rule">' +
 
-      '<section class="book-section"><h2>这本书为什么长这样</h2>' +
-      '<p>市面上的会计教材大多把科目拆成一条条定义，背完还是不会算。这本书反过来：' +
-      '所有例子来自同一家独资企业 <strong>Nord</strong>，从开业第一天到年末报表，' +
-      '数字首尾咬合。你学到第 15 章时，那两张报表的每一行都能追回前面的某一章。</p>' +
-      '<p>练习不是附加题。每章末尾有三道速测，每道题都带解析；做错的题会自动进入错题本，' +
-      '并按记忆曲线安排复习——<strong>记住比做过更重要</strong>。</p>' +
+      '<section class="book-section"><h2>' + esc(S_('aboutTitle', 'aboutTitleEn') || '这本书为什么长这样') + '</h2>' +
+      (S_('about', 'aboutEn') || []).map(function (para) { return '<p>' + para + '</p>'; }).join('') +
       '</section>' +
 
-      '<section class="book-section"><h2>怎么读</h2>' +
-      '<p><strong>一、顺着读。</strong>章节之间有依赖，第 3 章的借贷是第 15 章报表的地基，跳读会卡住。</p>' +
-      '<p><strong>二、读完就测。</strong>每章有「学完自检」，能打勾的才是真会了；打不了勾的，回去看那一节。</p>' +
-      '<p><strong>三、错了要回头。</strong>错题本里留着你的选项与正确答案，对照解析看一遍，比重做十遍有用。</p>' +
-      '<p><strong>四、考前只翻两页。</strong>公式速查与易错点总表，十分钟过一遍。</p>' +
+      '<section class="book-section"><h2>' + (isEnMode() ? 'How to read it' : '怎么读') + '</h2>' +
+      (S_('howTo', 'howToEn') || []).map(function (para) { return '<p>' + para + '</p>'; }).join('') +
       '</section>' +
 
       '<section class="book-section"><h2>目录</h2>' + tocBlock() + '</section>' +
@@ -487,7 +485,7 @@
       '<footer class="site-foot"><div><span>Folio</span><span class="dot">·</span>' +
       '<span>v' + APP_VERSION + '</span><span class="dot">·</span><span>离线可读</span>' +
       '<span class="dot">·</span><span>MIT</span></div>' +
-      '<div class="micro faint mt-8">内容基于 Cambridge IGCSE & O Level Accounting（2nd ed.）章节结构重写，非官方教材。</div>' +
+      '<div class="micro faint mt-8">' + esc(S_('sourceNote', 'sourceNoteEn') || '') + '</div>' +
       '</footer></div>';
     return h;
   }
@@ -495,9 +493,10 @@
   function bookLearn() {
     return '<div class="view-in book-front">' +
       '<div class="kicker">目录</div>' +
-      '<h1>二十七章</h1>' +
-      '<p class="deck">七个板块，从会计是什么，一直走到比率与职业道德。' +
-      '每章都标了预计阅读时间；读过的会变淡。</p>' +
+      '<h1>' + (isEnMode() ? CH.length + ' chapters' : CH.length + ' 章') + '</h1>' +
+      '<p class="deck">' + (isEnMode()
+        ? SEC.length + ' parts, ' + CH.length + ' chapters. Every chapter shows its reading time; finished chapters dim.'
+        : SEC.length + ' 个板块，' + CH.length + ' 章。每章都标了预计阅读时间；读过的会变淡。') + '</p>' +
       '<hr class="book-rule">' + tocBlock() +
       '<footer class="site-foot"><div><span>Folio</span><span class="dot">·</span>' +
       '<span>v' + APP_VERSION + '</span></div></footer></div>';
@@ -638,7 +637,7 @@
     var html = '<div class="sheet-body welcome">' +
       '<div class="welcome-logo">' + logoSvg(56) + '</div>' +
       '<h2 class="welcome-title">Folio</h2>' +
-      '<p class="welcome-sub">从零学会会计。27 章、' + D.qs.length + ' 道题，全部离线。</p>' +
+      '<p class="welcome-sub">从零学会' + esc(SUBJ.name || '这门课') + '。' + CH.length + ' 章、' + D.qs.length + ' 道题，全部离线。</p>' +
       '<div class="welcome-list">' +
       '<div class="welcome-item"><b>先学，再练</b><span>每章有通俗讲解、分步演算、学完自检与章末速测。</span></div>' +
       '<div class="welcome-item"><b>练错，能改</b><span>错题自动收集，按记忆曲线安排复习，直到真的记住。</span></div>' +
@@ -689,8 +688,7 @@
       '<div class="about-box">' +
       '<div class="spread"><b>Folio</b><span class="chip chip-outline micro">v' + APP_VERSION + '</span></div>' +
       '<p class="micro faint mt-8">完全离线运行，不联网、不调用任何模型。学习记录仅存于本机浏览器。' +
-      '内容基于 Cambridge IGCSE & O Level Accounting（2nd ed.）的章节结构重写，非官方教材，' +
-      '不替代剑桥评分方案。MIT License。</p>' +
+      esc(S_('sourceNote', 'sourceNoteEn') || '') + ' MIT License。</p>' +
       '</div>' +
       '</div>';
     showSheet(html);
@@ -894,14 +892,16 @@
 
     var nEn = D.qs.filter(function (q) { return q.lang === 'en'; }).length;
     h += '<div class="grid grid-4 mb-32">' +
-      statCard(readCount + '<span class="faint" style="font-size:1rem"> / 27</span>', '已学完章节') +
+      statCard(readCount + '<span class="faint" style="font-size:1rem"> / ' + CH.length + '</span>', '已学完章节') +
       statCard(D.terms.length, '中英术语条目') +
       statCard(D.qs.length, '题库总量（纯英 ' + nEn + '）') +
       statCard(answered ? Math.round(correct / answered * 100) + '%' : '—', '答题正确率') +
       '</div>';
 
     /* section path */
-    h += '<div class="spread mb-16"><h2 class="h2 mb-0">七个板块，一条路径</h2>' +
+    h += '<div class="spread mb-16"><h2 class="h2 mb-0">' + (isEnMode()
+      ? SEC.length + ' parts · ' + CH.length + ' chapters'
+      : SEC.length + ' 条路径，' + CH.length + ' 章') + '</h2>' +
       '<a class="btn-quiet btn" href="' + href('learn') + '">全部章节' + icon('chevron') + '</a></div>';
     h += '<div class="path">';
     SEC.forEach(function (sec) {
@@ -940,7 +940,7 @@
     h += '<footer class="site-foot">' +
       '<div>' + logoSvg(18) + '<span>Folio</span><span class="dot">·</span><span>v' + APP_VERSION + '</span>' +
       '<span class="dot">·</span><span>离线运行</span><span class="dot">·</span><span>MIT License</span></div>' +
-      '<div class="micro faint mt-8">内容基于 Cambridge IGCSE & O Level Accounting（2nd ed.）的章节结构重写，非官方教材，不替代剑桥评分方案。</div>' +
+      '<div class="micro faint mt-8">' + esc(S_('sourceNote', 'sourceNoteEn') || '') + '</div>' +
       '</footer>';
     h += '</div>';
     return h;
@@ -952,15 +952,20 @@
 
   /* ---------- learn ---------- */
   VIEWS.learn = function () {
-    var h = '<div class="view-in"><div class="eyebrow accent">课程精讲</div>' +
-      '<h1 class="h1">27 章，按板块推进</h1>' +
-      '<p class="lead mb-24">每章 = 通俗讲解 + 分步演算 + 易错点 + 课堂提问。' +
-      '建议顺序学，因为后面的例子会用前面的结论。</p>';
+    var h = '<div class="view-in"><div class="eyebrow accent">' + (isEnMode() ? 'Lessons' : '课程精讲') + '</div>' +
+      '<h1 class="h1">' + (isEnMode()
+        ? CH.length + ' chapters, part by part'
+        : CH.length + ' 章，按板块推进') + '</h1>' +
+      '<p class="lead mb-24">' + (isEnMode()
+        ? 'Each chapter = plain explanation + worked steps + common traps + questions to ask yourself. Read in order: later examples lean on earlier conclusions.'
+        : '每章 = 通俗讲解 + 分步演算 + 易错点 + 课堂提问。建议顺序学，因为后面的例子会用前面的结论。') + '</p>';
 
     var filter = store.get('learnFilter', 'all');
     h += '<div class="row row-wrap gap-10 mb-24">' +
       ['all', 'todo', 'done'].map(function (f) {
-        var label = f === 'all' ? '全部' : f === 'todo' ? '未学' : '已学';
+        var label = isEnMode()
+          ? (f === 'all' ? 'All' : f === 'todo' ? 'To read' : 'Read')
+          : (f === 'all' ? '全部' : f === 'todo' ? '未学' : '已学');
         return '<button class="pill-tab' + (filter === f ? ' on' : '') + '" data-learn-filter="' + f + '">' + label + '</button>';
       }).join('') + '</div>';
 
@@ -973,18 +978,19 @@
       if (!chs.length) return;
       h += '<div class="sec-block"><div class="sec-head">' +
         '<span class="path-dot" style="background:' + SEC_HUE[sec.no] + '"></span>' +
-        '<div class="flex1"><div class="sec-title">板块 ' + sec.no + ' · ' + esc(sec.zh) + '</div>' +
-        '<div class="micro faint">' + esc(sec.en) + '</div></div></div>' +
-        '<p class="sec-blurb">' + esc(sec.blurb) + '</p>';
+        '<div class="flex1"><div class="sec-title">' + (isEnMode() ? 'Part ' : '板块 ') + sec.no + ' · ' +
+        esc(isEnMode() ? sec.en : sec.zh) + '</div>' +
+        '<div class="micro faint">' + esc(isEnMode() ? sec.zh : sec.en) + '</div></div></div>' +
+        '<p class="sec-blurb">' + esc(sec.blurbEn || sec.blurb) + '</p>';
       h += '<div class="stack gap-8">' + chs.map(function (c) {
         var l = lessonByNo[c.no];
         var cp = chapterProgress(c.no);
         var st = quizStat(c.no);
         return '<a class="chapter-card" href="' + href('lesson', String(c.no)) + '">' +
           '<span class="chapter-no">' + String(c.no).padStart(2, '0') + '</span>' +
-          '<span><span class="chapter-title">' + esc(c.zh) + '</span>' +
-          '<span class="chapter-title-zh">' + esc(c.en) + '</span>' +
-          (c.hook ? '<span class="chapter-hook">' + esc(c.hook) + '</span>' : '') + '</span>' +
+          '<span><span class="chapter-title">' + esc(isEnMode() ? c.en : c.zh) + '</span>' +
+          '<span class="chapter-title-zh">' + esc(isEnMode() ? c.zh : c.en) + '</span>' +
+          (c.hook && !isEnMode() ? '<span class="chapter-hook">' + esc(c.hook) + '</span>' : '') + '</span>' +
           '<span class="chapter-meta">' +
           (function () {
             var m = masteryOf(c.no);
@@ -1507,7 +1513,8 @@
       return;
     }
     if (kind === 'md') {
-      var md = '# Folio · 会计中英词汇表\n\n> ' + items.length + ' 条 · 摘自 Cambridge IGCSE & O Level Accounting (2nd ed.) 术语体系\n\n';
+      var md = '# Folio · ' + (isEnMode() ? (SUBJ.nameEn || SUBJ.name) + ' glossary' : (SUBJ.name || '') + '中英词汇表') + '\n\n> ' + items.length + ' 条 · ' +
+        (isEnMode() ? 'from ' + (SUBJ.nameEn || '') : esc(S_('sourceNote', 'sourceNoteEn') || '')) + '\n\n';
       md += '| ' + fields.map(function (f) { return label[f]; }).join(' | ') + ' |\n';
       md += '|' + fields.map(function () { return '---'; }).join('|') + '|\n';
       items.forEach(function (t) {
@@ -1557,59 +1564,99 @@
 
     var nZh = D.qs.filter(function (q) { return (q.lang || 'zh') !== 'en'; }).length;
     var nEn = D.qs.filter(function (q) { return q.lang === 'en'; }).length;
+    var nReal = D.qs.filter(function (x) { return x.source && x.source.kind === 'real'; }).length;
     var lang = store.get('quizLang', 'zh');
 
-    var h = '<div class="view-in"><div class="eyebrow accent">题库练习</div>' +
-      '<h1 class="h1 mb-4">九种题型 · 中英 ' + nZh + ' 题 / 纯英 ' + nEn + ' 题</h1>' +
-      '<p class="lead mb-20">选语种与范围开始。纯英模式全部使用英文题干与选项，并按英文术语判分；计算、分录、填表由生成器出题，两边都有。</p>';
+    var EN = isEnMode();
+    var T = {
+      eyebrow: EN ? 'Question bank' : '题库练习',
+      head: EN
+        ? types.length + ' question types · ' + nZh + ' bilingual / ' + nEn + ' English'
+        : types.length + ' 种题型 · 中英 ' + nZh + ' 题 / 纯英 ' + nEn + ' 题',
+      lead: EN
+        ? 'Pick a language and a scope. English-only uses English stems, options and marking' +
+          (Object.keys(D.gen || {}).length ? '; calculations, journal entries and tables are also generated on both sides' : '') + '.'
+        : '选语种与范围开始。纯英模式全部使用英文题干与选项，并按英文术语判分' +
+          (Object.keys(D.gen || {}).length ? '；计算、分录、填表另有生成器出题，两边都有' : '') + '。',
+      langLabel: EN ? 'Question language' : '题库语种',
+      biBtn: EN ? 'Bilingual ' + nZh : '中英对照 ' + nZh,
+      enBtn: EN ? 'English only ' + nEn : '纯英 English ' + nEn,
+      scope: EN ? 'Scope' : '范围',
+      whole: EN ? 'Whole book' : '全书混合',
+      src: EN ? 'Question source' : '题目来源',
+      all: EN ? 'All questions' : '全部题目',
+      real: EN ? 'Real exam questions (official answers, ' + nReal + ')' : '只看真题（带官方答案，' + nReal + '）',
+      style: EN ? 'Practice-written only' : '只看仿真题',
+      type: EN ? 'Type' : '题型',
+      allTypes: EN ? 'All types' : '全部题型',
+      staticWord: EN ? ' static' : ' 静态',
+      genWord: EN ? ' + generated' : ' + 生成',
+      genChip: EN ? 'Generated' : '生成式',
+      bankChip: EN ? 'Bank' : '题库',
+      count: EN ? 'How many' : '题量',
+      countUnit: EN ? ' questions' : ' 题',
+      mode: EN ? 'Mode' : '模式',
+      practice: EN ? 'Instant explanations' : '即时解析（练习）',
+      exam: EN ? 'Score at the end' : '交卷后看分（模拟）',
+      interleave: EN ? 'Interleaved practice (mixed chapters)' : '交错练习（跨章混合）',
+      start: EN ? 'Start practice' : '开始练习',
+      wrongBook: EN ? 'Mistakes (' + Object.keys(S.wrong).length + ')' : '错题本（' + Object.keys(S.wrong).length + '）'
+    };
 
-    h += '<div class="langbar mb-20"><span class="micro faint">题库语种</span>' +
+    var h = '<div class="view-in"><div class="eyebrow accent">' + T.eyebrow + '</div>' +
+      '<h1 class="h1 mb-4">' + T.head + '</h1>' +
+      '<p class="lead mb-20">' + T.lead + '</p>';
+
+    h += '<div class="langbar mb-20"><span class="micro faint">' + T.langLabel + '</span>' +
       '<div class="seg" id="quizLangSeg">' +
-      '<button data-lang="zh" class="' + (lang === 'zh' ? 'on' : '') + '">中英对照 ' + nZh + '</button>' +
-      '<button data-lang="en" class="' + (lang === 'en' ? 'on' : '') + '">纯英 English ' + nEn + '</button>' +
+      '<button data-lang="zh" class="' + (lang === 'zh' ? 'on' : '') + '">' + T.biBtn + '</button>' +
+      '<button data-lang="en" class="' + (lang === 'en' ? 'on' : '') + '">' + T.enBtn + '</button>' +
       '</div><span class="micro faint" id="langHint"></span></div>';
 
     h += '<div class="card card-pad mb-20">' +
       '<div class="grid grid-2 gap-20">' +
-      '<div class="field"><label>范围</label><select class="select" id="quizCh">' +
-      '<option value="0">全书混合</option>' +
-      CH.map(function (c) { return '<option value="' + c.no + '"' + (chF === c.no ? ' selected' : '') + '>Ch' + c.no + ' · ' + esc(c.zh) + '</option>'; }).join('') +
+      '<div class="field"><label>' + T.scope + '</label><select class="select" id="quizCh">' +
+      '<option value="0">' + T.whole + '</option>' +
+      CH.map(function (c) { return '<option value="' + c.no + '"' + (chF === c.no ? ' selected' : '') + '>Ch' + c.no + ' · ' + esc(isEnMode() ? c.en : c.zh) + '</option>'; }).join('') +
       '</select></div>' +
-      '<div class="field"><label>题目来源</label><select class="select" id="quizSrc">' +
-      '<option value="all">全部题目</option>' +
-      '<option value="real">只看真题（带官方答案）</option>' +
-      '<option value="style">只看仿真题</option>' +
+      '<div class="field"><label>' + T.src + '</label><select class="select" id="quizSrc">' +
+      '<option value="all">' + T.all + '</option>' +
+      (nReal ? '<option value="real">' + T.real + '</option>' : '') +
+      '<option value="style">' + T.style + '</option>' +
       '</select></div>' +
-      '<div class="field"><label>题型</label><select class="select" id="quizType">' +
-      '<option value="all">全部题型</option>' +
+      '<div class="field"><label>' + T.type + '</label><select class="select" id="quizType">' +
+      '<option value="all">' + T.allTypes + '</option>' +
       types.map(function (t) {
-        return '<option value="' + t + '">' + typeNames[t] + '（' + counts[t] + ' 静态' + (D.gen[t] ? ' + 生成' : '') + '）</option>';
+        return '<option value="' + t + '">' + (isEnMode() ? (TYPE_NAMES_EN[t] || t) : typeNames[t]) + '（' + counts[t] + T.staticWord + (D.gen[t] ? T.genWord : '') + '）</option>';
       }).join('') + '</select></div>' +
-      '<div class="field"><label>题量</label><select class="select" id="quizCount">' +
-      [5, 10, 15, 20, 40].map(function (n) { return '<option value="' + n + '"' + (n === 10 ? ' selected' : '') + '>' + n + ' 题</option>'; }).join('') +
+      '<div class="field"><label>' + T.count + '</label><select class="select" id="quizCount">' +
+      [5, 10, 15, 20, 40].map(function (n) { return '<option value="' + n + '"' + (n === 10 ? ' selected' : '') + '>' + n + T.countUnit + '</option>'; }).join('') +
       '</select></div>' +
-      '<div class="field"><label>模式</label><select class="select" id="quizMode">' +
-      '<option value="practice">即时解析（练习）</option>' +
-      '<option value="exam">交卷后看分（模拟）</option>' +
+      '<div class="field"><label>' + T.mode + '</label><select class="select" id="quizMode">' +
+      '<option value="practice">' + T.practice + '</option>' +
+      '<option value="exam">' + T.exam + '</option>' +
       '</select></div>' +
       '</div>' +
       '<div class="row gap-10 mt-20">' +
-      '<label class="chk" style="height:36px"><input type="checkbox" id="quizInterleave" checked><span>交错练习（跨章混合）</span></label>' +
-      '<button class="btn btn-primary" id="startQuiz">' + icon('target') + '开始练习</button>' +
-      '<button class="btn btn-ghost" id="startWrong">错题本（' + Object.keys(S.wrong).length + '）</button>' +
+      '<label class="chk" style="height:36px"><input type="checkbox" id="quizInterleave" checked><span>' + T.interleave + '</span></label>' +
+      '<button class="btn btn-primary" id="startQuiz">' + icon('target') + T.start + '</button>' +
+      '<button class="btn btn-ghost" id="startWrong">' + T.wrongBook + '</button>' +
       '</div></div>';
 
     /* type showcase */
     h += '<div class="grid grid-3 mt-24">' + types.map(function (t) {
-      return '<div class="type-card"><div class="type-name">' + typeNames[t] + '</div>' +
-        '<div class="type-count tnum">' + counts[t] + '<span class="faint micro"> 静态</span></div>' +
-        (D.gen[t] ? '<span class="chip chip-teal">生成式</span>' : '<span class="chip chip-outline">题库</span>') +
+      return '<div class="type-card"><div class="type-name">' + (isEnMode() ? (TYPE_NAMES_EN[t] || t) : typeNames[t]) + '</div>' +
+        '<div class="type-count tnum">' + counts[t] + '<span class="faint micro">' + T.staticWord + '</span></div>' +
+        (D.gen[t] ? '<span class="chip chip-teal">' + T.genChip + '</span>' : '<span class="chip chip-outline">' + T.bankChip + '</span>') +
         '</div>';
     }).join('') + '</div>';
 
     h += '</div>';
     return h;
   };
+
+  var TYPE_NAMES_EN = { mcq: 'Multiple choice', tf: 'True / false', fill: 'Fill in', numeric: 'Calculation',
+    journal: 'Journal entry', table: 'Complete the table', match: 'Matching', order: 'Ordering', short: 'Short answer' };
 
   /* ---------- wrong（错题本） ---------- */
   var TYPENAME = { mcq: '单项选择', tf: '判断对错', fill: '概念填空', numeric: '计算',
@@ -2016,10 +2063,10 @@
     var cards = Object.keys(S.cards).length;
 
     var h = '<div class="view-in"><div class="eyebrow accent">学习进度</div>' +
-      '<h1 class="h1 mb-24">你的账，也记下来了</h1>';
+      '<h1 class="h1 mb-24">' + (isEnMode() ? 'Your progress' : '一路学到这里') + '</h1>';
 
     h += '<div class="grid grid-4 mb-32">' +
-      statCard(readCount + '<span class="faint" style="font-size:1rem"> / 27</span>', '已学完章节') +
+      statCard(readCount + '<span class="faint" style="font-size:1rem"> / ' + CH.length + '</span>', '已学完章节') +
       statCard(answered, '累计答题') +
       statCard(answered ? Math.round(correct / answered * 100) + '%' : '—', '正确率') +
       statCard(cards, '已复习卡片') + '</div>';

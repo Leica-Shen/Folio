@@ -8,17 +8,23 @@
 window.CURRICULUM = {
   sections: [
     { no: 1, slug: 'number-algebra', en: 'Number and algebra', zh: '数与式',
-      blurb: '数的分类、代数式、角与形状、数据的第一次整理——四块地基。', chapters: [1, 2, 3, 4] },
+      blurb: '数的分类、代数式、角与形状、数据的第一次整理——四块地基。',
+      blurbEn: 'Classifying numbers, algebraic expressions, lines and shapes, a first pass at data — four foundations.', chapters: [1, 2, 3, 4] },
     { no: 2, slug: 'fractions-equations', en: 'Fractions, equations and space', zh: '分数、方程与空间',
-      blurb: '分数与标准形式、解方程与变形、周长面积体积、概率入门。', chapters: [5, 6, 7, 8] },
+      blurb: '分数与标准形式、解方程与变形、周长面积体积、概率入门。',
+      blurbEn: 'Fractions and standard form, solving and rearranging, perimeter–area–volume, an introduction to probability.', chapters: [5, 6, 7, 8] },
     { no: 3, slug: 'sequences-graphs', en: 'Sequences, graphs and shape', zh: '数列、图象与图形',
-      blurb: '数列与集合、直线与二次方程、勾股与相似、平均与离散程度。', chapters: [9, 10, 11, 12] },
+      blurb: '数列与集合、直线与二次方程、勾股与相似、平均与离散程度。',
+      blurbEn: 'Sequences and sets, straight lines and quadratics, Pythagoras and similarity, averages and spread.', chapters: [9, 10, 11, 12] },
     { no: 4, slug: 'measurement-trig', en: 'Measurement and trigonometry', zh: '测量与三角',
-      blurb: '测量与精确度、不等式、比例尺方位角与三角、散点图。', chapters: [13, 14, 15, 16] },
+      blurb: '测量与精确度、不等式、比例尺方位角与三角、散点图。',
+      blurbEn: 'Measurement and accuracy, inequalities, scale drawings with bearings and trigonometry, scatter diagrams.', chapters: [13, 14, 15, 16] },
     { no: 5, slug: 'money-curves', en: 'Money, curves and symmetry', zh: '理财、曲线与对称',
-      blurb: '利息与汇率、曲线图象、对称、直方图与累积频率。', chapters: [17, 18, 19, 20] },
+      blurb: '利息与汇率、曲线图象、对称、直方图与累积频率。',
+      blurbEn: 'Interest and exchange rates, curve graphs, symmetry, histograms and cumulative frequency.', chapters: [17, 18, 19, 20] },
     { no: 6, slug: 'ratio-vectors', en: 'Ratio, functions and vectors', zh: '比例、函数与向量',
-      blurb: '比与率、函数与复合函数、向量与变换、树形图与韦恩图。', chapters: [21, 22, 23, 24] }
+      blurb: '比与率、函数与复合函数、向量与变换、树形图与韦恩图。',
+      blurbEn: 'Ratio and rate, functions and composite functions, vectors and transformations, tree diagrams and Venn diagrams.', chapters: [21, 22, 23, 24] }
   ],
 
   chapters: [

@@ -38,13 +38,20 @@ if (!fs.existsSync(CHROME)) {
   process.exit(2);
 }
 
+/* 皮肤也要查：书页皮肤的文案走另一套视图函数，默认皮肤查不到它 */
+const SKIN = process.argv.includes('--book') ? 'book' : 'warm';
+
 const harness = path.join(ROOT, '_check-en.html');
 const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+/* 语言与皮肤在启动时读入，所以必须在 <head> 里先写好，再让应用脚本跑 */
+const prep = `<script>try{var K='desk.v1.'+${JSON.stringify(SUB)};
+localStorage.setItem(K+'.lang', JSON.stringify('en'));
+localStorage.setItem(K+'.skin', JSON.stringify(${JSON.stringify(SKIN)}));
+localStorage.setItem(K+'.onboarded', 'true');}catch(e){}</script>`;
 const inject = `
 <div id="checkOut" style="display:none"></div>
 <script>
 (function(){
-  localStorage.setItem('desk.v1.' + ${JSON.stringify(SUB)} + '.lang', JSON.stringify('en'));
   var CJK=/[\\u4e00-\\u9fff\\u3000-\\u303f\\uff00-\\uffef]/;
   var routes=${JSON.stringify(ROUTES)};
   function collect(){
@@ -81,7 +88,7 @@ const inject = `
 })();
 </script>`;
 
-fs.writeFileSync(harness, src.replace('</body>', inject + '</body>'), 'utf8');
+fs.writeFileSync(harness, src.replace('<head>', '<head>' + prep).replace('</body>', inject + '</body>'), 'utf8');
 
 let dom = '';
 try {
@@ -91,6 +98,11 @@ try {
   fs.unlinkSync(harness);
 }
 
+if (SKIN === 'book' && dom.indexOf('skin-book.css') < 0) {
+  console.error('✗ 书页皮肤没有生效，本次检查无效');
+  process.exit(2);
+}
+
 const m = dom.match(/ENLEFT(\[.*?\])END/s);
 if (!m) { console.error('✗ 没拿到检查结果（页面可能没跑起来）'); process.exit(2); }
 const raw = m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
@@ -98,6 +110,7 @@ const raw = m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '
 const left = JSON.parse(raw);
 
 console.log('学科            ' + SUB);
+console.log('皮肤            ' + SKIN);
 console.log('检查路由        ' + ROUTES.length + ' 个');
 console.log('英文模式残留    ' + left.length + ' 条');
 if (left.length && VERBOSE) left.forEach(s => console.log('  ✗ ' + s));

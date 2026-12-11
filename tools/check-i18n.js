@@ -60,6 +60,6 @@ console.log('英文对照条目    ', ids.length, '（内联 ' + inline + '）')
 console.log('未命中的 id     ', missing.length, missing.slice(0, 5));
 console.log('选项数不一致    ', badOpts.length, badOpts.slice(0, 5));
 console.log('中英题覆盖率    ', Math.round(zhCovered / zhQs.length * 100) + '%  (' + zhCovered + '/' + zhQs.length + ')');
-console.log('全库覆盖率      ', Math.round(merged / Q.length * 100) + '%');
+console.log('全库覆盖率      ', Math.round(merged / (zhQs.length || 1) * 100) + '%（口径：中英题有英文对照的比例；纯英题不参与）');
 
 if (failed.length || missing.length || badOpts.length) process.exit(1);

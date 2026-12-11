@@ -12,3 +12,6 @@ build/
 _check-en.html
 _dump.html
 _en.html
+
+# 文档产物（内容以同名 md 为准），不入库
+docs/*.docx

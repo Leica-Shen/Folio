@@ -20,11 +20,14 @@ window.CURRICULUM = {
 
   sections: [
     { no: 1, slug: 'kinematics-dynamics', en: 'Motion and the forces behind it', zh: '运动与力',
-      blurb: '先学会描述运动，再找出让它变成这样的力。', chapters: [1, 2, 3] },
+      blurb: '先学会描述运动，再找出让它变成这样的力。',
+      blurbEn: 'First learn to describe motion, then find the force that produced it.', chapters: [1, 2, 3] },
     { no: 2, slug: 'contact-connected', en: 'Contact forces and connected bodies', zh: '接触力与连接体',
-      blurb: '摩擦、绳子、杆、电梯——真实世界里的力都不止一个。', chapters: [4, 5, 6] },
+      blurb: '摩擦、绳子、杆、电梯——真实世界里的力都不止一个。',
+      blurbEn: 'Friction, strings, rods, lifts — in the real world a body rarely has only one force acting on it.', chapters: [4, 5, 6] },
     { no: 3, slug: 'energy-momentum', en: 'Energy and momentum', zh: '能量与动量',
-      blurb: '不看每一步，只看开头和结尾：这两把工具能省掉大半计算。', chapters: [7, 8, 9] }
+      blurb: '不看每一步，只看开头和结尾：这两把工具能省掉大半计算。',
+      blurbEn: 'Ignore the intermediate steps and compare only start and end: these two tools remove most of the algebra.', chapters: [7, 8, 9] }
   ],
 
   chapters: [

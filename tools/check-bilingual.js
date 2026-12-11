@@ -60,7 +60,7 @@ if (SUB === 'acct') {
 /* ---------- 力学 ---------- */
 if (SUB === 'mech') {
   ['curriculum', 'lessons', 'glossary', 'exampoints', 'formulas',
-    'questions-1', 'questions-2', 'questions-en', 'lessons-en', 'lang-en', 'lang-en-b'
+    'questions-1', 'questions-2', 'questions-3', 'questions-4', 'questions-en', 'lessons-en', 'lang-en', 'lang-en-b'
   ].forEach(f => {
     const p = path.join(D, f + '.js');
     if (!fs.existsSync(p)) return;
@@ -90,7 +90,7 @@ if (SUB === 'mech') {
 /* ---------- 数学 ---------- */
 if (SUB === 'math') {
   ['curriculum', 'lessons', 'glossary', 'exampoints', 'formulas', 'questions-num',
-    'questions-alg', 'questions-geo', 'questions-sta', 'questions-ext', 'questions-en', 'lang-en'
+    'questions-alg', 'questions-geo', 'questions-sta', 'questions-ext', 'questions-ext2', 'questions-en', 'lang-en'
   ].forEach(f => {
     const p = path.join(D, f + '.js');
     if (!fs.existsSync(p)) return;

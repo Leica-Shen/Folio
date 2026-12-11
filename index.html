@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Folio — 剑桥 IGCSE 学习桌｜会计 0452 · 数学 0580</title>
-<meta name="description" content="Folio —— 剑桥 IGCSE 多科学习桌：会计 0452、数学 0580。中英双语精讲、术语词库、真题级题库、记忆复习与离线可用。">
+<title>Folio — 剑桥 IGCSE / A Level 学习桌｜会计 0452 · 数学 0580 · 力学 9709/4</title>
+<meta name="description" content="Folio —— 剑桥 IGCSE / A Level 多科学习桌：会计 0452、数学 0580、力学 9709/4。中英双语精讲、术语词库、真题级题库、记忆复习与离线可用。">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2E6B4F">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,9 +28,6 @@
     <main class="main"><div id="view"></div></main>
   </div>
 </div>
-
-<!-- 1. core -->
-<script src="assets/util.js"></script>
 
 <!-- 1. core -->
 <script src="assets/util.js"></script>
@@ -81,6 +78,8 @@
 <script src="data/questions-pastpaper-2026.js"></script>
 <script src="data/questions-pastpaper-2014-2019.js"></script>
 <script src="data/questions-pastpaper-2020-2025.js"></script>
+<!-- 本机真题层：文件不存在时只是 404，不阻塞；存在时并入会计题库 -->
+<script src="data/questions-pastpaper.local.js"></script>
 
 <script src="data/questions-en-auto.js"></script>
 <script src="data/generators.js"></script>
@@ -119,7 +118,6 @@
 <script src="data/teach/math-2.js"></script>
 <script>window.__capture('math'); window.__clear();</script>
 
-<!-- 5. 还原当前学科（会计 / 数学 / 力学），之后 app.js 才能拿到数据 -->
 <!-- ============================================================
      4. 力学 9709/4
      ============================================================ -->
@@ -140,6 +138,7 @@
 <script src="data/teach/mech.js"></script>
 <script>window.__capture('mech'); window.__clear();</script>
 
+<!-- 5. 还原当前学科（会计 / 数学 / 力学），之后 app.js 才能拿到数据 -->
 <script>window.__applySubject();</script>
 
 <!-- 6. 与学科无关的词典 -->
@@ -155,9 +154,11 @@
 <script src="assets/update.js"></script>
 
 <script>
-/* 优雅降级：如果某个数据文件缺失，脚本会 404 但不阻塞；此处给出提示 */
+/* 优雅降级：如果某个数据文件缺失，脚本会 404 但不阻塞；此处给出提示。
+   *.local.js 是可选的个人真题层，没有这个文件是正常状态，不报警。 */
 window.addEventListener('error', function (e) {
   if (e.target && e.target.tagName === 'SCRIPT') {
+    if (/\.local\.js$/.test(e.target.src || '')) return;
     console.warn('数据文件加载失败：', e.target.src);
   }
 }, true);

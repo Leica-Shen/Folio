@@ -199,7 +199,9 @@
       while (genPool.length < need && tries < need * 12) {
         tries++;
         var g = canGen[genPool.length % canGen.length];
-        var ch = cfg.ch || (1 + Math.floor(Math.random() * 27));
+        var chsAll = (window.CURRICULUM && window.CURRICULUM.chapters) || [];
+        var ch = cfg.ch || (chsAll.length ? chsAll[Math.floor(Math.random() * chsAll.length)].no
+                                          : 1);
         try {
           var made = genSrc[g]({ ch: ch });
           if (!made) continue;
