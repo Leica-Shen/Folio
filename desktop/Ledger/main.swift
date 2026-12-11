@@ -11,7 +11,7 @@
 import Cocoa
 import WebKit
 
-let APP_NAME = "Ledger"
+let APP_NAME = "Desk"
 let REPO = "Leica-Shen/accounting-studio"
 let API = "https://api.github.com/repos/\(REPO)/releases/latest"
 let TAGS = "https://api.github.com/repos/\(REPO)/tags"
@@ -83,7 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         window = NSWindow(contentRect: rect,
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "账房 · The Ledger"
+        window.title = "书桌 · The Desk"
         window.minSize = NSSize(width: 720, height: 560)
         window.center()
 
@@ -117,12 +117,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "关于 账房 The Ledger", action: #selector(about), keyEquivalent: "")
+        appMenu.addItem(withTitle: "关于 书桌 The Desk", action: #selector(about), keyEquivalent: "")
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "检查更新…", action: #selector(checkForUpdates), keyEquivalent: "u")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "隐藏 账房", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        appMenu.addItem(withTitle: "退出 账房", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "隐藏 书桌", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "退出 书桌", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         main.addItem(appItem)
 
@@ -153,8 +153,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     @objc func about() {
         let alert = NSAlert()
-        alert.messageText = "账房 · The Ledger"
-        alert.informativeText = "Version \(readVersion(loadedFrom))\nCambridge IGCSE & O Level Accounting 0452 · 中英双语\nMIT License"
+        alert.messageText = "书桌 · The Desk"
+        alert.informativeText = "Version \(readVersion(loadedFrom))\n剑桥 IGCSE 学习桌 · 会计 0452 / 数学 0580\nMIT License"
         alert.runModal()
     }
 

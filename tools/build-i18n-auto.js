@@ -7,17 +7,24 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 global.window = global;
 require(path.join(ROOT, 'assets/util.js'));
-require(path.join(ROOT, 'data/curriculum.js'));
-
 const out = {};
-(window.CURRICULUM.chapters || []).forEach(c => {
-  out['Ch' + c.no + ' · ' + c.zh] = 'Ch' + c.no + ' · ' + c.en;
-  out[c.zh] = c.en;
-});
-(window.CURRICULUM.sections || []).forEach(s => {
-  out['板块 ' + s.no + ' · ' + s.zh] = 'Section ' + s.no + ' · ' + s.en;
-  out[s.zh] = s.en;
-});
+function harvest(label) {
+  const C = window.CURRICULUM || {};
+  (C.chapters || []).forEach(c => {
+    out['Ch' + c.no + ' · ' + c.zh] = 'Ch' + c.no + ' · ' + c.en;
+    out[c.zh] = c.en;
+  });
+  (C.sections || []).forEach(s => {
+    out['板块 ' + s.no + ' · ' + s.zh] = 'Section ' + s.no + ' · ' + s.en;
+    out['板块 ' + s.no + ' ' + s.zh] = 'Section ' + s.no + ' ' + s.en;
+    out[s.zh] = s.en;
+  });
+}
+require(path.join(ROOT, 'data/curriculum.js'));
+harvest('acct');
+delete window.CURRICULUM;
+require(path.join(ROOT, 'data/math/curriculum.js'));
+harvest('math');
 
 const body = '/* 自动生成，勿手改：node tools/build-i18n-auto.js */\n' +
   'window.__I18N_AUTO = ' + JSON.stringify(out, null, 2) + ';\n';

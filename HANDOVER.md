@@ -1,4 +1,4 @@
-# 账房 · The Ledger — 交接日志
+# 书桌 · The Desk — 交接日志
 
 > 本文只记录系统的**位置、结构、概念**，不含开发过程。
 
@@ -11,9 +11,9 @@
 | 根目录 | `/Users/Leica_Shen/Documents/deepseek-harness/accounting-studio/` |
 | 入口 | `index.html` |
 | 运行方式 | 双击 `index.html`，`file://` 直接打开，无需构建、无需服务器、无需联网 |
-| 远程仓库 | `github.com/Leica-Shen/accounting-studio`（public，MIT） |
-| 当前版本 | `2.7.1`（`assets/app.js` 的 `APP_VERSION`） |
-| 发布包 | `build/账房-TheLedger-v2.7.1.dmg`、`build/账房 The Ledger.app` |
+| 远程仓库 | `github.com/Leica-Shen/accounting-studio`（public，MIT；仓库名沿用旧名，产品已更名） |
+| 当前版本 | `2.8.0`（`assets/app.js` 的 `APP_VERSION`） |
+| 发布包 | `build/书桌-TheDesk-v2.8.0.dmg`、`build/书桌 The Desk.app` |
 | 远端目录约定 | `data/` 放内容，`assets/` 放引擎与样式，`tools/` 放开发脚本 |
 
 ---
@@ -40,6 +40,15 @@ accounting-studio/
 │   ├── flash.js               # 术语闪卡
 │   └── logo.svg               # T 型账标志
 ├── data/                      # 全部为 window.* 全局赋值，无 import
+│   ├── subjects.js            # 学科清单与文案（会计 0452 / 数学 0580）
+│   ├── math/                  # 数学学科整包（结构对齐会计）
+│   │   ├── curriculum.js      #   6 单元 / 24 章
+│   │   ├── lessons.js         #   24 章讲义（133 块）
+│   │   ├── glossary.js        #   160 条术语
+│   │   ├── exampoints.js      #   60 条考点
+│   │   ├── formulas.js        #   12 组 / 59 条公式
+│   │   ├── questions-num/alg/geo/sta.js   # 4×175 题
+│   │   └── lang-en.js         #   数学的英文内容层
 │   ├── curriculum.js          # 7 板块 / 27 章
 │   ├── glossary-a/b.js        # 266 条术语
 │   ├── lessons-a..d.js        # 27 章讲义（227 个内容块）
@@ -115,7 +124,7 @@ accounting-studio/
 
 ### 2.5 运行时状态
 
-全部在 `localStorage`，前缀 `acctstudio.v1.`：
+全部在 `localStorage`，前缀 **`desk.v1.<学科>.`**（会计与数学的进度互不干扰；旧版 `acctstudio.v1.*` 在会计首次启动时自动迁移）：
 
 | key | 内容 |
 |---|---|
@@ -134,6 +143,9 @@ accounting-studio/
 ---
 
 ## 三、概念
+
+**0. 一张书桌，多门功课**
+学科是**整包**：每门课自带 curriculum / lessons / glossary / exampoints / formulas / questions。`index.html` 里每门课的脚本段跑完，`assets/boot-data.js` 就把全局收进 `window.__BAGS.<学科>` 并清空；最后只把当前学科那一袋放回全局，`app.js` 再照常读取。因此几十个数据文件一行都不用改成模块，代价是**加载顺序变成有意义的**，中间不能插异步。换学科 = 记住选择 + 整页重载。
 
 **1. 静态优先**
 不用框架、不打包、不联网。所有数据以 `<script>` 注入全局，双击即用；副作用是必须遵守加载顺序。

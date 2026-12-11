@@ -48,20 +48,41 @@
   }
   function round2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
 
-  /* ---------- storage ---------- */
-  const PREFIX = 'acctstudio.v1.';
+  /* ---------- storage ----------
+     按学科隔离：desk.v1.<学科>.<键>。
+     一门课读到一半去学另一门，进度不会串。
+     旧版本用的是 acctstudio.v1.*，会计首次启动时自动搬过来。 */
+  const LEGACY_PREFIX = 'acctstudio.v1.';
   const store = {
+    prefix() {
+      var sub = (window.currentSubject || 'acct');
+      return 'desk.v1.' + sub + '.';
+    },
+    migrate() {
+      if ((window.currentSubject || 'acct') !== 'acct') return;
+      try {
+        if (localStorage.getItem('desk.v1.acct.__migrated')) return;
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf(LEGACY_PREFIX) === 0 && k.indexOf('__migrated') < 0) {
+            var nk = 'desk.v1.acct.' + k.slice(LEGACY_PREFIX.length);
+            if (localStorage.getItem(nk) == null) localStorage.setItem(nk, localStorage.getItem(k));
+          }
+        }
+        localStorage.setItem('desk.v1.acct.__migrated', '1');
+      } catch (e) {}
+    },
     get(k, dflt) {
       try {
-        const raw = localStorage.getItem(PREFIX + k);
+        var raw = localStorage.getItem(this.prefix() + k);
         return raw == null ? dflt : JSON.parse(raw);
       } catch (e) { return dflt; }
     },
     set(k, v) {
-      try { localStorage.setItem(PREFIX + k, JSON.stringify(v)); return true; }
+      try { localStorage.setItem(this.prefix() + k, JSON.stringify(v)); return true; }
       catch (e) { return false; }
     },
-    del(k) { try { localStorage.removeItem(PREFIX + k); } catch (e) {} }
+    del(k) { try { localStorage.removeItem(this.prefix() + k); } catch (e) {} }
   };
 
   /* ---------- misc ---------- */

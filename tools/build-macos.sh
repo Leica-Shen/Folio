@@ -14,10 +14,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-APP_NAME="Ledger"
-DISPLAY_NAME="账房 The Ledger"
-APP_FILE="账房 The Ledger"
-BUNDLE_ID="com.leica.ledger"
+APP_NAME="Desk"
+DISPLAY_NAME="书桌 The Desk"
+APP_FILE="书桌 The Desk"
+BUNDLE_ID="com.leica.desk"
 VERSION="$(python3 - <<'PY'
 import re
 print(re.search(r"APP_VERSION = '([0-9.]+)'", open('assets/app.js').read()).group(1))
@@ -25,7 +25,7 @@ PY
 )"
 BUILD="$ROOT/build"
 APP="$BUILD/$APP_FILE.app"
-DMG="$BUILD/账房-TheLedger-v$VERSION.dmg"
+DMG="$BUILD/书桌-TheDesk-v$VERSION.dmg"
 
 echo "→ 版本 v$VERSION"
 

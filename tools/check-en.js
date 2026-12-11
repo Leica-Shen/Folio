@@ -20,9 +20,14 @@ const ROOT = path.resolve(__dirname, '..');
 const VERBOSE = process.argv.includes('--verbose');
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
-const ROUTES = ['#/home', '#/learn', '#/lesson/1', '#/lesson/2', '#/lesson/5', '#/lesson/12',
-  '#/lesson/20', '#/glossary', '#/cloud', '#/export', '#/practice', '#/wrong',
-  '#/methods', '#/reference', '#/exams', '#/review', '#/progress'];
+const SUB = process.argv.includes('--math') ? 'math' : 'acct';
+const ROUTES = SUB === 'math'
+  ? ['#/home', '#/learn', '#/lesson/1', '#/lesson/7', '#/lesson/15', '#/lesson/22',
+     '#/glossary', '#/cloud', '#/export', '#/practice', '#/wrong',
+     '#/methods', '#/reference', '#/exams', '#/review', '#/progress']
+  : ['#/home', '#/learn', '#/lesson/1', '#/lesson/2', '#/lesson/5', '#/lesson/12',
+     '#/lesson/20', '#/glossary', '#/cloud', '#/export', '#/practice', '#/wrong',
+     '#/methods', '#/reference', '#/exams', '#/review', '#/progress'];
 
 if (!fs.existsSync(CHROME)) {
   console.error('✗ 找不到 Chrome，无法做渲染态检查：' + CHROME);
@@ -35,7 +40,7 @@ const inject = `
 <div id="checkOut" style="display:none"></div>
 <script>
 (function(){
-  localStorage.setItem('acctstudio.v1.lang', JSON.stringify('en'));
+  localStorage.setItem('desk.v1.' + ${JSON.stringify(SUB)} + '.lang', JSON.stringify('en'));
   var CJK=/[\\u4e00-\\u9fff\\u3000-\\u303f\\uff00-\\uffef]/;
   var routes=${JSON.stringify(ROUTES)};
   function collect(){
@@ -77,7 +82,7 @@ fs.writeFileSync(harness, src.replace('</body>', inject + '</body>'), 'utf8');
 let dom = '';
 try {
   dom = execFileSync(CHROME, ['--headless=new', '--disable-gpu', '--virtual-time-budget=45000',
-    '--dump-dom', 'file://' + harness], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    '--dump-dom', 'file://' + harness + '?sub=' + SUB], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 } finally {
   fs.unlinkSync(harness);
 }
@@ -88,6 +93,7 @@ const raw = m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '
   .replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 const left = JSON.parse(raw);
 
+console.log('学科            ' + SUB);
 console.log('检查路由        ' + ROUTES.length + ' 个');
 console.log('英文模式残留    ' + left.length + ' 条');
 if (left.length && VERBOSE) left.forEach(s => console.log('  ✗ ' + s));
