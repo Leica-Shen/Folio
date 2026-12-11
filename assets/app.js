@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '3.2.0';
+  var APP_VERSION = '3.5.0';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -489,7 +489,7 @@
   function logoSvg(size, cls) {
     var n = size || 24;
     return '<svg class="' + (cls || 'logo') + '" width="' + n + '" height="' + n + '" viewBox="0 0 32 32" ' +
-      'role="img" aria-label="书桌 The Desk">' +
+      'role="img" aria-label="课桌 The Desk">' +
       '<rect width="32" height="32" rx="9" fill="var(--text)"/>' +
       '<g stroke="var(--bg)" stroke-linecap="round" stroke-linejoin="round" fill="none">' +
       '<path d="M15.4 10.4C12.7 9.2 10.2 9.2 7.6 10.6v11.6c2.6-1.4 5.1-1.4 7.8-.2z" stroke-width="1.9"/>' +
@@ -533,7 +533,7 @@
     if (isEnMode() && SUBJ[enKey]) return SUBJ[enKey];
     return SUBJ[zhKey] || '';
   }
-  function brandName() { return store.get('brandName', '书桌'); }
+  function brandName() { return store.get('brandName', '课桌'); }
   function brandSub() {
     var auto = 'The Desk · ' + (isEnMode() ? (SUBJ.nameEn || SUBJ.name) : SUBJ.name) + ' ' + SUBJ.code;
     return store.get('brandSub', auto);

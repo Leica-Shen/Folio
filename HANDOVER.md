@@ -1,4 +1,4 @@
-# 书桌 · The Desk — 交接日志
+# 课桌 · The Desk — 交接日志
 
 > 只记录**位置、结构、概念、边界**。不含开发过程，不写心得。
 > 接手这一份，就能在不问人的情况下改内容、加学科、出包、发布。
@@ -14,14 +14,14 @@
 | 运行方式 | 双击 `index.html`，`file://` 直接打开；无需构建、无需服务器、无需联网 |
 | 远程仓库 | `github.com/Leica-Shen/accounting-studio`（public，MIT；仓库名沿用旧名，产品已更名） |
 | 当前版本 | `3.2.0`（`assets/app.js` 的 `APP_VERSION`，`tools/write-version.js` 写入 `version.json`） |
-| 发布包 | `build/书桌-TheDesk-v3.2.0.dmg`、`build/书桌 The Desk.app` |
-| 已安装 | `~/Applications/书桌 The Desk.app`（启动台与程序坞可见） |
+| 发布包（macOS） | `build/课桌-TheDesk-v<版本>-macOS.dmg`、`build/课桌 The Desk.app` |
+| 已安装 | `~/Applications/课桌 The Desk.app`（启动台与程序坞可见） |
 | 目录约定 | `data/` 放内容，`assets/` 放引擎与样式，`tools/` 放开发脚本，`desktop/` 放 macOS 外壳 |
 
 **三种打开方式**
 
 1. **网页**：双击 `index.html`。
-2. **App**：`open "build/书桌 The Desk.app"`。
+2. **App**：`open "build/课桌 The Desk.app"`。
 3. **安装**：打开 DMG，把 App 拖进 Applications；或 `bash tools/build-macos.sh --install`（会顺带 lsregister 注册、写程序坞）。
 
 ---
@@ -172,7 +172,7 @@ accounting-studio/
 
 ## 三、概念
 
-**1. 一张书桌，多门功课**
+**1. 一张课桌，多门功课**
 学科是**整包**：每门课自带 curriculum / lessons / glossary / exampoints / formulas / questions。`index.html` 里每门课的脚本段跑完，`boot-data.js` 就把全局收进 `window.__BAGS.<学科>` 并清空；最后只放回当前学科那一袋。几十个数据文件因此一行都不用改成模块，代价是**加载顺序变成有意义的**。换学科 = 记住选择 + 整页重载（`?sub=`）。
 
 **2. 静态优先**
@@ -216,6 +216,12 @@ accounting-studio/
 
 **15. 更新只查一次，失败不打扰，且说清改了什么**
 `assets/update.js` 打开 15 秒后查一次 GitHub，三级回退：`/releases/latest` → `/tags` → 仓库根 `version.json`（raw，不限流，`file://` 也能取到）。查到新版本时，横幅里列出 `version.json` 的 `notes`（最多三条，可点「查看全部」）；桌面壳的对话框同样列出。`notes` 由 `tools/write-version.js` 从 `CHANGELOG.md` 的对应小节生成，所以**发版前先写 CHANGELOG**，用户才知道这次更新值不值得装。
+
+**15.6 桌面版会自己弹更新**
+外壳启动 4 秒后调 `autoCheck()`：有新版直接弹对话框（含三条更新摘要），无新版与失败都安静。同一次运行里同一个 tag 只弹一次（`offeredTag`），避免与手动检查重复。
+
+**15.7 Windows 版不编译 exe**
+整站是纯静态的，所以 Windows 版 = 网页整包 + 一个 `START-DESK.vbs` 启动器：它按顺序找 Edge → Chrome，用 `--app` 模式开成无地址栏的独立窗口，并给一个专用 `profile\` 目录存学习记录。不写注册表、不装运行时，删文件夹即卸载。想要真 `.exe` 时用 `windows/electron/`（Electron 外壳，与 macOS 壳同一套 `version.json` 更新逻辑，启动 4 秒自动查）。
 
 **16. 外壳零依赖**
 `tools/build-macos.sh` 只用系统工具：`swiftc` 编译 WKWebView 外壳、`iconutil` 出 icns（母版按 macOS 图标栅格：824/1024 画面 + 185 圆角）、`hdiutil` 打 DMG。不装 Electron，不引第三方运行时。

@@ -56,7 +56,7 @@ window.SUBJECT_META = {
     short: '数学',
     stats: { chapters: 24, questions: 700, terms: 160 },
     kickerShort: 'IGCSE 数学 · 0580',
-    tagline: '一张书桌，几门功课。',
+    tagline: '一张课桌，几门功课。',
     kickerEnNote: 'IGCSE Mathematics · 0580',
     title: '先把数算对，',
     titleEm: '再把题读懂。',

@@ -15,8 +15,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 APP_NAME="Desk"
-DISPLAY_NAME="书桌 The Desk"
-APP_FILE="书桌 The Desk"
+DISPLAY_NAME="课桌 The Desk"
+APP_FILE="课桌 The Desk"
 BUNDLE_ID="com.leica.desk"
 VERSION="$(python3 - <<'PY'
 import re
@@ -25,7 +25,7 @@ PY
 )"
 BUILD="$ROOT/build"
 APP="$BUILD/$APP_FILE.app"
-DMG="$BUILD/书桌-TheDesk-v$VERSION.dmg"
+DMG="$BUILD/课桌-TheDesk-v$VERSION-macOS.dmg"
 
 echo "→ 版本 v$VERSION"
 

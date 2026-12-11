@@ -1,9 +1,9 @@
-<p align="center"><img src="assets/logo.svg" width="72" height="72" alt="书桌 The Desk"></p>
+<p align="center"><img src="assets/logo.svg" width="72" height="72" alt="课桌 The Desk"></p>
 
-<h1 align="center">书桌 · The Desk</h1>
+<h1 align="center">课桌 · The Desk</h1>
 <p align="center"><sub>剑桥 IGCSE 多科学习桌 · <strong>会计 0452</strong> ｜ <strong>数学 0580</strong></sub></p>
 
-「书桌」是一张**可以换学科的书桌**：同一套骨架（精讲 → 术语 → 题库 → 考点 → 公式 → 记忆复习），装不同的功课。目前两门：
+「课桌」是一张**可以换学科的课桌**：同一套骨架（精讲 → 术语 → 题库 → 考点 → 公式 → 记忆复习），装不同的功课。目前两门：
 
 - **会计 0452 / 0985 / 7707** —— 基于 *Cambridge IGCSE and O Level Accounting*（Malik & Baptista, Hachette 2025），27 章，所有例子来自同一家独资企业 Nord。
 - **数学 0580 / 0980** —— 基于 *Cambridge IGCSE Mathematics Core and Extended*（Morrison & Hamshaw, CUP 2nd ed.），24 章，按 Core 与 Extended 的题型切口组织。
@@ -27,6 +27,8 @@
 | 版本检测更稳 | `assets/update.js` 三级回退：GitHub API → `/tags` → **仓库根目录 `version.json`（raw，不限流）**；因此把项目下载成 zip、直接双击 `index.html` 也能检测更新；设置里可手动「检查更新」 |
 | 真题全量 | 1,147 道历年 Paper 1 真题随仓库分发（2014–2019 · 230 道 / 2020–2025 · 887 道 / 2026 · 30 道），全部带官方答案与卷次题号 |
 | 更新说明 | 检查到新版本时，横幅直接列出本版改动（来自 `CHANGELOG.md` → `version.json` 的 notes），最多三条，可展开查看全部 |
+| 发布包 | `build/课桌-TheDesk-v<版本>-macOS.dmg`，拖进 Applications 即装；App 会自己检查更新 |
+| 自动检查更新 | 桌面版启动 4 秒后自动查一次，有新版本直接弹窗（列出三条改动）；菜单里也可手动查。网页版打开 15 秒后静默查，横幅可展开看全部 |
 | 学科切换 | 顶栏左侧切换「会计 / 数学」：数据整包隔离、进度各自独立，切换即重载，不串账 |
 | 课程精讲 | 27 章、227 个教学块。每章：知识地图 → 通俗讲解 → 分步演算 → 易错点 → 口诀 → 课堂提问 → 学完自检 → 章末速测 |
 | 中英词库 | 266 条术语。英文术语 / 中文 / 英文定义 / 一句人话 / 例子 / 考试提示 / 关联词；正文中术语自动内联，点一下就出解释 |
