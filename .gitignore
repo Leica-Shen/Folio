@@ -6,3 +6,9 @@ node_modules/
 # 真题本地层：仅存在于本机，不进入公开仓库
 data/questions-pastpaper.local.js
 *.local.js
+
+# 桌面壳构建产物与临时检查文件
+build/
+_check-en.html
+_dump.html
+_en.html

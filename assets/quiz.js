@@ -100,7 +100,9 @@
 
   function poolFor(cfg) {
     var Dd = D();
-    var lang = cfg.lang === 'en' ? 'en' : 'zh';
+    /* 全站切到英文时，出题池也必须走英文，否则题干会漏出中文 */
+    var forced = !!(window.I18N && window.I18N.isEn());
+    var lang = (forced || cfg.lang === 'en') ? 'en' : 'zh';
 
     /* 记忆复习：按给定题号取题，不打乱、不受冷却限制 */
     if (cfg.ids && cfg.ids.length) {
