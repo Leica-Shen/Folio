@@ -1,9 +1,9 @@
-课桌 The Desk · Windows 版
+Folio · Windows 版
 ==========================
 
 怎么用
 ------
-1. 把整个压缩包解压到一个固定位置（比如 D:\课桌），不要只拖出单个文件。
+1. 把整个压缩包解压到一个固定位置（比如 D:\Folio），不要只拖出单个文件。
 2. 双击「START-DESK.vbs」——会用 Edge（或 Chrome）以独立窗口打开，没有地址栏。
 3. 想让它在桌面和开始菜单里有图标：右键「Create-Shortcut.ps1」→ 使用 PowerShell 运行。
 

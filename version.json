@@ -1,11 +1,10 @@
 {
-  "version": "3.5.0",
+  "version": "3.6.1",
   "app": "Desk",
   "repo": "Leica-Shen/accounting-studio",
-  "built": "2026-12-11T06:28:57Z",
+  "built": "2026-12-11T06:33:56Z",
   "notes": [
-    "新增 Windows 桌面版：整包 + 原生窗口启动器（Edge/Chrome 应用模式），解压即用、无需安装、删文件夹即卸载",
-    "Windows 包内附一键建桌面/开始菜单快捷方式与多语言图标；另附可产出真 .exe 的 Electron 外壳",
-    "桌面版启动 4 秒自动检查更新并弹窗，两个平台同一套 version.json 逻辑"
+    "图标重做：一个折角书页，去掉书脊、书签与文字线；纸白底 + 墨绿页身 + 浅绿折角，小尺寸仍清晰",
+    "同步更新 macOS icns、Windows ico 与网页 180/192/512 图标"
   ]
 }

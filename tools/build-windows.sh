@@ -5,7 +5,7 @@
 # Windows 版不编译 .exe：整站是纯静态的，用 Edge/Chrome 的「应用模式」
 # 打开就是一个没有地址栏的独立窗口，装不了也无所谓——删文件夹即卸载。
 #
-# 产物：build/课桌-TheDesk-v<版本>-Windows.zip
+# 产物：build/Folio-v<版本>-Windows.zip
 #   解压后：Desk/
 #     app/                 ← 网页本体（离线可用）
 #     START-DESK.vbs       ← 双击即开
@@ -25,7 +25,7 @@ VERSION=$(node -e "console.log(require('fs').readFileSync('assets/app.js','utf8'
 APP_NAME=$(grep '^APP_FILE=' tools/build-macos.sh | sed 's/.*="\(.*\)"/\1/')
 BUILD="$ROOT/build"
 STAGE="$BUILD/win-stage/Desk"
-ZIP="$BUILD/课桌-TheDesk-v$VERSION-Windows.zip"
+ZIP="$BUILD/Folio-v$VERSION-Windows.zip"
 
 echo "→ Windows 包 v$VERSION"
 rm -rf "$BUILD/win-stage" "$ZIP"

@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '3.5.0';
+  var APP_VERSION = '3.6.1';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -415,7 +415,7 @@
 
       '<section class="book-section"><h2>目录</h2>' + tocBlock() + '</section>' +
 
-      '<footer class="site-foot"><div><span>账房 · The Ledger</span><span class="dot">·</span>' +
+      '<footer class="site-foot"><div><span>Folio</span><span class="dot">·</span>' +
       '<span>v' + APP_VERSION + '</span><span class="dot">·</span><span>离线可读</span>' +
       '<span class="dot">·</span><span>MIT</span></div>' +
       '<div class="micro faint mt-8">内容基于 Cambridge IGCSE & O Level Accounting（2nd ed.）章节结构重写，非官方教材。</div>' +
@@ -430,7 +430,7 @@
       '<p class="deck">七个板块，从会计是什么，一直走到比率与职业道德。' +
       '每章都标了预计阅读时间；读过的会变淡。</p>' +
       '<hr class="book-rule">' + tocBlock() +
-      '<footer class="site-foot"><div><span>账房 · The Ledger</span><span class="dot">·</span>' +
+      '<footer class="site-foot"><div><span>Folio</span><span class="dot">·</span>' +
       '<span>v' + APP_VERSION + '</span></div></footer></div>';
   }
 
@@ -489,7 +489,7 @@
   function logoSvg(size, cls) {
     var n = size || 24;
     return '<svg class="' + (cls || 'logo') + '" width="' + n + '" height="' + n + '" viewBox="0 0 32 32" ' +
-      'role="img" aria-label="课桌 The Desk">' +
+      'role="img" aria-label="Folio">' +
       '<rect width="32" height="32" rx="9" fill="var(--text)"/>' +
       '<g stroke="var(--bg)" stroke-linecap="round" stroke-linejoin="round" fill="none">' +
       '<path d="M15.4 10.4C12.7 9.2 10.2 9.2 7.6 10.6v11.6c2.6-1.4 5.1-1.4 7.8-.2z" stroke-width="1.9"/>' +
@@ -533,9 +533,9 @@
     if (isEnMode() && SUBJ[enKey]) return SUBJ[enKey];
     return SUBJ[zhKey] || '';
   }
-  function brandName() { return store.get('brandName', '课桌'); }
+  function brandName() { return store.get('brandName', 'Folio'); }
   function brandSub() {
-    var auto = 'The Desk · ' + (isEnMode() ? (SUBJ.nameEn || SUBJ.name) : SUBJ.name) + ' ' + SUBJ.code;
+    var auto = 'Folio · ' + (isEnMode() ? (SUBJ.nameEn || SUBJ.name) : SUBJ.name) + ' ' + SUBJ.code;
     return store.get('brandSub', auto);
   }
   function accentId() { return store.get('accent', 'green'); }
@@ -568,7 +568,7 @@
   function showWelcome() {
     var html = '<div class="sheet-body welcome">' +
       '<div class="welcome-logo">' + logoSvg(56) + '</div>' +
-      '<h2 class="welcome-title">账房 · The Ledger</h2>' +
+      '<h2 class="welcome-title">Folio</h2>' +
       '<p class="welcome-sub">从零学会会计。27 章、' + D.qs.length + ' 道题，全部离线。</p>' +
       '<div class="welcome-list">' +
       '<div class="welcome-item"><b>先学，再练</b><span>每章有通俗讲解、分步演算、学完自检与章末速测。</span></div>' +
@@ -618,7 +618,7 @@
       '<div class="row gap-10 mt-20"><button class="btn btn-primary" id="saveSettings">保存</button>' +
       '<button class="btn btn-ghost" id="resetBrand">恢复默认</button></div>' +
       '<div class="about-box">' +
-      '<div class="spread"><b>账房 · The Ledger</b><span class="chip chip-outline micro">v' + APP_VERSION + '</span></div>' +
+      '<div class="spread"><b>Folio</b><span class="chip chip-outline micro">v' + APP_VERSION + '</span></div>' +
       '<p class="micro faint mt-8">完全离线运行，不联网、不调用任何模型。学习记录仅存于本机浏览器。' +
       '内容基于 Cambridge IGCSE & O Level Accounting（2nd ed.）的章节结构重写，非官方教材，' +
       '不替代剑桥评分方案。MIT License。</p>' +
@@ -654,7 +654,7 @@
       applyAccent();
     });
     $('#saveSettings').addEventListener('click', function () {
-      store.set('brandName', $('#setName').value.trim() || '账房');
+      store.set('brandName', $('#setName').value.trim() || 'Folio');
       store.set('brandSub', $('#setSub').value.trim());
       closeSheet();
       renderTopbarInto();
@@ -869,7 +869,7 @@
     }).join('') + '</div>';
 
     h += '<footer class="site-foot">' +
-      '<div>' + logoSvg(18) + '<span>账房 · The Ledger</span><span class="dot">·</span><span>v' + APP_VERSION + '</span>' +
+      '<div>' + logoSvg(18) + '<span>Folio</span><span class="dot">·</span><span>v' + APP_VERSION + '</span>' +
       '<span class="dot">·</span><span>离线运行</span><span class="dot">·</span><span>MIT License</span></div>' +
       '<div class="micro faint mt-8">内容基于 Cambridge IGCSE & O Level Accounting（2nd ed.）的章节结构重写，非官方教材，不替代剑桥评分方案。</div>' +
       '</footer>';
@@ -1435,7 +1435,7 @@
       return;
     }
     if (kind === 'md') {
-      var md = '# 账房 · 会计中英词汇表\n\n> ' + items.length + ' 条 · 摘自 Cambridge IGCSE & O Level Accounting (2nd ed.) 术语体系\n\n';
+      var md = '# Folio · 会计中英词汇表\n\n> ' + items.length + ' 条 · 摘自 Cambridge IGCSE & O Level Accounting (2nd ed.) 术语体系\n\n';
       md += '| ' + fields.map(function (f) { return label[f]; }).join(' | ') + ' |\n';
       md += '|' + fields.map(function () { return '---'; }).join('|') + '|\n';
       items.forEach(function (t) {

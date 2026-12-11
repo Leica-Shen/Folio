@@ -1,5 +1,5 @@
 /* ============================================================
-   课桌 The Desk · Electron 外壳（Windows / macOS 通用）
+   Folio · Electron 外壳（Windows / macOS 通用）
    ------------------------------------------------------------
    不想要「零安装」的 VBS 方案、想要一个真正的 .exe 时用这个。
    把网页放进 web/ 目录，启动即加载；菜单里有「检查更新」，
@@ -54,7 +54,7 @@ async function checkUpdate(win, silent) {
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280, height: 880, minWidth: 900, minHeight: 620,
-    title: '课桌 · The Desk',
+    title: 'Folio',
     backgroundColor: '#FBF7EF',
     icon: path.join(__dirname, '..', 'desk.ico'),
     webPreferences: { contextIsolation: true, nodeIntegration: false }
@@ -63,7 +63,7 @@ function createWindow() {
 
   const menu = Menu.buildFromTemplate([
     {
-      label: '课桌',
+      label: 'Folio',
       submenu: [
         { label: '检查更新…', accelerator: 'CmdOrCtrl+U', click: () => checkUpdate(win, false) },
         { type: 'separator' },
