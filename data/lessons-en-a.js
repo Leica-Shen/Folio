@@ -59,35 +59,70 @@ window.LESSONS_EN[1] = {
 };
 
 window.LESSONS_EN[2] = {
-  lead: 'Assets = Liabilities + Capital. One line that every transaction must leave in balance — and the reason double entry works at all.',
+  lead: 'One formula, and it holds up the whole book. Understand it and the next twenty-five chapters are just its expansions; skip it and everything becomes memorising.',
   summary: [
-    'Assets = Liabilities + Capital holds after every transaction.',
-    'Capital is what the owner has put in plus retained profit, less drawings.',
-    'Every transaction changes at least two items by equal amounts.',
-    'The equation gives you a way to find a missing figure.'
+    'The accounting equation — Assets = Liabilities + Capital — always holds.',
+    'An asset must be owned or controlled, bring future benefit, and be measurable in money. A liability must be owed to an outsider.',
+    'Capital is a residual: it absorbs profit, drawings and extra capital introduced.',
+    'Income increases capital; expenses reduce it — the key to understanding double entry.',
+    'A statement of financial position has a fixed order; format marks are real marks.'
   ],
   blocks: [
-    { t: 'prose', title: 'The one line everything rests on',
-      body: 'A business owns things (**assets**) and owes things (**liabilities**). Whatever is left over belongs to the owner — that is **capital**.\n\nSo: **Assets = Liabilities + Capital.** Not a formula to memorise but a description of what a business is. Every transaction, without exception, leaves it in balance.' },
-    { t: 'callout', variant: 'analogy', title: 'An analogy',
-      body: 'You buy a flat for 1,000,000 with a 300,000 deposit and a 700,000 mortgage. Assets 1,000,000 = liability 700,000 + your capital 300,000. The flat does not change when the mortgage does; only the split between what you own and what you owe changes.' },
-    { t: 'prose', title: 'Recording a transaction',
-      body: 'Nord starts with 50,000 in the bank from the owner. Assets (bank) 50,000 = capital 50,000.\n\nIt then buys equipment for 30,000 by bank transfer. Bank falls by 30,000, equipment rises by 30,000 — one asset swapped for another. Total assets are unchanged, so the equation still holds.\n\nFinally it buys inventory for 10,000 on credit. Inventory rises by 10,000 and trade payables rise by 10,000: both sides grow equally.' },
-    { t: 'table', title: 'Three transactions, one equation',
-      head: ['Transaction', 'Assets', 'Liabilities', 'Capital'],
+    { t: 'prose', title: 'In one sentence: where the money came from, and where it went',
+      body: 'Nothing a business holds (**assets**) comes from nowhere. There are only two sources:\n\n- **Put in by the owner**, or earned and kept by the business — this is **capital** (owner’s equity);\n- **Lent by outsiders** — this is **liabilities**.\n\nWhich gives the equation that always holds:' },
+    { t: 'equation', formula: 'Assets = Liabilities + Capital', label: 'The accounting equation' },
+    { t: 'callout', variant: 'analogy', title: 'Think of your own flat',
+      body: 'You buy a flat for 500,000 with a 200,000 deposit and a 300,000 mortgage.\n\nAssets 500,000 = Liabilities 300,000 + Equity 200,000.\n\nThe flat is yours, but 300,000 of it belongs to the bank; only 200,000 is really yours. Every item in a business is claimed in exactly this way.' },
+    { t: 'prose', title: 'Three elements, and how to tell them apart',
+      body: 'Do not judge by the name. Judge by three tests:\n\n**Asset**: owned or controlled + brings future benefit + measurable in money. All three, every time.\n\n**Liability**: an obligation owed to an **outsider** that must be settled. Note the word outsider — money owed to the owner is not a liability.\n\n**Capital**: whatever is left after liabilities are deducted. It is a residual, not something calculated on its own.' },
+    { t: 'table', title: 'Nord on opening day: assets and where they came from',
+      head: ['Asset', 'Amount', 'Source of funds', 'Amount'],
       rows: [
-        ['Owner pays in 50,000', '+50,000 bank', '—', '+50,000'],
-        ['Equipment 30,000 by bank', '+30,000 equipment, −30,000 bank', '—', '—'],
-        ['Inventory 10,000 on credit', '+10,000 inventory', '+10,000 payables', '—'],
-        ['Totals', '60,000', '10,000', '50,000']
+        ['Cash', '$28,000', 'Capital from Lin Xiaoman', '$50,000'],
+        ['Inventory (coffee beans)', '$12,000', 'Long-term bank loan', '$20,000'],
+        ['Coffee machines and equipment', '$30,000', '', ''],
+        [{ v: 'Total assets', c: 'b' }, { v: '$70,000', c: 'num b' }, { v: 'Total liabilities + capital', c: 'b' }, { v: '$70,000', c: 'num b' }]
       ] },
-    { t: 'callout', title: 'Memory hook',
-      body: '**Whatever goes up on one side must go up on the other, or come down by the same amount.** Say that sentence to yourself before writing any entry.' },
-    { t: 'prose', title: 'Finding a missing figure',
-      body: 'Because the equation always balances, it also lets you derive a figure you were not given: capital = assets − liabilities; assets = liabilities + capital. Paper 1 asks this every few sessions, usually as a one-mark calculation.' },
-    { t: 'callout', title: 'How it is examined',
-      body: 'Paper 1: “What is the effect of this transaction on the accounting equation?” — answer in terms of assets, liabilities and capital, not debits and credits.\n\nPaper 2: prepare an opening statement of financial position from a list of balances. The equation is the check: if your totals do not agree, something is missing or double-counted.' },
+    { t: 'prose', title: 'Does the equation survive every transaction?',
+      body: 'This is the skill of the chapter. However complicated a transaction looks, once it is recorded the equation still holds. There are only four possible effects:' },
+    { t: 'table', title: 'The four effects of a transaction',
+      head: ['Type', 'Example', 'Effect on the equation'],
+      rows: [
+        ['Asset up, asset down', 'Buy coffee beans for $3,000 cash', 'One asset up, another down — total unchanged'],
+        ['Asset up, liability or capital up', 'Buy beans for $6,000 on credit', 'Assets +6,000, liabilities +6,000'],
+        ['Asset down, liability or capital down', 'Pay a supplier $2,000 cash', 'Assets −2,000, liabilities −2,000'],
+        ['Liability up, capital down (or the reverse)', 'Owner pays a business debt and treats it as capital', 'Both sides adjust together']
+      ] },
+    { t: 'worked', title: 'Worked example 1: five transactions from scratch',
+      body: 'Nord opens on 1 January: Lin Xiaoman pays in $50,000 cash and the business borrows a $20,000 long-term loan. Then:\n\n① buys coffee machines for $30,000 cash;\n② buys coffee beans for $12,000 on credit;\n③ pays this month’s rent $4,000;\n④ makes cash sales of $1,500.\n\nWrite the equation after each one and check it still balances.',
+      steps: [
+        'Opening: assets (cash) +70,000 = liabilities (loan) 20,000 + capital 50,000. Both sides 70,000.',
+        'Buy equipment: cash −30,000, equipment +30,000. Total assets unchanged at 70,000; still balanced.',
+        'Buy beans on credit: inventory +12,000, payables +12,000. Assets 82,000 = liabilities 32,000 + capital 50,000.',
+        'Pay rent: cash −4,000, capital −4,000 (an expense reduces profit, and profit is part of capital). Assets 78,000 = liabilities 32,000 + capital 46,000.',
+        'Cash sales: cash +1,500, capital +1,500. Assets 79,500 = liabilities 32,000 + capital 47,500.'
+      ],
+      answer: 'Every line balances, and the total moved for one reason only: profit raises capital, expenses lower it.' },
+    { t: 'callout', variant: 'trap', title: 'The three most common mistakes',
+      body: '1. **Treating money owed to the owner as a liability.** Extra capital from the owner is equity, not borrowing.\n\n2. **Treating the owner’s own property as a business asset.** If she delivers in her own car, the car is not the business’s — that breaks the business entity concept.\n\n3. **Forgetting that income and expenses change capital.** Paying rent does not only reduce cash; it reduces capital too. Many students change one side and stop.' },
+    { t: 'prose', title: 'Turn it into a table: the first statement of financial position',
+      body: 'Rearrange the equation into a table and you have the earliest form of the statement of financial position. Watch the order and the layout — marks are given for format.' },
+    { t: 'table', title: 'Nord · statement of financial position at 1 January 2027 (short form)',
+      head: ['Item', 'Amount'],
+      rows: [
+        [{ v: 'Assets', c: 'sec' }, { v: '', c: 'sec' }],
+        ['Equipment', '$30,000'],
+        ['Inventory', '$12,000'],
+        ['Cash', '$28,000'],
+        [{ v: 'Total assets', c: 'b' }, { v: '$70,000', c: 'num b' }],
+        [{ v: 'Capital and liabilities', c: 'sec' }, { v: '', c: 'sec' }],
+        ['Capital (Lin Xiaoman)', '$50,000'],
+        ['Non-current liability: long-term bank loan', '$20,000'],
+        [{ v: 'Total capital and liabilities', c: 'b' }, { v: '$70,000', c: 'num b' }]
+      ] },
+    { t: 'callout', variant: 'tip', title: 'The fixed order of a statement of financial position',
+      body: '**Non-current first, then current** — for both assets and liabilities, with liabilities before capital.\n\nAssets: non-current assets → current assets\nLiabilities: current liabilities → net current assets → non-current liabilities\nCapital: capital → add profit → less drawings\n\nReversing the order loses format marks, and those are the cheapest marks to keep.' },
     { t: 'terms' },
-    { t: 'checkpoint' }
+    { t: 'checkpoint', q: 'A business has assets of $90,000 and liabilities of $34,000. What is its capital, and what happens to the equation if it then buys inventory for $5,000 on credit?', a: 'Capital = 90,000 − 34,000 = $56,000. Buying on credit raises inventory (asset) by 5,000 and payables (liability) by 5,000: 95,000 = 39,000 + 56,000. Both sides grew by the same amount.' }
   ]
 };

@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '2.9.1';
+  var APP_VERSION = '3.0.0';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -308,7 +308,11 @@
       (b.foot ? '<div class="tbl-note">' + rich(b.foot) + '</div>' : '');
   }
 
-  function bEquation() {
+  function bEquation(b) {
+    if (b && b.formula) {
+      return '<div class="equation"><div class="eq-side"><b>' + inline(b.formula) + '</b>' +
+        (b.label ? '<span>' + esc(b.label) + '</span>' : '') + '</div></div>';
+    }
     return '<div class="equation">' +
       '<div class="eq-side"><b>资产</b><span>Assets</span></div>' +
       '<div class="eq-op">=</div>' +
@@ -342,7 +346,7 @@
       case 'worked': return bWorked(b, tm);
       case 'table': return bTable(b, tm);
       case 'ledger': return bLedger(b);
-      case 'equation': return bEquation();
+      case 'equation': return bEquation(b);
       case 'terms': return bTerms(b);
       case 'checkpoint': return bCheckpoint(b, tm);
       default: return '';
@@ -469,6 +473,8 @@
   function enChapter(no) { return (window.I18N_EN && window.I18N_EN.chapters || {})[no] || null; }
   function enLesson(no) { return (window.LESSONS_EN || {})[no] || null; }
   function enExamPoint(id) { return (window.I18N_EN && window.I18N_EN.eps || {})[id] || null; }
+  function enEgOf(id) { return (window.I18N_EN && window.I18N_EN.eg || {})[id] || ''; }
+  function enExamOf(id) { return (window.I18N_EN && window.I18N_EN.exam || {})[id] || ''; }
   function bi(zhHTML, enHTML) {
     if (isEnMode() || !enHTML) return zhHTML;
     return zhHTML + '<div class="bi-en">' + enHTML + '</div>';
@@ -1871,7 +1877,8 @@
             '<div class="row gap-8"><span class="chip chip-outline micro">Ch' + e.ch + '</span>' +
             '<b>' + esc(e.title) + '</b></div>' +
             '<span class="chip chip-warn">' + esc(e.paper) + '</span></div>' +
-            '<div class="small muted">' + rich(e.body) + '</div>' +
+            '<div class="small muted">' + rich(e.body) +
+            (enExamPoint(e.id) && !isEnMode() ? '<span class="bi-inline">' + rich(enExamPoint(e.id).body || '') + '</span>' : '') + '</div>' +
             (e.trap ? '<div class="ep-trap">' + icon('alert') + '<span>' + inline(e.trap) + '</span></div>' : '') +
             '</div>';
         }).join('') + '</div></div>';
@@ -1981,8 +1988,10 @@
       '<span class="chip">' + esc(t.cat) + '</span></div>' +
       '<div class="sheet-sec"><div class="sheet-sec-h">一句人话</div><p class="sheet-p">' + esc(t.zhDef) + '</p></div>' +
       '<div class="sheet-sec"><div class="sheet-sec-h">English definition</div><p class="sheet-p en">' + esc(t.enDef) + '</p></div>' +
-      (t.eg ? '<div class="sheet-sec"><div class="sheet-sec-h">例子</div><p class="sheet-p">' + esc(t.eg) + '</p></div>' : '') +
-      (t.exam ? '<div class="sheet-sec exam"><div class="sheet-sec-h">' + icon('target') + '考试提示</div><p class="sheet-p">' + esc(t.exam) + '</p></div>' : '') +
+      (t.eg ? '<div class="sheet-sec"><div class="sheet-sec-h">例子</div><p class="sheet-p">' + esc(t.eg) + '</p>' +
+        (enEgOf(t.id) && !isEnMode() ? '<p class="sheet-p bi-inline">' + esc(enEgOf(t.id)) + '</p>' : '') + '</div>' : '') +
+      (t.exam ? '<div class="sheet-sec exam"><div class="sheet-sec-h">' + icon('target') + '考试提示</div><p class="sheet-p">' + esc(t.exam) + '</p>' +
+        (enExamOf(t.id) && !isEnMode() ? '<p class="sheet-p bi-inline">' + esc(enExamOf(t.id)) + '</p>' : '') + '</div>' : '') +
       (rel.length ? '<div class="sheet-sec"><div class="sheet-sec-h">相关术语</div><div class="row row-wrap gap-6">' +
         rel.map(function (r) { return '<button class="chip chip-accent" data-term="' + r.id + '">' + esc(r.en) + '</button>'; }).join('') + '</div></div>' : '') +
       '<div class="row gap-10 mt-24"><button class="btn btn-ghost btn-sm" data-term-nav="' + t.id + '" data-dir="-1">上一个</button>' +
