@@ -21,12 +21,27 @@ const DATA = path.join(ROOT, 'data');
 const argv = process.argv.slice(2);
 const WITH_LOCAL = argv.includes('--local');
 const STRICT = argv.includes('--strict');
+const SUB = ['acct', 'math', 'mech'].filter(x => argv.includes('--' + x) || argv.includes(x))[0] || 'acct';
+const DIR = SUB === 'acct' ? DATA : path.join(DATA, SUB);
+const LABEL = { acct: '会计 0452', math: '数学 0580', mech: '力学 9709/4' }[SUB];
 
 global.window = global;
 require(path.join(ROOT, 'assets', 'util.js'));
 
+/* 章号上界不再写死 27：从该学科的 curriculum 读 */
+let MAX_CH = 27;
+const CHAPTERS = new Set();
+try {
+  require(path.join(DIR, 'curriculum.js'));
+  const cur = window.CURRICULUM || {};
+  (cur.chapters || []).forEach(c => CHAPTERS.add(c.no));
+  (cur.sections || []).forEach(s => (s.chapters || []).forEach(n => CHAPTERS.add(n)));
+  if (CHAPTERS.size) MAX_CH = Math.max.apply(null, [...CHAPTERS]);
+  window.CURRICULUM = null;
+} catch (e) { /* 缺 curriculum 时退回 27 */ }
+
 /* ---------- 载入 ---------- */
-const files = fs.readdirSync(DATA)
+const files = fs.readdirSync(DIR)
   .filter(f => /^questions-.*\.js$/.test(f))
   .filter(f => !/\.example\./.test(f))          // 模板文件不计入
   .filter(f => WITH_LOCAL || !/\.local\./.test(f))
@@ -34,13 +49,13 @@ const files = fs.readdirSync(DATA)
 
 const loadErrors = [];
 files.forEach(f => {
-  try { require(path.join(DATA, f)); }
+  try { require(path.join(DIR, f)); }
   catch (e) { loadErrors.push(f + ': ' + e.message); }
 });
 
 /* i18n 覆盖层 */
-fs.readdirSync(DATA).filter(f => /^i18n-.*\.js$/.test(f)).sort().forEach(f => {
-  try { require(path.join(DATA, f)); } catch (e) { loadErrors.push(f + ': ' + e.message); }
+fs.readdirSync(DIR).filter(f => /^i18n-.*\.js$/.test(f)).sort().forEach(f => {
+  try { require(path.join(DIR, f)); } catch (e) { loadErrors.push(f + ': ' + e.message); }
 });
 
 const QS = window.QUESTIONS || [];
@@ -63,7 +78,8 @@ QS.forEach(q => {
   if (q.id in byId && byId.get(q.id) !== q) return;   // 重复 id 只查第一次
 
   if (TYPES.indexOf(q.type) < 0) bad(q, '未知题型 ' + q.type);
-  if (!(q.ch >= 1 && q.ch <= 27)) bad(q, '章号越界 ' + q.ch);
+  if (!(q.ch >= 1 && q.ch <= MAX_CH)) bad(q, '章号越界 ' + q.ch);
+  else if (CHAPTERS.size && !CHAPTERS.has(q.ch)) bad(q, '章号不在课程表 ' + q.ch);
   if (q.lang && q.lang !== 'zh' && q.lang !== 'en') bad(q, '语种非法 ' + q.lang);
   if (!q.stem || q.stem.length < 4) bad(q, '题干缺失或过短');
 
@@ -124,6 +140,7 @@ QS.forEach(q => {
   bySrc[(q.source && q.source.kind) || 'none']++;
 });
 
+console.log('学科            ' + LABEL + '（' + SUB + '）');
 console.log('题库文件        ' + files.length + ' 个' + (WITH_LOCAL ? '（含本地真题层）' : '（不含本地真题层）'));
 if (loadErrors.length) console.log('载入失败        ' + loadErrors.length + ' → ' + loadErrors.join('；'));
 console.log('题目总量        ' + QS.length);
@@ -132,8 +149,8 @@ console.log('  纯英 / 中英   ' + (QS.length - zh.length) + ' / ' + zh.length
 console.log('英文对照        ' + covered + '/' + zh.length + '（' + Math.round(covered / (zh.length || 1) * 100) + '%）');
 console.log('题型分布        ' + Object.keys(byType).sort().map(k => k + ':' + byType[k]).join(' '));
 const empty = [];
-for (let c = 1; c <= 27; c++) if (!byCh[c]) empty.push(c);
-console.log('章节覆盖        ' + Object.keys(byCh).length + '/27' + (empty.length ? '，空缺：' + empty.join(',') : '，无空缺'));
+for (let c = 1; c <= MAX_CH; c++) if (!byCh[c]) empty.push(c);
+console.log('章节覆盖        ' + Object.keys(byCh).length + '/' + MAX_CH + (empty.length ? '，空缺：' + empty.join(',') : '，无空缺'));
 
 if (issues.length) {
   console.log('\n结构问题        ' + issues.length);

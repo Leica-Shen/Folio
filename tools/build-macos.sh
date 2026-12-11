@@ -1,10 +1,11 @@
 #!/bin/bash
 # ============================================================
-# build-macos.sh — 把网页版打成可安装的 Ledger.app 与 DMG
+# build-macos.sh — 把网页版打成可安装的 Folio.app 与 DMG
 # ------------------------------------------------------------
 # 产物：
-#   build/Ledger.app                       双击即用，可拖进「应用程序」
-#   build/Folio-TheLedger-v<版本>.dmg        拖进「应用程序」即装，出现在启动台
+#   build/Folio.app                     双击即用，可拖进「应用程序」
+#   build/Folio-v<版本>-macOS.dmg       拖进「应用程序」即装，出现在启动台
+#   dist/web.zip                        在线更新只下这一个包
 #
 # 依赖：只有系统自带的东西 —— swiftc / ditto / codesign / hdiutil / sips / iconutil
 # 不舍任何第三方运行时，因为外壳是原生 WKWebView，网页资源原样拷进包内。
@@ -37,9 +38,13 @@ rm -rf "$BUILD"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web"
 
 # ---------- 3. 拷贝网页资源（排除开发用目录） ----------
+# 网页包里只放运行时真正要用的东西：preview/tools/docs/windows 都是开发件，
+# 放进每次自动更新要下载的 web.zip 里，只是白白多几 MB。
 rsync -a --delete \
   --exclude 'build' --exclude 'dist' --exclude 'desktop' --exclude '.git' --exclude '.tmp' \
-  --exclude '*.local.js' --exclude '.DS_Store' --exclude '_dump.html' \
+  --exclude 'preview' --exclude 'tools' --exclude 'docs' --exclude 'windows' \
+  --exclude 'README.md' --exclude 'CHANGELOG.md' --exclude 'HANDOVER.md' \
+  --exclude '*.local.js' --exclude '.DS_Store' --exclude '_*.html' \
   "$ROOT/" "$APP/Contents/Resources/web/"
 cp "$ROOT/version.json" "$APP/Contents/Resources/web/version.json"
 
@@ -60,7 +65,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>LSApplicationCategoryType</key><string>public.app-category.education</string>
-  <key>NSHumanReadableCopyright</key><string>MIT License · 内容基于 Cambridge IGCSE &amp; O Level Accounting 章节结构重写</string>
+  <key>NSHumanReadableCopyright</key><string>MIT License · 内容按剑桥 IGCSE / A Level 教材章节结构重写，非官方教材</string>
 </dict>
 </plist>
 EOF
@@ -96,7 +101,7 @@ HTMLEOF
       sips -z "$s" "$s" "$PNG" --out "$ICONSET/icon_$name.png" >/dev/null
     done
     iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
-    echo "  icns 尺寸：$(iconutil -c iconset "$APP/Contents/Resources/AppIcon.icns" -o /tmp/_ic 2>/dev/null; ls /tmp/_ic 2>/dev/null | wc -l | tr -d ' ') 个"
+    echo "  icns：$(du -h "$APP/Contents/Resources/AppIcon.icns" | cut -f1)（10 个尺寸）"
   fi
 fi
 
@@ -115,7 +120,7 @@ rm -rf "$STAGE"
 
 # ---------- 9. 收尾 ----------
 echo
-# ---------- 8. 网页本体压缩包（在线更新只下这个，几 MB，不是整个仓库） ----------
+# ---------- 9. 网页本体压缩包（在线更新只下这个，几 MB，不是整个仓库） ----------
 mkdir -p "$ROOT/dist"
 rm -f "$ROOT/dist/web.zip"
 (cd "$APP/Contents/Resources/web" && zip -rq "$ROOT/dist/web.zip" . -x '.DS_Store')

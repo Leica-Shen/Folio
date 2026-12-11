@@ -1,7 +1,7 @@
 {
-  "name": "Folio — 剑桥 IGCSE 学习桌",
+  "name": "Folio — 剑桥 IGCSE / A Level 学习桌",
   "short_name": "Folio",
-  "description": "会计 0452 / 数学 0580：中英双语精讲、真题题库、术语与考点，离线可用。",
+  "description": "会计 0452 / 数学 0580 / 力学 9709/4：中英双语精讲、真题题库、术语与考点，离线可用。",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -10,8 +10,23 @@
   "theme_color": "#2E6B4F",
   "lang": "zh-CN",
   "icons": [
-    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

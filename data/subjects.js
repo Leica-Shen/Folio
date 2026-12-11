@@ -15,6 +15,8 @@ window.SUBJECT_META = {
     nameEn: 'Accounting',
     short: '会计',
     stats: { chapters: 27, questions: 2838, terms: 266 },
+    sourceNote: '内容基于 Cambridge IGCSE & O Level Accounting（2nd ed.）的章节结构重写，非官方教材，不替代剑桥评分方案。',
+    sourceNoteEn: 'Rewritten around the chapter structure of Cambridge IGCSE & O Level Accounting (2nd ed.). Not the official textbook and not a marking scheme.',
     kickerShort: 'IGCSE 会计 · 0452',
     title: '从一杯咖啡开始，',
     titleEm: '学会整套会计。',
@@ -26,10 +28,10 @@ window.SUBJECT_META = {
       '练习不是附加题。每章末尾有三道速测，每道题都带解析；做错的题会自动进入错题本，并按记忆曲线安排复习——<strong>记住比做过更重要</strong>。'
     ],
     howTo: [
-      '一、顺着读。</strong>章节之间有依赖，第 3 章的借贷是第 15 章报表的地基，跳读会卡住。',
-      '二、读完就测。每章有「学完自检」，能打勾的才是真会了；打不了勾的，回去看那一节。',
-      '三、错了要回头。错题本里留着你的选项与正确答案，对照解析看一遍，比重做十遍有用。',
-      '四、考前只翻两页。公式速查与易错点总表，十分钟过一遍。'
+      '<strong>一、顺着读。</strong>章节之间有依赖，第 3 章的借贷是第 15 章报表的地基，跳读会卡住。',
+      '<strong>二、读完就测。</strong>每章有「学完自检」，能打勾的才是真会了；打不了勾的，回去看那一节。',
+      '<strong>三、错了要回头。</strong>错题本里留着你的选项与正确答案，对照解析看一遍，比重做十遍有用。',
+      '<strong>四、考前只翻两页。</strong>公式速查与易错点总表，十分钟过一遍。'
     ],
     titleEn: 'Start with one cup of coffee,',
     titleEmEn: 'learn the whole of accounting.',
@@ -55,6 +57,8 @@ window.SUBJECT_META = {
     nameEn: 'Mathematics',
     short: '数学',
     stats: { chapters: 24, questions: 2185, terms: 160 },
+    sourceNote: '内容基于 Cambridge IGCSE Mathematics（Core & Extended）的章节结构重写，非官方教材，不替代剑桥评分方案。',
+    sourceNoteEn: 'Rewritten around the chapter structure of Cambridge IGCSE Mathematics (Core & Extended). Not the official textbook and not a marking scheme.',
     kickerShort: 'IGCSE 数学 · 0580',
     tagline: '一张Folio，几门功课。',
     kickerEnNote: 'IGCSE Mathematics · 0580',
@@ -67,10 +71,10 @@ window.SUBJECT_META = {
       '练习不是附加题。每道题都带「为什么这样算」的解析，而不只是答案；做错的题自动进错题本，按记忆曲线安排复习——<strong>同一种错不犯第二次，比多刷十套卷有用</strong>。'
     ],
     howTo: [
-      '一、先看例子，再动手。每章都有分步演算，遮住答案自己写一遍，比看三遍强。',
-      '二、公式要会推。推导一遍，忘了还能自己找回来；只背结论，考场一变形就废。',
-      '三、单位与有效数字是分。0580 的答案分常常挂在单位、小数位、精确度上。',
-      '四、错题按类型整理。同一类错连着两次，就回那一章重读，而不是继续刷题。'
+      '<strong>一、先看例子，再动手。</strong>每章都有分步演算，遮住答案自己写一遍，比看三遍强。',
+      '<strong>二、公式要会推。</strong>推导一遍，忘了还能自己找回来；只背结论，考场一变形就废。',
+      '<strong>三、单位与有效数字是分。</strong>0580 的答案分常常挂在单位、小数位、精确度上。',
+      '<strong>四、错题按类型整理。</strong>同一类错连着两次，就回那一章重读，而不是继续刷题。'
     ],
     taglineEn: 'One desk, several subjects.',
     titleEn: 'Get the arithmetic right,',
@@ -98,6 +102,8 @@ window.SUBJECT_META = {
     nameEn: 'Mechanics',
     short: '力学',
     stats: { chapters: 9, questions: 1740, terms: 120 },
+    sourceNote: '内容基于 Cambridge International AS & A Level Mathematics: Mechanics（9709 Paper 4）的章节结构重写，非官方教材，不替代剑桥评分方案。',
+    sourceNoteEn: 'Rewritten around the chapter structure of Cambridge International AS & A Level Mathematics: Mechanics (9709 Paper 4). Not the official textbook and not a marking scheme.',
     tagline: '一张书桌，几门功课。',
     title: '先描述运动，',
     titleEm: '再找出让它变成这样的力。',
@@ -108,10 +114,10 @@ window.SUBJECT_META = {
       '练习不是附加题。每道题都带「为什么这样选方向、正负号怎么定」的解析；做错的题自动进错题本，按记忆曲线安排复习——<strong>同一个符号错不犯第二次，比多刷十套卷有用</strong>。'
     ],
     howTo: [
-      '一、先画受力图。</strong>把所有力画在图上，标出方向；漏一个力，后面全错。',
-      '二、定正方向。</strong>一开始就写清「向上为正」或「沿斜面向下为正」，之后所有式子都用它。',
-      '三、单位与有效数字是分。</strong>g 取 9.8 还是 9.81、答案保留几位，题目里都写着。',
-      '四、错题按类型整理。</strong>同一类错连着两次，就回那一章重读受力分析。'
+      '<strong>一、先画受力图。</strong>把所有力画在图上，标出方向；漏一个力，后面全错。',
+      '<strong>二、定正方向。</strong>一开始就写清「向上为正」或「沿斜面向下为正」，之后所有式子都用它。',
+      '<strong>三、单位与有效数字是分。</strong>g 取 9.8 还是 9.81、答案保留几位，题目里都写着。',
+      '<strong>四、错题按类型整理。</strong>同一类错连着两次，就回那一章重读受力分析。'
     ],
     titleEn: 'Describe the motion first,',
     titleEmEn: 'then find the forces behind it.',

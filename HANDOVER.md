@@ -13,8 +13,8 @@
 | 入口 | `index.html` |
 | 运行方式 | 双击 `index.html`，`file://` 直接打开；无需构建、无需服务器、无需联网 |
 | 远程仓库 | `github.com/Leica-Shen/accounting-studio`（public，MIT；仓库名沿用旧名，产品已更名） |
-| 当前版本 | `3.2.0`（`assets/app.js` 的 `APP_VERSION`，`tools/write-version.js` 写入 `version.json`） |
-| 发布包（macOS） | `build/Folio-TheDesk-v<版本>-macOS.dmg`、`build/Folio.app` |
+| 当前版本 | `3.10.0`（`assets/app.js` 的 `APP_VERSION`，`tools/write-version.js` 写入 `version.json`） |
+| 发布包（macOS） | `build/Folio-v<版本>-macOS.dmg`、`build/Folio.app`；Windows 为 `build/Folio-v<版本>-Windows.zip` |
 | 已安装 | `~/Applications/Folio.app`（启动台与程序坞可见） |
 | 目录约定 | `data/` 放内容，`assets/` 放引擎与样式，`tools/` 放开发脚本，`desktop/` 放 macOS 外壳 |
 
@@ -32,7 +32,7 @@
 
 ```
 accounting-studio/
-├── index.html                 # 唯一页面；74 个 script，按序加载（顺序有意义）
+├── index.html                 # 唯一页面；数据 script 按序加载（顺序有意义）
 ├── version.json               # 版本清单，外壳与更新检查都读它
 ├── 打开我.txt                  # 给非技术收件人的使用说明
 ├── README.md / HANDOVER.md / LICENSE
@@ -52,41 +52,53 @@ accounting-studio/
 │   ├── update.js              # 版本检测（Release 优先，回退 /tags）
 │   ├── cloud.js / flash.js    # 词云 / 术语闪卡
 │   └── logo.svg               # 摊开的书（网页与 README 用）
-├── data/                      # 51 个文件，全部为 window.* 全局赋值，无 import
-│   ├── subjects.js            # 学科清单、文案、统计（会计 0452 / 数学 0580）
+├── data/                      # 会计整包 + 三科共用；全部为 window.* 全局赋值，无 import
+│   ├── subjects.js            # 学科清单、文案、统计（会计 0452 / 数学 0580 / 力学 9709/4）
 │   ├── curriculum.js          # 会计：7 板块 / 27 章
 │   ├── glossary-a|b.js        # 会计：266 条术语
 │   ├── lessons-a..d.js        # 会计：27 章讲义 / 227 块
 │   ├── exampoints.js          # 会计：62 条考点
-│   ├── commandwords.js        # 16 个指令词（两科共用）
+│   ├── commandwords.js        # 16 个指令词（三科共用，示例偏会计）
 │   ├── formulas.js            # 会计：11 组 / 51 条公式
-│   ├── questions-*.js         # 会计题库（含 2026 真题、ig 系列、纯英派生）
+│   ├── questions-*.js         # 会计题库（含 2014–2026 真题、ig/x 系列、纯英派生）
+│   ├── lessons-extra-acct.js  # 教学补充块（37 块，gen-extra-acct.py 生成）
+│   ├── teach/acct-1..3.js     # 教学层：每章误区诊断 + 自我解释
 │   ├── i18n-*.js              # 会计英文覆盖层（按题目 id 索引）
 │   ├── lang-en.js / -b.js     # 会计英文内容层（板块、章节、公式、指令词、考点、术语）
 │   ├── lessons-en-a|b|c.js    # 会计英文讲义（1–2 / 3–15 / 16–27）
 │   ├── generators*.js         # 生成式题目（会计）
-│   └── math/                  # 14 个文件：数学整包，结构与会计一一对应
-│       ├── curriculum.js      #   6 单元 / 24 章（含四卷考试格式）
-│       ├── lessons.js         #   24 章 / 133 块；lessons-en.js 为英文版
-│       ├── glossary.js        #   160 条术语
-│       ├── exampoints.js      #   60 条考点；lang-en-b.js 为英文
-│       ├── formulas.js        #   12 组 / 59 条
-│       ├── questions-num|alg|geo|sta|ext.js   # 960 道双语
-│       └── questions-en.js    #   925 道纯英（自动生成）
+│   ├── math/                  # 数学整包（与会计同构）
+│   │   ├── curriculum.js      #   6 单元 / 24 章（含四卷考试格式）
+│   │   ├── lessons.js         #   24 章 / 133 块；lessons-en.js 为英文版
+│   │   ├── glossary.js        #   160 条术语
+│   │   ├── exampoints.js      #   60 条考点；lang-en-b.js 为英文
+│   │   ├── formulas.js        #   12 组 / 59 条
+│   │   ├── questions-num|alg|geo|sta|ext|ext2.js   # 1,110 道双语
+│   │   └── questions-en.js    #   1,075 道纯英（自动生成）
+│   └── mech/                  # 力学整包（同构）
+│       ├── curriculum.js      #   3 单元 / 9 章
+│       ├── lessons.js         #   9 章 / 56 块；lessons-en.js 为英文版
+│       ├── glossary.js / exampoints.js / formulas.js  # 120 术语 / 45 考点 / 45 公式
+│       ├── questions-1..4.js  #   870 道双语
+│       └── questions-en.js    #   870 道纯英（自动生成）
 ├── desktop/
 │   ├── Ledger/main.swift      # macOS 外壳（WKWebView + 检查更新 + 就地升级）
 │   └── AppIcon.svg            # 按 macOS 图标栅格画的 1024 母版
-└── tools/                     # 10 个脚本，全部零依赖
-    ├── audit-bank.js          # 全库结构体检
+└── tools/                     # 16 个脚本，全部零依赖
+    ├── audit-bank.js          # 结构体检（默认会计；--math / --mech 查另两科）
     ├── audit-questions.js     # 单文件题库体检（并行出题时各自自检）
     ├── check-i18n.js          # 英文对照命中与选项数
     ├── check-bilingual.js     # 七类内容英文覆盖率（教学口径的验收）
-    ├── check-en.js            # 英文模式残留中文（无头 Chrome 跑 17 路由）
+    ├── check-en.js            # 英文模式残留中文（无头 Chrome；--math / --mech / --book）
+    ├── check-teach.js          # 60 章教学七要素 + 教学层 + 英文逐块对齐
     ├── build-en-bank.js       # 双语题 → 纯英题库（派生）
     ├── build-i18n-auto.js     # 从 curriculum 生成章节/板块词典条目
     ├── build-macos.sh         # 编译外壳 → icns → .app 与 DMG（--install 安装）
     ├── extract-pastpaper.js   # 试卷 HTML → 本地真题层（带官方答案）
-    └── import-pastpaper.js    # 纯文本 → 本地真题层（手工）
+    ├── import-pastpaper.js    # 纯文本 → 本地真题层（手工）
+    ├── write-version.js       # CHANGELOG + APP_VERSION → version.json
+    ├── gen-extra-acct.py      # 一次性内容生成器（补充块）
+    └── rename-app.sh / rename-repo.sh / build-windows.sh
 ```
 
 ### 2.2 加载顺序（四段，中间不能插异步）
@@ -97,7 +109,8 @@ accounting-studio/
    → __capture('acct') → __clear()
 3  数学整包（math/curriculum … questions … lang-en … lessons-en）
    → __capture('math') → __clear()
-4  __applySubject()  ← 只把当前学科那一袋放回全局
+4  力学整包（mech/…，同上）→ __capture('mech') → __clear()
+5  __applySubject()  ← 只把当前学科那一袋放回全局
    → i18n-auto.js → i18n-ui.js（与学科无关的词典）
    → app.js → quiz.js → cloud.js → flash.js → i18n.js → onboard.js → update.js
 ```
@@ -113,7 +126,7 @@ accounting-studio/
 |---|---|---|
 | `util.js` | DOM、转义、存储（按学科分前缀）、提示、图标、下载 | 业务逻辑 |
 | `boot-data.js` | 多学科数据的分袋与还原 | 内容 |
-| `app.js` | 路由、14 个视图、状态、设置、皮肤、中英对照渲染 | 判分 |
+| `app.js` | 路由、13 个视图、状态、设置、皮肤、中英对照渲染 | 判分 |
 | `quiz.js` | 出题池、判分、反馈、记忆曲线、错题快照 | 页面框架 |
 | `i18n.js` | 语言切换（数据层 + 文字层）、原文还原 | 内容翻译 |
 | `onboard.js` | 首启选学科与教程 | 教学逻辑 |
@@ -188,7 +201,7 @@ accounting-studio/
 英文来自三处：题目 `en` 字段、`i18n-*` 覆盖层、内容层（`LESSONS_EN` / `I18N_EN`）。翻译与题目分离，改译文不动原题。
 
 **6. 纯英题库是派生的**
-`tools/build-en-bank.js` 把带 `en` 的双语题抽出来换成纯英题，id 加 `-en`，另存一池（会计 564、数学 925）。**双语题一改，必须重跑一次**，否则两池会不一致。
+`tools/build-en-bank.js` 把带 `en` 的双语题抽出来换成纯英题，id 加 `-en`，另存一池（会计 693、数学 1,075、力学 870）。**双语题一改，必须重跑一次**，否则两池会不一致。
 
 **7. 出题池的四道闸**
 冷却（6 小时内不重复）→ 选项打乱（消除答案位置规律）→ 交错抽样（跨章混合）→ 错题回流（到期错题按 1/4 插入）。题库过千后，id 查找走缓存 `Map`、已选题比对走 `Set`。
@@ -228,22 +241,24 @@ accounting-studio/
 
 ---
 
-## 四、内容清单（v3.0.0 实测）
+## 四、内容清单（v3.10.0 实测）
 
-| 项 | 会计 0452 | 数学 0580 |
-|---|---|---|
-| 板块 / 单元 | 7 | 6 |
-| 章 | 27 | 24 |
-| 讲义块 | 227 | 133 |
-| 英文讲义 | 27 章 / 227 块（逐块对齐） | 24 章 / 133 块（逐块对齐） |
-| 术语 | 266（定义 + 英文例句 + 英文考试提示） | 160 |
-| 考点 | 62（中英） | 60（中英） |
-| 公式 | 11 组 / 51 条（中英） | 12 组 / 59 条（中英） |
-| 指令词 | 16（两科共用） | 16 |
-| 双语题 | 681 | 960 |
-| 纯英题（派生） | 564 | 925 |
-| **题库合计** | **1404** | **1885** |
-| 生成式题目 | 计算 / 分录 / 填表 | 暂缺 |
+| 项 | 会计 0452 | 数学 0580 | 力学 9709/4 |
+|---|---|---|---|
+| 板块 / 单元 | 7 | 6 | 3 |
+| 章 | 27 | 24 | 9 |
+| 讲义块 | 227 + 补充 37 = 264 | 133 + 20 = 153 | 56 + 11 = 67 |
+| 英文讲义 | 逐块对齐 | 逐块对齐 | 逐块对齐 |
+| 教学层 | 27 章（teach/acct-1..3） | 24 章（teach/math-1..2） | 9 章（teach/mech） |
+| 术语 | 266 | 160 | 120 |
+| 考点 | 62 | 60 | 45 |
+| 公式 | 11 组 / 51 条 | 12 组 / 59 条 | 8 组 / 45 条 |
+| 指令词 | 16（三科共用） | 16 | 16 |
+| 双语题 | 869 | 1,110 | 870 |
+| 纯英题 | 1,969（含手写英文库） | 1,075（派生） | 870（派生） |
+| **题库合计** | **2,838** | **2,185** | **1,740** |
+| 其中真题 | 1,177 条记录（1,147 道，2026 卷另有 30 条英译副本） | — | — |
+| 生成式题目 | 计算 / 分录 / 填表 | 暂缺 | 暂缺 |
 
 ---
 
@@ -251,14 +266,15 @@ accounting-studio/
 
 ```bash
 # 校验
-node tools/audit-bank.js                    # 全库结构（--local 连本地真题层）
+node tools/audit-bank.js                    # 会计结构（--local 连本地真题层；--math / --mech 查另两科）
 node tools/audit-questions.js data/x.js     # 单文件（并行出题自检）
-node tools/check-bilingual.js               # 英文覆盖率（加 --math 查数学）
-node tools/check-en.js                      # 英文模式残留（加 --math 查数学）
+node tools/check-bilingual.js               # 英文覆盖率（math / mech 各跑一次）
+node tools/check-en.js                      # 英文模式残留（--math / --mech；--book 查书页皮肤）
 node tools/check-i18n.js                    # 对照命中与选项数
+node tools/check-teach.js                   # 60 章教学七要素 + 英文逐块对齐（可带 acct|math|mech）
 
 # 生成
-node tools/build-en-bank.js acct|math       # 重算纯英题库
+node tools/build-en-bank.js acct|math|mech  # 重算纯英题库
 node tools/build-i18n-auto.js               # 重算章节/板块词典
 
 # 出包
@@ -287,7 +303,7 @@ bash tools/build-macos.sh --install         # 再装进 ~/Applications 并写程
 1. **2026 真题没有官方评分标准**：`questions-pastpaper-2026.js` 里 24 道题的答案系推导，解析写了推理链；拿到官方 Mark Scheme 后应以官方为准。
 2. **真题收录是取舍后的**：三卷 105 题去重得 57 道，其中因表格塌陷/多列排版无法脱离原版式复原的约 30 道未收。
 3. **英文内容未做母语审校**：覆盖率与语法、块对齐都过了，但像「术语英文例句」这类由模型撰写的内容，建议抽检后再对外。
-4. **纯英池是派生产物**：改动双语题后若忘记跑 `build-en-bank.js`，英文模式会缺那道题（不会出错，只是少题）。
-5. **数学暂无生成式题目**：会计有计算/分录/填表生成器，数学目前只有静态题。
+4. **纯英池是派生产物**：改动双语题后若忘记跑 `build-en-bank.js acct|math|mech`，英文模式会缺那道题（不会出错，只是少题）。
+5. **数学与力学暂无生成式题目**：只有会计有计算/分录/填表生成器；另两科目前是静态题。
 6. **App 只在本机自签**：`codesign -s -` 临时签名，对外分发需要正式证书；首次打开若被 Gatekeeper 拦，右键 → 打开。
 7. **学科切换靠整页重载**：换来的是数据整包隔离、不串进度；代价是切换瞬间会闪一下白。
