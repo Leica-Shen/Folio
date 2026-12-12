@@ -867,3 +867,33 @@
 @media (max-width: 560px) {
   .miscon-row { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* ---------- 皮肤选择：五张卡片 ---------- */
+.skin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.skin-opt {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color .2s var(--ease), background .2s, transform .2s var(--ease-out);
+}
+.skin-opt b { font-size: .9rem; }
+.skin-opt span { font-size: .72rem; color: var(--text-3); line-height: 1.35; }
+.skin-opt:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+.skin-opt.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-line) inset;
+  background: var(--accent-soft);
+}
+.skin-opt.on b { color: var(--accent); }
+@media (max-width: 620px) { .skin-grid { grid-template-columns: 1fr; } }

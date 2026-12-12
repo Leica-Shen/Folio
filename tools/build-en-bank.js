@@ -77,7 +77,7 @@ Q.forEach(q => {
     paper: q.paper || 'P1',
     level: q.level || 2,
     lang: 'en',
-    source: q.source ? Object.assign({}, q.source, { ref: (q.source.ref || '') + ' · EN' }) : { kind: 'style', ref: '双语题英译' },
+    source: q.source ? Object.assign({}, q.source, { ref: (q.source.ref || '') + ' · EN' }) : { kind: 'style', ref: 'bilingual → EN' },
     stem: q.en.stem,
     explain: q.en.explain || q.explain || ''
   };

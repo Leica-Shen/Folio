@@ -13,7 +13,7 @@
 | 入口 | `index.html` |
 | 运行方式 | 双击 `index.html`，`file://` 直接打开；无需构建、无需服务器、无需联网 |
 | 远程仓库 | `github.com/Leica-Shen/Folio`（public，MIT；旧名 accounting-studio，GitHub 侧已改名，旧链自动跳转） |
-| 当前版本 | `3.10.0`（`assets/app.js` 的 `APP_VERSION`，`tools/write-version.js` 写入 `version.json`） |
+| 当前版本 | `3.12.0`（`assets/app.js` 的 `APP_VERSION`，`tools/write-version.js` 写入 `version.json`） |
 | 发布包（macOS） | `build/Folio-v<版本>-macOS.dmg`、`build/Folio.app`；Windows 为 `build/Folio-v<版本>-Windows.zip` |
 | 已安装 | `~/Applications/Folio.app`（启动台与程序坞可见） |
 | 目录约定 | `data/` 放内容，`assets/` 放引擎与样式，`tools/` 放开发脚本，`desktop/` 放 macOS 外壳 |
@@ -38,6 +38,8 @@ accounting-studio/
 ├── README.md / HANDOVER.md / LICENSE
 ├── preview/                   # 截图
 ├── assets/
+│   ├── skin-retro.css / skin-memphis.css / skin-ascii.css  # 三套新皮肤
+│   ├── motion.css / motion.js  # 交互反馈与动效层
 │   ├── theme.css              # 设计令牌与基础样式
 │   ├── views.css              # 视图组件
 │   ├── ux.css                 # 动效与交互反馈层（只动 transform/opacity/filter）
@@ -243,7 +245,7 @@ accounting-studio/
 
 ---
 
-## 四、内容清单（v3.10.0 实测）
+## 四、内容清单（v3.11.0 实测）
 
 | 项 | 会计 0452 | 数学 0580 | 力学 9709/4 |
 |---|---|---|---|

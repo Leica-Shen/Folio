@@ -73,14 +73,34 @@ const inject = `
     return Object.keys(set);
   }
   var all={}, i=0;
+  function absorb(){ collect().forEach(function(s){all[s]=1;}); }
+  /* 答题界面也要查：只走静态路由会漏掉「作答中」的文案 */
+  function quizFlow(done){
+    location.hash = '#/practice';
+    setTimeout(function(){
+      absorb();
+      var start = document.getElementById('startQuiz');
+      if (!start) return done();
+      start.click();
+      setTimeout(function(){
+        absorb();
+        var opt = document.querySelector('.opt');
+        if (opt) { opt.click(); setTimeout(function(){ absorb(); done(); }, 700); }
+        else done();
+      }, 900);
+    }, 700);
+  }
   function step(){
     if(i>=routes.length){
-      document.getElementById('checkOut').textContent='ENLEFT'+JSON.stringify(Object.keys(all))+'END';
-      document.title='DONE'; return;
+      quizFlow(function(){
+        document.getElementById('checkOut').textContent='ENLEFT'+JSON.stringify(Object.keys(all))+'END';
+        document.title='DONE';
+      });
+      return;
     }
     location.hash=routes[i++];
     setTimeout(function(){
-      collect().forEach(function(s){all[s]=1;});
+      absorb();
       setTimeout(step,280);
     },850);
   }

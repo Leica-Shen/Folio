@@ -16,7 +16,13 @@
     journal: 'Journal entry', table: 'Complete the table', match: 'Matching',
     order: 'Ordering', short: 'Short answer'
   };
-  function isEn() { return !!(session && session.cfg && session.cfg.lang === 'en'); }
+  /* 语言判定：既要看本场配置，也要看全局语言开关。
+     出题池在全局英文模式下会被强制成英文，若这里只看 cfg.lang，
+     就会出现「英文题干 + 中文按钮」的混搭。 */
+  function isEn() {
+    if (window.I18N && window.I18N.isEn()) return true;
+    return !!(session && session.cfg && session.cfg.lang === 'en');
+  }
   function tn(t) { return isEn() ? (TYPE_NAME_EN[t] || t) : (TYPE_NAME[t] || t); }
   function L(en, zh) { return isEn() ? en : zh; }
 
@@ -26,6 +32,16 @@
     table: '把空格填上', match: '左右各点一个，配对', order: '把步骤排成正确顺序',
     short: '自己写，再看参考答案对照'
   };
+  var TYPE_HINT_EN = {
+    mcq: 'Pick the best answer', tf: 'Is the statement true or false?',
+    fill: 'Type the term in the blanks (Chinese or English accepted)',
+    numeric: 'Work out the number — no units needed',
+    journal: 'Build the journal entry: pick accounts, pick Dr/Cr, type the amounts',
+    table: 'Fill in the blank cells', match: 'Click one on each side to pair them',
+    order: 'Put the steps in the correct order',
+    short: 'Write your own answer, then compare with the model answer'
+  };
+  function TH(t) { return isEn() ? (TYPE_HINT_EN[t] || '') : (TYPE_HINT[t] || ''); }
 
   function D() { return window.App.D; }
   function S() { return window.App.S; }
@@ -54,6 +70,12 @@
     m.at = Date.now();
     m.due = Date.now() + Q_INTERVAL[m.box - 1];
     S_.qmem[q.id] = m;
+    /* 上限 800 条：按到期时间淘汰最旧的，避免多年后写满 localStorage */
+    var keys = Object.keys(S_.qmem);
+    if (keys.length > 800) {
+      keys.sort(function (a, b) { return (S_.qmem[a].due || 0) - (S_.qmem[b].due || 0); });
+      keys.slice(0, keys.length - 800).forEach(function (k) { delete S_.qmem[k]; });
+    }
     window.App.save();
   }
   function dueQuestionIds() {
@@ -141,29 +163,15 @@
       all.push(q);
     });
 
-    /* 交错练习：按章分层抽样，避免整组都来自同一章 */
-    if (cfg.interleave) {
-      var buckets = {};
-      all.forEach(function (q) { (buckets[q.ch] = buckets[q.ch] || []).push(q); });
-      var chs = Object.keys(buckets).sort(function () { return Math.random() - 0.5; });
-      var mixed = [], guard = 0;
-      while (mixed.length < all.length && guard++ < 4000) {
-        var alive = false;
-        for (var ci = 0; ci < chs.length; ci++) {
-          var b = buckets[chs[ci]];
-          if (!b.length) continue;
-          alive = true;
-          mixed.push(b.shift());
-          if (mixed.length >= cfg.count * 3) break;
-        }
-        if (!alive) break;
-      }
-      var taken = new Set(mixed);
-      all = mixed.concat(all.filter(function (q) { return !taken.has(q); }));
-    }
+    /* 交错练习放到「选出题之后」再做顺序重排。
+       旧实现先轮转分组，随后又被难度排序与新鲜度排序整段覆盖，
+       最后还打乱一次——复选框实际没有任何效果。 */
 
-    /* 难度自适应：连对 3 题以上优先给更高层级；否则优先 L1–L2 */
-    var target = S().streak >= 3 ? 3 : (S().streak >= 1 ? 2 : 1);
+    /* 难度自适应：连对 3 题以上优先给更高层级；否则优先 L1–L2。
+       S().streak 是连击记录对象（{last, days}），拿它和数字比较恒为 false，
+       自适应于是永远停在 L1。这里改用本场连对的数字 recentStreak。 */
+    var run = Number(S().recentStreak) || 0;
+    var target = run >= 3 ? 3 : (run >= 1 ? 2 : 1);
     all.sort(function (a, b) {
       var da = Math.abs((a.level || 1) - target), db = Math.abs((b.level || 1) - target);
       return da - db || (seenAt(a.id) - seenAt(b.id));
@@ -233,17 +241,44 @@
       picked = U.shuffle(picked).slice(0, cfg.count);
     }
 
+    if (cfg.interleave) picked = interleaveOrder(picked);
+
     markSeen(picked.filter(function (q) { return !q._gen; }).map(function (q) { return q.id; }));
     return picked;
   }
+  /* 交错练习：把选出的题按章轮转重排，尽量不让相邻两题同章。
+     只改顺序、不改题目集合，选择策略（难度、新鲜度、冷却）保持原样。 */
+  function interleaveOrder(list) {
+    var buckets = {}, order = [];
+    list.forEach(function (q) {
+      var k = q.ch;
+      if (!buckets[k]) { buckets[k] = []; order.push(k); }
+      buckets[k].push(q);
+    });
+    if (order.length < 2) return list;
+    U.shuffle(order);
+    var out = [], guard = 0;
+    while (out.length < list.length && guard++ < list.length * 4) {
+      var moved = false;
+      for (var i = 0; i < order.length; i++) {
+        var b = buckets[order[i]];
+        if (!b.length) continue;
+        out.push(b.shift());
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    return out;
+  }
+
   function begin(cfg) {
     var items = poolFor(cfg);
     if (!items.length) {
       var el0 = document.getElementById('quizMount') || document.getElementById('view');
       if (el0) el0.innerHTML = '<div class="empty">' + U.icon('search') +
-        '<div class="empty-title">这个组合暂时没有题目</div>' +
-        '<div class="small muted">换一个题型、把范围改成「全书混合」，或切换题库语种。</div>' +
-        '<div class="mt-16"><a class="btn btn-ghost" href="#/practice">重新选择</a></div></div>';
+        '<div class="empty-title">' + L('No questions for this combination yet', '这个组合暂时没有题目') + '</div>' +
+        '<div class="small muted">' + L('Try another question type, switch the scope to the whole book, or change the question language.', '换一个题型、把范围改成「全书混合」，或切换题库语种。') + '</div>' +
+        '<div class="mt-16"><a class="btn btn-ghost" href="#/practice">' + L('Choose again', '重新选择') + '</a></div></div>';
       return;
     }
     /* 选项顺序在每次出题时打乱：题库里正确答案原来 74% 落在 B，
@@ -281,7 +316,7 @@
       if (r) cls += r.ok ? ' ok' : ' bad';
       else if (i === session.idx) cls += ' cur';
       else cls += ' next';
-      h += '<span class="' + cls + '" title="第 ' + (i + 1) + ' 题"></span>';
+      h += '<span class="' + cls + '" title="' + L('Question ', '第 ') + (i + 1) + L('', ' 题') + '"></span>';
     });
     return h + '</div>';
   }
@@ -292,7 +327,7 @@
       el.classList.add('nudge');
       setTimeout(function () { el.classList.remove('nudge'); }, 360);
     }
-    U.toast(msg || '先填写再提交', 'alert');
+    U.toast(msg || L('Fill something in first', '先填写再提交'), 'alert');
   }
 
   /* 键盘作答：1–4 / A–D 选项，T/F 判断，Enter 下一题 */
@@ -352,10 +387,10 @@
       dotMap() +
       '<div class="quiz-card">' +
       '<div class="row gap-8 mb-8"><span class="q-badge">' + tn(q.type) + '</span>' +
-      '<span class="micro faint">Ch' + q.ch + (q._gen ? ' · 生成题' : '') + '</span>' +
+      '<span class="micro faint">Ch' + q.ch + (q._gen ? ' · ' + L('generated', '生成题') : '') + '</span>' +
       (q.paper ? '<span class="chip chip-outline micro">' + esc(q.paper) + '</span>' : '') +
       (q.source ? '<span class="chip chip-violet micro">' + esc(window.App.srcLabel(q.source)) + '</span>' : '') +
-      '<span class="q-mark">' + (q.marks ? q.marks + ' 分' : '') + '</span></div>' +
+      '<span class="q-mark">' + (q.marks ? q.marks + L(' marks', ' 分') : '') + '</span></div>' +
       '<div id="qBody"></div>' +
       '</div></div>';
 
@@ -379,8 +414,9 @@
     var bi = window.App && window.App.langMode && window.App.langMode() === 'bi';
     var enStem = bi && q.en && q.en.stem
       ? '<div class="q-stem-en">' + inline(q.en.stem) + '</div>' : '';
+    var hint = TH(q.type);
     return '<div class="q-stem">' + inline(s) + '</div>' + enStem +
-      (TYPE_HINT[q.type] && q.type !== 'mcq' ? '<div class="q-sub">' + TYPE_HINT[q.type] + '</div>' : '');
+      (hint && q.type !== 'mcq' ? '<div class="q-sub">' + hint + '</div>' : '');
   }
 
   /* ---------------- per-type input ---------------- */
@@ -407,7 +443,7 @@
 
       case 'tf':
         return '<div class="tf-row" id="optWrap">' +
-          [['对 True', true], ['错 False', false]].map(function (p) {
+          [[L('True', '对 True'), true], [L('False', '错 False'), false]].map(function (p) {
             var cls = 'opt';
             if (done) {
               if (p[1] === q.answer) cls += ' correct';
@@ -422,12 +458,12 @@
         var n = (q.stem.match(/\{\{\d+\}\}/g) || []).length;
         var inputs = '';
         for (var i = 1; i <= n; i++) {
-          inputs += '<div class="fill-row"><span class="micro faint">空 ' + i + '</span>' +
-            '<input class="input fill-in" data-bi="' + i + '" placeholder="填写术语" ' +
+          inputs += '<div class="fill-row"><span class="micro faint">' + L('Blank ', '空 ') + i + '</span>' +
+            '<input class="input fill-in" data-bi="' + i + '" placeholder="' + L('Type the term', '填写术语') + '" ' +
             (done ? 'value="' + esc(answered.vals[i - 1] || '') + '" disabled' : '') +
             ' style="' + (done && answered.detail[i - 1] ? 'border-color:var(--ok)' : (done ? 'border-color:var(--bad)' : '')) + '">' +
             (done ? '<span class="micro ' + (answered.detail[i - 1] ? 'faint' : '') + '" style="color:' + (answered.detail[i - 1] ? 'var(--ok)' : 'var(--bad)') + '">' +
-              (answered.detail[i - 1] ? '对' : '应为 ' + esc(answered.correct[i - 1])) + '</span>' : '') +
+              (answered.detail[i - 1] ? L('correct', '对') : L('expected ', '应为 ') + esc(answered.correct[i - 1])) + '</span>' : '') +
             '</div>';
         }
         return '<div class="mt-12">' + inputs + '</div>' +
@@ -440,7 +476,7 @@
           '<input class="input" id="numIn" style="max-width:190px;text-align:right;font-family:var(--mono)" ' +
           'placeholder="0" value="' + (done ? esc(answered.val) : '') + '"' + (done ? ' disabled' : '') + '>' +
           (q.unit ? '<span class="muted small">' + esc(q.unit) + '</span>' : '') +
-          (done ? '<span class="chip ' + (answered.ok ? 'chip-ok' : 'chip-bad') + '">答案 ' + esc(q.prefix || '') + U.num(q.answer) + '</span>' : '') +
+          (done ? '<span class="chip ' + (answered.ok ? 'chip-ok' : 'chip-bad') + '">' + L('answer ', '答案 ') + esc(q.prefix || '') + U.num(q.answer) + '</span>' : '') +
           '</div>' +
           (done ? '' : '<div class="mt-16"><button class="btn btn-primary" id="submitQ">' + L('Submit answer', '提交答案') + '</button></div>') +
           (done ? feedbackHtml(q, answered.ok) : '');
@@ -469,7 +505,8 @@
     var App = window.App;
     var ch = q.ch;
     var CH = (App.SC && App.SC.CH) || [];
-    var label = CH[ch - 1] ? CH[ch - 1].zh : ('第 ' + ch + ' 章');
+    var node = CH[ch - 1];
+    var label = node ? (isEn() ? (node.en || node.zh) : node.zh) : (L('Chapter ', '第 ') + ch + L('', ' 章'));
     var src = q.source ? '<span class="chip chip-violet micro">' + U.esc(App.srcLabel(q.source)) + '</span>' : '';
     var tip = ok ? L('Next step', '下一步') : L('Go back to', '回去重读');
     return '<div class="fb-next">' + src +
@@ -498,32 +535,32 @@
     }
     if (answered) jState.rows = answered.rows;
     var done = !!answered;
-    var opts = '<option value="">选择科目…</option>' + (q.accounts || []).map(function (a) {
+    var opts = '<option value="">' + L('Choose an account…', '选择科目…') + '</option>' + (q.accounts || []).map(function (a) {
       return '<option value="' + esc(a) + '">' + esc(a) + '</option>';
     }).join('');
 
     var h = '<div class="jtable">' +
-      '<div class="jrow jrow-head"><span></span><span>科目 Account</span><span style="text-align:center">方向</span><span style="text-align:right">金额</span><span></span></div>' +
+      '<div class="jrow jrow-head"><span></span><span>' + L('Account', '科目 Account') + '</span><span style="text-align:center">' + L('Dr / Cr', '方向') + '</span><span style="text-align:right">' + L('Amount', '金额') + '</span><span></span></div>' +
       jState.rows.map(function (r, i) {
         return '<div class="jrow" data-jrow="' + i + '">' +
           '<span class="micro faint">' + (i + 1) + '</span>' +
           '<select class="select acct-sel" data-jsel="' + i + '"' + (done ? ' disabled' : '') + '>' +
           opts.replace('value="' + esc(r.a) + '"', 'value="' + esc(r.a) + '" selected') + '</select>' +
           '<button class="side-pill ' + (r.s === 'dr' ? 'dr' : '') + '" data-jside="' + i + '"' + (done ? ' disabled' : '') + '>' +
-          (r.s === 'dr' ? 'Dr 借' : 'Cr 贷') + '</button>' +
+          (r.s === 'dr' ? L('Dr', 'Dr 借') : L('Cr', 'Cr 贷')) + '</button>' +
           '<input class="jamt" data-jamt="' + i + '" inputmode="decimal" value="' + esc(r.v) + '"' + (done ? ' disabled' : '') + '>' +
           (done ? '<span></span>' : '<button class="jremove" data-jdel="' + i + '">' + icon('x') + '</button>') +
           '</div>';
       }).join('') +
       '</div>';
     if (!done) {
-      h += '<button class="btn btn-ghost btn-sm" id="jAdd">' + icon('plus') + '增加一行</button>' +
+      h += '<button class="btn btn-ghost btn-sm" id="jAdd">' + icon('plus') + L('Add a line', '增加一行') + '</button>' +
         '<div class="jsum" id="jSum"></div>' +
         '<div class="mt-10"><button class="btn btn-primary" id="submitQ">' + L('Submit entries', '提交分录') + '</button></div>';
     } else {
       h += '<div class="jsum">' + jSummary(answered.rows) + '</div>';
-      h += '<div class="mt-16"><div class="micro faint mb-8">参考答案</div>' +
-        '<div class="acct-wrap"><table class="acct"><thead><tr><th>科目</th><th>Dr</th><th>Cr</th></tr></thead><tbody>' +
+      h += '<div class="mt-16"><div class="micro faint mb-8">' + L('Model answer', '参考答案') + '</div>' +
+        '<div class="acct-wrap"><table class="acct"><thead><tr><th>' + L('Account', '科目') + '</th><th>Dr</th><th>Cr</th></tr></thead><tbody>' +
         q.entries.map(function (e) {
           return '<tr><td>' + esc(e.a) + '</td><td class="num">' + (e.s === 'dr' ? U.num(e.v) : '') + '</td>' +
             '<td class="num">' + (e.s === 'cr' ? U.num(e.v) : '') + '</td></tr>';
@@ -539,9 +576,9 @@
       if (r.s === 'dr') dr += v; else cr += v;
     });
     var bal = Math.abs(dr - cr) < 0.005;
-    return '<span>借方合计 <b>' + U.num(dr) + '</b></span>' +
-      '<span>贷方合计 <b>' + U.num(cr) + '</b></span>' +
-      '<span class="' + (bal ? '' : 'bad') + '">' + (bal ? '借贷平衡 ' + icon('check') : '差 ' + U.num(Math.abs(dr - cr))) + '</span>';
+    return '<span>' + L('Total debits', '借方合计') + ' <b>' + U.num(dr) + '</b></span>' +
+      '<span>' + L('Total credits', '贷方合计') + ' <b>' + U.num(cr) + '</b></span>' +
+      '<span class="' + (bal ? '' : 'bad') + '">' + (bal ? L('Balanced', '借贷平衡') + ' ' + icon('check') : L('Out by ', '差 ') + U.num(Math.abs(dr - cr))) + '</span>';
   }
 
   /* ---- table ---- */
@@ -587,21 +624,21 @@
     }
     var st = mState;
     var fin = !!answered || Object.keys(st.done).length === q.pairs.length;
-    var h = '<div class="match-grid mt-12"><div><div class="match-col-h">术语</div><div class="match-col" id="mLeft">' +
+    var h = '<div class="match-grid mt-12"><div><div class="match-col-h">' + L('Term', '术语') + '</div><div class="match-col" id="mLeft">' +
       st.lefts.map(function (p) {
         var cls = 'match-item';
         if (st.done[p.i]) cls += ' done';
         if (st.sel === 'L' + p.i) cls += ' sel';
         return '<button class="' + cls + '" data-ml="' + p.i + '">' + inline(p.t) + '</button>';
       }).join('') + '</div></div>' +
-      '<div><div class="match-col-h">含义</div><div class="match-col" id="mRight">' +
+      '<div><div class="match-col-h">' + L('Meaning', '含义') + '</div><div class="match-col" id="mRight">' +
       st.rights.map(function (p) {
         var cls = 'match-item';
         if (st.done[p.i]) cls += ' done';
         return '<button class="' + cls + '" data-mr="' + p.i + '">' + inline(p.t) + '</button>';
       }).join('') + '</div></div></div>';
     if (fin && answered) h += feedbackHtml(q, answered.ok);
-    else if (fin && !answered) h += '<div class="mt-16"><button class="btn btn-primary" id="submitQ">提交</button></div>';
+    else if (fin && !answered) h += '<div class="mt-16"><button class="btn btn-primary" id="submitQ">' + L('Submit', '提交') + '</button></div>';
     return h;
   }
 
@@ -640,17 +677,17 @@
       (done ? ' disabled' : '') + '>' + (done ? esc(answered.val) : '') + '</textarea>';
     if (!done) h += '<div class="mt-12"><button class="btn btn-primary" id="submitQ">' + L('Submit and view the model answer', '提交，看参考答案') + '</button></div>';
     if (done) {
-      h += '<div class="mt-16"><div class="micro faint mb-8">参考答案（' + (q.marks || 2) + ' 分）</div>' +
+      h += '<div class="mt-16"><div class="micro faint mb-8">' + L('Model answer (', '参考答案（') + (q.marks || 2) + L(' marks)', ' 分）') + '</div>' +
         '<div class="model-answer">' + window.App.rich(q.model) + '</div>';
       if (q.keywords && q.keywords.length) {
         var low = (answered.val || '').toLowerCase();
-        h += '<div class="mt-12"><div class="micro faint mb-8">评分关键词</div><div>' +
+        h += '<div class="mt-12"><div class="micro faint mb-8">' + L('Marking points', '评分关键词') + '</div><div>' +
           q.keywords.map(function (k) {
             var hit = low.indexOf(k.toLowerCase()) >= 0;
             return '<span class="kw' + (hit ? '' : ' miss') + '">' + esc(k) + (hit ? ' ✓' : '') + '</span>';
           }).join('') + '</div></div>';
       }
-      h += '<div class="mt-16 row gap-10"><span class="small muted">对照参考答案，你给自己打几分？</span>' +
+      h += '<div class="mt-16 row gap-10"><span class="small muted">' + L('Compare with the model answer — mark yourself.', '对照参考答案，你给自己打几分？') + '</span>' +
         '<button class="btn btn-ghost btn-sm" data-self="1">' + L('Correct', '算对') + '</button>' +
         '<button class="btn btn-ghost btn-sm" data-self="0">' + L('Incorrect — review again', '算错，再看一遍') + '</button></div>';
     }
@@ -740,7 +777,7 @@
     if (e.target.closest('#jAdd')) {
       if (answered) return;
       clampRows();
-      if (jState.rows.length >= MAX_ROWS) { U.toast('最多 8 行分录'); return; }
+      if (jState.rows.length >= MAX_ROWS) { U.toast(L('At most 8 journal lines', '最多 8 行分录')); return; }
       jState.rows.push({ a: '', s: jState.rows.length % 2 ? 'dr' : 'cr', v: '' });
       redrawBody(); return;
     }
@@ -866,8 +903,8 @@
     if (q.type === 'fill') return { kind: 'text', v: (payload.vals || []).join(' / ') };
     if (q.type === 'numeric') return { kind: 'text', v: payload.val };
     if (q.type === 'journal') return { kind: 'rows', v: (payload.rows || []).filter(function (r) { return r.a; }) };
-    if (q.type === 'match') return { kind: 'text', v: '配对未完成' };
-    if (q.type === 'order') return { kind: 'text', v: '顺序错误' };
+    if (q.type === 'match') return { kind: 'text', v: L('matching not finished', '配对未完成') };
+    if (q.type === 'order') return { kind: 'text', v: L('wrong order', '顺序错误') };
     if (q.type === 'short') return { kind: 'text', v: payload.val };
     return { kind: 'text', v: '' };
   }
@@ -983,7 +1020,7 @@
 
   function doJournal(q) {
     var rows = jState.rows.filter(function (r) { return r.a && String(r.v).trim() !== ''; });
-    if (!rows.length) { shake($('.jtable'), '至少填一行分录'); return; }
+    if (!rows.length) { shake($('.jtable'), L('Fill in at least one line', '至少填一行分录')); return; }
     var exp = q.entries.map(function (e) { return { acct: normText(e.a), side: e.s, amt: Number(e.v) || 0 }; });
     var got = rows.map(function (r) { return { acct: normText(r.a), side: r.s, amt: parseNum(r.v) || 0 }; });
     function sameRow(a, b) {
@@ -999,7 +1036,7 @@
 
   function doTable(q) {
     var inputs = $$('[data-cell]');
-    if (!inputs.some(function (i) { return String(i.value).trim(); })) { shake(inputs[0], '至少填一个空格'); return; }
+    if (!inputs.some(function (i) { return String(i.value).trim(); })) { shake(inputs[0], L('Fill in at least one cell', '至少填一个空格')); return; }
     var vals = [], detail = [], ok = true;
     var ai = 0;
     q.rows.forEach(function (r) {
@@ -1025,9 +1062,16 @@
     finish(q, { ok: ok });
   }
 
+  /* 简答的关键词判分：出现否定词时不计分，避免「折旧不是费用的分配」被判对 */
+  function keywordHits(text, kws) {
+    var t = String(text || '');
+    var neg = /(\bnot\b|\bno\b|\bnever\b|不是|不会|并非|并不|没有|不能)/i.test(t);
+    return (kws || []).filter(function (k) { return t.indexOf(k) >= 0 && !neg; });
+  }
+
   function doShort(q) {
     var val = $('#saIn').value.trim();
-    if (!val) { shake($('#saIn'), '先写几句再提交'); return; }
+    if (!val) { shake($('#saIn'), L('Write something first', '先写几句再提交')); return; }
     // replace current answer in place (no scoring yet)
     var el = mountEl || $('#quizMount');
     var body = $('#qBody');
@@ -1040,6 +1084,9 @@
     session.results[session.idx] = Object.assign({ ok: ok }, payload);
     session.streak = ok ? (session.streak || 0) + 1 : 0;
     session.best = Math.max(session.best || 0, session.streak);
+    /* 把连对情况写进状态，供下一场出题做难度自适应 */
+    var _S = S();
+    _S.recentStreak = session.streak;
 
     /* 记录与模式无关：考试模式答错也进错题本与记忆曲线 */
     window.App.recordAnswer(q.ch, ok);
@@ -1121,7 +1168,7 @@
         return '<div class="stat"><div class="stat-num" style="font-size:1.1rem">' + v.c + '/' + v.n + '</div>' +
           '<div class="stat-label">' + tn(t) + '</div></div>';
       }).join('') + '</div>' +
-      (wrongItems.length ? '<div class="mt-24" style="text-align:left"><div class="micro faint mb-8">做错的题（' + wrongItems.length + '）</div>' +
+      (wrongItems.length ? '<div class="mt-24" style="text-align:left"><div class="micro faint mb-8">' + L('Missed (', '做错的题（') + wrongItems.length + L(')', '）') + '</div>' +
         '<div class="stack gap-8">' + wrongItems.map(function (q) {
           return '<div class="card" style="padding:12px 14px;box-shadow:none">' +
             '<div class="row gap-8 mb-4"><span class="chip chip-outline micro">' + tn(q.type) + '</span>' +
@@ -1146,7 +1193,7 @@
 
     var retryBtn = $('#retryWrongBtn');
     if (retryBtn) retryBtn.addEventListener('click', function () {
-      if (!retryIds.length) { U.toast('本次错题都是生成题，去错题本重练'); return; }
+      if (!retryIds.length) { U.toast(L('All misses this round were generated questions — retry them from the mistake book', '本次错题都是生成题，去错题本重练')); return; }
       var cfg = session.cfg; session = null; window.__quizSession = null;
       begin({ ids: retryIds, count: retryIds.length, mode: 'practice', lang: cfg && cfg.lang });
     });
