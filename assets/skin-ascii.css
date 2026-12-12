@@ -245,3 +245,17 @@ table.acct td.num { color: var(--accent-hover); }
 }
 .skin-tagline::before { content: "> "; color: var(--accent); }
 .skin-tagline::after { content: "_"; animation: ascii-blink 1.05s steps(1) infinite; }
+
+/* 表单控件：与整体方框语言一致 */
+.select, .input, .gloss-search input, .gloss-search, .langbar .seg, .field input, .field select {
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: #05100b;
+  color: var(--text);
+  font-family: var(--mono);
+}
+.select:focus, .input:focus { border-color: var(--accent); outline: none; }
+/* 知识地图的当前节点：深底上必须用亮字 */
+.kmap-node.on, .kmap-node.current, .kmap-node[aria-current] { color: var(--accent); border-color: var(--line-strong); background: rgba(88,255,154,.10); }
+.kmap-node.on *, .kmap-node.current * { color: var(--accent); }
+body { padding-bottom: 30px; }

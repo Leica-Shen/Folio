@@ -120,6 +120,26 @@
   }
   function qOf(id) { return byId().get(id) || null; }
 
+  /* ---- 英文可用性：双语题本身就有 en 字段，英文模式应当能直接用它 ---- */
+  function enEligible(q) {
+    if (!q || !q.en || !q.en.stem) return false;
+    if (q.type === 'mcq') return Array.isArray(q.en.options) && q.en.options.length === (q.options || []).length;
+    if (q.type === 'fill') return Array.isArray(q.en.answers) && q.en.answers.length > 0;
+    return q.type === 'tf' || q.type === 'numeric';
+  }
+  function asEnglish(q) {
+    if (!q || q.lang === 'en') return q;
+    var c = Object.assign({}, q);
+    c.stem = q.en.stem;
+    if (q.en.options) c.options = q.en.options.slice();
+    if (q.en.explain) c.explain = q.en.explain;
+    if (q.en.answers) c.answers = q.en.answers;
+    c.lang = 'en';
+    c._fromBi = true;
+    return c;
+  }
+  window.QuizLang = { eligible: enEligible, asEnglish: asEnglish };
+
   function poolFor(cfg) {
     var Dd = D();
     /* 全站切到英文时，出题池也必须走英文，否则题干会漏出中文 */
@@ -138,7 +158,12 @@
     var now = Date.now();
     function langOk(q) {
       var ql = q.lang || 'zh';
-      if (lang === 'en') return ql === 'en';
+      if (lang === 'en') {
+        if (ql === 'en') return true;
+        if (!enEligible(q)) return false;
+        /* 纯英池里已有 id-en 副本时，不再把双语原题也算一遍 */
+        return !byId().has(q.id + '-en');
+      }
       /* 中文模式默认只出中英对照题；打开开关后，把英文原题（真题层）也放进池子，
          题干保持英文原文——这比假装有中译更诚实，也让可用题量翻倍。 */
       if (ql === 'en') return !!cfg.includeEn && !!(q.source && q.source.kind === 'real');
@@ -276,7 +301,9 @@
   }
 
   function begin(cfg) {
+    var wantEn = (cfg && cfg.lang === 'en') || !!(window.I18N && window.I18N.isEn());
     var items = poolFor(cfg);
+    if (wantEn) items = items.map(asEnglish);
     if (!items.length) {
       var el0 = document.getElementById('quizMount') || document.getElementById('view');
       if (el0) el0.innerHTML = '<div class="empty">' + U.icon('search') +

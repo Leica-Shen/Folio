@@ -92,16 +92,19 @@ func isNewer(_ a: String, _ b: String) -> Bool {
 // ------------------------------------------------------------
 /// 下载进度回调：百分比与 KB/s
 final class ProgressDelegate: NSObject, URLSessionDownloadDelegate {
-    private let report: (Double, Double) -> Void
+    /* pct < 0 表示服务端没给 Content-Length（raw.githubusercontent 常见），
+       此时用已下载字节数报进度，而不是一律显示 0%。 */
+    private let report: (Double, Double, Int64) -> Void
     private var lastBytes: Int64 = 0
     private var lastTime = Date()
-    init(_ report: @escaping (Double, Double) -> Void) { self.report = report }
+    init(_ report: @escaping (Double, Double, Int64) -> Void) { self.report = report }
 
     func urlSession(_ s: URLSession, downloadTask: URLSessionDownloadTask,
                     didWriteData bytesWritten: Int64, totalBytesWritten: Int64,
                     totalBytesExpectedToWrite: Int64) {
-        guard totalBytesExpectedToWrite > 0 else { return }
-        let pct = Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
+        let pct = totalBytesExpectedToWrite > 0
+            ? Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
+            : -1
         let now = Date()
         let dt = now.timeIntervalSince(lastTime)
         var kbs = 0.0
@@ -110,7 +113,7 @@ final class ProgressDelegate: NSObject, URLSessionDownloadDelegate {
             lastBytes = totalBytesWritten
             lastTime = now
         }
-        report(pct, kbs)
+        report(pct, kbs, totalBytesWritten)
     }
 
     func urlSession(_ s: URLSession, downloadTask: URLSessionDownloadTask,
@@ -402,8 +405,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let cfg = URLSessionConfiguration.default
         cfg.timeoutIntervalForRequest = 60
         cfg.timeoutIntervalForResource = 900          // 慢线路要给足时间（15 分钟）
-        let session = URLSession(configuration: cfg, delegate: ProgressDelegate { pct, kbs in
-            self.progress(String(format: "下载中 %.0f%% · %.0f KB/s", pct * 100, kbs))
+        let session = URLSession(configuration: cfg, delegate: ProgressDelegate { pct, kbs, got in
+            if pct >= 0 {
+                self.progress(String(format: "下载中 %.0f%% · %.0f KB/s", pct * 100, kbs))
+            } else {
+                self.progress(String(format: "下载中 %.1f MB · %.0f KB/s", Double(got) / 1048576.0, kbs))
+            }
         }, delegateQueue: nil)
 
         var req = URLRequest(url: urls[index])

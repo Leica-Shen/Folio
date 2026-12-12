@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '3.12.2';
+  var APP_VERSION = '3.13.0';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -462,7 +462,13 @@
   function bookHome() {
     var readCount = CH.filter(function (c) { return isRead(c.no); }).length;
     var next = CH.find(function (c) { return !isRead(c.no); }) || CH[CH.length - 1];
-    var nEn = D.qs.filter(function (q) { return q.lang === 'en'; }).length;
+    /* 英文可用题量 = 纯英池 + 尚未派生、但自带 en 的双语题 */
+    var enIds = {};
+    D.qs.forEach(function (q) { if (q.lang === 'en') enIds[String(q.id).replace(/-en$/, '')] = 1; });
+    var nEn = D.qs.filter(function (q) {
+      if (q.lang === 'en') return true;
+      return window.QuizLang && window.QuizLang.eligible(q) && !enIds[q.id];
+    }).length;
 
     var h = '<div class="view-in book-front">' +
       '<div class="kicker">' + esc(SUBJ.kicker || '') + '</div>' +
@@ -590,8 +596,16 @@
     return Math.round(i18nCount() / t * 100);
   }
 
+  /* 皮肤是「人」的偏好，不是「学科」的进度：存在全局键里，
+     否则切一次学科就被打回默认（旧版正是如此）。 */
   function skinId() {
-    var want = store.get('skin', 'warm');
+    var want = null;
+    try { want = localStorage.getItem('desk.skin'); } catch (e) {}
+    if (!want) {
+      /* 老用户：把当前学科记下的皮肤迁移成全局值 */
+      want = store.get('skin', 'warm');
+      try { localStorage.setItem('desk.skin', want); } catch (e) {}
+    }
     return (window.skinById && window.skinById(want).id) || 'warm';
   }
   function skinMeta() { return (window.skinById && window.skinById(skinId())) || { id: 'warm', css: 'assets/skin-warm.css' }; }
@@ -745,7 +759,9 @@
     $('#skinSeg').addEventListener('click', function (e) {
       var b = e.target.closest('[data-skin]');
       if (!b) return;
-      store.set('skin', b.getAttribute('data-skin'));
+      var picked = b.getAttribute('data-skin');
+      store.set('skin', picked);
+      try { localStorage.setItem('desk.skin', picked); } catch (e) {}
       $$('#skinSeg [data-skin]').forEach(function (x) { x.classList.toggle('on', x === b); });
       applySkin();
       applySkinViews();
@@ -945,7 +961,13 @@
       '<div class="ring" data-ring="' + overall + '" data-big="1"></div>' +
       '</div></div>';
 
-    var nEn = D.qs.filter(function (q) { return q.lang === 'en'; }).length;
+    /* 英文可用题量 = 纯英池 + 尚未派生、但自带 en 的双语题 */
+    var enIds = {};
+    D.qs.forEach(function (q) { if (q.lang === 'en') enIds[String(q.id).replace(/-en$/, '')] = 1; });
+    var nEn = D.qs.filter(function (q) {
+      if (q.lang === 'en') return true;
+      return window.QuizLang && window.QuizLang.eligible(q) && !enIds[q.id];
+    }).length;
     h += '<div class="grid grid-4 mb-32">' +
       statCard(readCount + '<span class="faint" style="font-size:1rem"> / ' + CH.length + '</span>', '已学完章节') +
       statCard(D.terms.length, '中英术语条目') +
@@ -1619,7 +1641,13 @@
     types = types.filter(function (t) { return counts[t] > 0 || hasGen[t] || hasGenEn[t]; });
 
     var nZh = D.qs.filter(function (q) { return (q.lang || 'zh') !== 'en'; }).length;
-    var nEn = D.qs.filter(function (q) { return q.lang === 'en'; }).length;
+    /* 英文可用题量 = 纯英池 + 尚未派生、但自带 en 的双语题 */
+    var enIds = {};
+    D.qs.forEach(function (q) { if (q.lang === 'en') enIds[String(q.id).replace(/-en$/, '')] = 1; });
+    var nEn = D.qs.filter(function (q) {
+      if (q.lang === 'en') return true;
+      return window.QuizLang && window.QuizLang.eligible(q) && !enIds[q.id];
+    }).length;
     var nReal = D.qs.filter(function (x) { return x.source && x.source.kind === 'real'; }).length;
     var nRealEn = D.qs.filter(function (x) { return x.lang === 'en' && x.source && x.source.kind === 'real'; }).length;
     var lang = store.get('quizLang', 'zh');
