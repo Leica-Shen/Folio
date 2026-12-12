@@ -23,7 +23,6 @@
      且从 file:// 打开也能 fetch 到——这是「下载 zip 后仍能检测更新」的关键。 */
   var RAW_VER = 'https://raw.githubusercontent.com/' + REPO + '/main/version.json';
   var RELEASES = 'https://github.com/' + REPO + '/releases/latest';
-  var RAW_VERSION = 'https://raw.githubusercontent.com/' + REPO + '/main/version.json';
 
   function current() {
     return (window.APP_VERSION || '0.0.0');

@@ -13,7 +13,11 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const SUB = process.argv.includes('mech') ? 'mech' : (process.argv.includes('math') ? 'math' : 'acct');
+/* 学科参数写成 math / --math 都认。
+   旧实现只匹配裸词，文档里写的 --math 会被静默忽略、当成会计再跑一遍，
+   于是「三科都过了」其实只查了会计。 */
+const ARGS = process.argv.slice(2).map(a => a.replace(/^--?/, ''));
+const SUB = ARGS.includes('mech') ? 'mech' : (ARGS.includes('math') ? 'math' : 'acct');
 const D = SUB === 'acct' ? path.join(ROOT, 'data') : path.join(ROOT, 'data', SUB);
 
 global.window = global;

@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '3.11.0';
+  var APP_VERSION = '3.12.0';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -63,10 +63,19 @@
   }
   function isRead(no) { return !!S.read[no]; }
 
+  /* 本地日期（YYYY-MM-DD）。toISOString 取的是 UTC 日期，
+     东八区用户在早上 8 点就会「换日」，连击与每日目标会错乱。 */
+  function localDate(ms) {
+    var d = ms == null ? new Date() : new Date(ms);
+    return d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  }
+
   function touchStreak() {
-    var today = new Date().toISOString().slice(0, 10);
+    var today = localDate();
     if (S.streak.last === today) return;
-    var y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    var y = localDate(Date.now() - 864e5);
     S.streak.days = S.streak.last === y ? (S.streak.days || 0) + 1 : 1;
     S.streak.last = today;
   }
@@ -91,7 +100,9 @@
     return { correct: q.correct || 0, total: q.total || 0, rate: q.total ? Math.round(q.correct / q.total * 100) : 0 };
   }
   function recordAnswer(no, ok) {
-    var today = new Date().toISOString().slice(0, 10);
+    var today = localDate();
+    /* 做题也算「今天学过」：否则只刷题不读讲义的人连击永远是 0 */
+    touchStreak();
     if (S.daily.date !== today) { S.daily = { date: today, count: 0, goal: S.daily.goal || 10 }; }
     S.daily.count++;
     var q = S.quiz[no] || (S.quiz[no] = { correct: 0, total: 0 });
@@ -550,7 +561,12 @@
 
   function srcLabel(src) {
     if (!src) return '';
-    return (src.kind === 'real' ? '真题 · ' : '仿真 · ') + (src.ref || src.paper || '');
+    var en = isEnMode();
+    var head = src.kind === 'real' ? (en ? 'Real · ' : '真题 · ') : (en ? 'Practice · ' : '仿真 · ');
+    var ref = src.ref || src.paper || '';
+    /* 派生题的 ref 是中文说明，英文模式换成中性写法 */
+    if (en && /[\u4e00-\u9fff]/.test(ref)) ref = ref.replace(/双语题英译/g, 'bilingual → EN');
+    return head + ref;
   }
 
   /* 标志：摊开的书。tile 用前景色，书页用背景色，深浅色自动反转 */
@@ -574,20 +590,36 @@
     return Math.round(i18nCount() / t * 100);
   }
 
-  function skinId() { return store.get('skin', 'warm'); }
+  function skinId() {
+    var want = store.get('skin', 'warm');
+    return (window.skinById && window.skinById(want).id) || 'warm';
+  }
+  function skinMeta() { return (window.skinById && window.skinById(skinId())) || { id: 'warm', css: 'assets/skin-warm.css' }; }
+
   function applySkin() {
-    var book = skinId() === 'book';
-    var bookLink = document.getElementById('skinBook');
-    if (bookLink) {
-      if (book && !bookLink.getAttribute('href')) bookLink.setAttribute('href', 'assets/skin-book.css');
-      bookLink.disabled = !book;
+    var meta = skinMeta();
+    var id = meta.id;
+    /* 一套皮 = 一个 link；切换只改 href，不叠样式 */
+    var link = document.getElementById('skinTheme');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.id = 'skinTheme';
+      document.head.appendChild(link);
     }
-    if (book && !document.getElementById('skinBook').getAttribute('href')) {
-      var l = document.createElement('link');
-      l.rel = 'stylesheet'; l.href = 'assets/skin-book.css'; l.id = 'skinBookFallback';
-      document.head.appendChild(l);
+    if (link.getAttribute('href') !== meta.css) link.setAttribute('href', meta.css);
+    link.disabled = false;
+    document.documentElement.setAttribute('data-skin', id);
+    /* 经典两套仍允许自定义强调色；新三套的颜色由皮肤自己定 */
+    if (id === 'warm' || id === 'book') applyAccent();
+    else {
+      var root = document.documentElement;
+      ['--accent', '--accent-hover', '--accent-press', '--accent-soft', '--accent-line'].forEach(function (k) {
+        root.style.removeProperty(k);
+      });
     }
-    applyAccent();
+    if (window.Motion) window.Motion.theme(id);
+    document.dispatchEvent(new CustomEvent('skinchange', { detail: id }));
   }
 
   function applySkinViews() {
@@ -609,6 +641,8 @@
   function accentId() { return store.get('accent', 'green'); }
 
   function applyAccent() {
+    /* 新三套皮肤的颜色由皮肤 CSS 自己定，不再叠加强调色 */
+    if (skinId() !== 'warm' && skinId() !== 'book') return;
     var id = accentId();
     var found = ACCENTS.filter(function (x) { return x.id === id; })[0] || ACCENTS[0];
     var root = document.documentElement;
@@ -653,7 +687,6 @@
   }
 
   function openSettings() {
-    var _opened = true;   // 占位：保持签名不变
     var cur = accentId();
     var html = '<div class="sheet-head"><b>外观与名称</b>' +
       '<button class="icon-btn" id="closeSettings" style="margin-left:auto">' + icon('x') + '</button></div>' +
@@ -672,11 +705,18 @@
       '<div class="micro faint mt-8">英文覆盖率：' + i18nCoverage() + '%（' +
       i18nCount() + ' / ' + D.qs.length + ' 道题已有英文对照）</div></div>' +
       '<div class="sheet-sec"><div class="sheet-sec-h">界面风格</div>' +
-      '<div class="seg" id="skinSeg" style="width:100%">' +
-      '<button data-skin="warm" class="' + (skinId() === 'warm' ? 'on' : '') + '" style="flex:1">经典卡片</button>' +
-      '<button data-skin="book" class="' + (skinId() === 'book' ? 'on' : '') + '" style="flex:1">书页排版</button>' +
+      '<div class="skin-grid" id="skinSeg">' +
+      (window.SKINS || []).map(function (sk) {
+        var on = sk.id === skinId();
+        return '<button class="skin-opt' + (on ? ' on' : '') + '" data-skin="' + sk.id + '">' +
+          '<b>' + esc(isEnMode() && sk.en ? sk.en : sk.zh) + '</b>' +
+          '<span>' + esc(isEnMode() && sk.noteEn ? sk.noteEn : sk.note) + '</span>' +
+          '</button>';
+      }).join('') +
       '</div>' +
-      '<div class="micro faint mt-8">经典：侧栏 + 卡片，适合刷题；书页：去壳单栏，适合通读。</div></div>' +
+      '<div class="micro faint mt-8">' + (isEnMode()
+        ? 'Each skin swaps type, colour, shapes and motion — not just a palette.'
+        : '每套皮肤换的是字体、色彩、形状与动效，不只是配色。') + '</div></div>' +
       '<div class="sheet-sec"><div class="sheet-sec-h">强调色</div>' +
       '<div class="swatches" id="swatches">' + ACCENTS.map(function (x) {
         return '<button class="swatch' + (x.id === cur ? ' on' : '') + '" data-acc="' + x.id + '" title="' + x.name + '"' +
@@ -706,7 +746,7 @@
       var b = e.target.closest('[data-skin]');
       if (!b) return;
       store.set('skin', b.getAttribute('data-skin'));
-      $$('#skinSeg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      $$('#skinSeg [data-skin]').forEach(function (x) { x.classList.toggle('on', x === b); });
       applySkin();
       applySkinViews();
       render();
@@ -783,7 +823,7 @@
       '<div class="rail-divider"></div>' +
       '<div class="row" style="justify-content:space-between"><span class="micro faint">今日目标</span>' +
       '<span class="micro tnum" style="font-weight:600">' + Math.min(S.daily.count, S.daily.goal) + ' / ' + S.daily.goal + '</span></div>' +
-      '<div class="bar thin mt-4"><i style="width:' + Math.min(100, Math.round(S.daily.count / S.daily.goal * 100)) + '%;background:var(--ok)"></i></div>' +
+      '<div class="bar thin mt-4"><i style="width:' + Math.min(100, Math.round(S.daily.count / Math.max(1, S.daily.goal) * 100)) + '%;background:var(--ok)"></i></div>' +
       '<div class="row mt-8" style="justify-content:space-between">' +
       '<span class="micro faint">连续 ' + (S.streak.days || 0) + ' 天</span>' +
       (S.daily.count >= S.daily.goal ? '<span class="micro" style="color:var(--ok);font-weight:600">已达成</span>' : '') +
@@ -825,17 +865,24 @@
      Views
      ============================================================ */
   /* ---------- 章末速测（内联 3 题） ---------- */
-  function miniPool(no) {
+  /* 章末速测的题池按章缓存：渲染时抽到的那一组，判分时必须还是那一组。
+     旧实现渲染与点击处理各调用一次 miniPool，两次随机结果不同，
+     于是「看到的是第 3 题，判的是第 1 题」，题面、判分与解析对不上。 */
+  var miniPools = {};
+  function miniPool(no, fresh) {
+    if (!fresh && miniPools[no]) return miniPools[no];
     var wantEn = !!(window.I18N && window.I18N.isEn());
     var pool = D.qs.filter(function (q) {
       if (q.ch !== no || (q.type !== 'mcq' && q.type !== 'tf')) return false;
       return wantEn ? q.lang === 'en' : q.lang !== 'en';
     });
-    return U.shuffle(pool).slice(0, 5);
+    var picked = U.shuffle(pool).slice(0, 5);
+    miniPools[no] = picked;
+    return picked;
   }
 
   function miniQuizHTML(no) {
-    var pool = miniPool(no);
+    var pool = miniPool(no, true);
     if (!pool.length) return '';
     var h = '<div class="miniq mt-32"><div class="miniq-h">' + icon('target') +
       '章末速测 <span class="micro faint">' + pool.length + ' 题 · 点选项即时判分</span>' +
@@ -879,6 +926,9 @@
       '<div class="eyebrow accent">' + esc(SUBJ.kicker || '') + '</div>' +
       '<h1 class="display">' + esc(S_('title', 'titleEn')) + '<br><em>' + esc(S_('titleEm', 'titleEmEn')) + '</em></h1>' +
       '<p class="lead">' + esc(S_('deck', 'deckEn')) + '</p>' +
+      '<p class="skin-tagline">' + esc(isEnMode()
+        ? (skinMeta().taglineEn || '')
+        : (skinMeta().tagline || '')) + '</p>' +
       '<p class="micro faint mt-8">' + (function () {
         var seen = {};
         D.qs.forEach(function (q) { seen[q.type] = 1; });
@@ -1503,6 +1553,7 @@
   }
 
   function doExport(kind) {
+    var slug = String(window.currentSubject || 'acct');
     var ex = exportTerms();
     var items = ex.items, fields = ex.fields;
     if (!items.length) { toast('没有可导出的条目'); return; }
@@ -1513,7 +1564,7 @@
     if (kind === 'csv') {
       var rows = [fields.map(function (f) { return label[f]; })];
       items.forEach(function (t) { rows.push(fields.map(function (f) { return t[f] == null ? '' : t[f]; })); });
-      U.download('accounting-glossary.csv', '\uFEFF' + U.toCSV(rows), 'text/csv');
+      U.download(slug + '-glossary.csv', '\uFEFF' + U.toCSV(rows), 'text/csv');
       toast('已导出 ' + items.length + ' 条 CSV');
       return;
     }
@@ -1527,7 +1578,7 @@
           return String(t[f] == null ? '' : t[f]).replace(/\|/g, '\\|').replace(/\n/g, ' ');
         }).join(' | ') + ' |\n';
       });
-      U.download('accounting-glossary.md', md, 'text/markdown');
+      U.download(slug + '-glossary.md', md, 'text/markdown');
       toast('已导出 Markdown');
       return;
     }
@@ -1537,12 +1588,12 @@
         var back = (t.zhDef || '') + (t.enDef ? '<br><br><i>' + t.enDef + '</i>' : '') + (t.eg ? '<br><br>例：' + t.eg : '');
         return front.replace(/\t/g, ' ') + '\t' + back.replace(/\t/g, ' ');
       }).join('\n');
-      U.download('accounting-anki.txt', tsv, 'text/plain');
+      U.download(slug + '-anki.txt', tsv, 'text/plain');
       toast('已导出 ' + items.length + ' 张 Anki 卡');
       return;
     }
     if (kind === 'json') {
-      U.download('accounting-glossary.json', JSON.stringify(items, null, 2), 'application/json');
+      U.download(slug + '-glossary.json', JSON.stringify(items, null, 2), 'application/json');
       toast('已导出 JSON');
     }
   }
@@ -1667,6 +1718,10 @@
   var TYPENAME = { mcq: '单项选择', tf: '判断对错', fill: '概念填空', numeric: '计算',
     journal: '借贷分录', table: '填表', match: '术语配对', order: '步骤排序', short: '简答' };
 
+  /* 生成题 id 每次都新，无法按 id 重练；判定只写一处，避免口径不一 */
+  var GEN_ID_RE = /^(num|jrn|tbl)-|^(q|en|ex)-[a-z0-9-]*-g\d/;
+  function isRetryable(id) { return !GEN_ID_RE.test(String(id)); }
+
   function wrongEntries() {
     var out = [];
     Object.keys(S.wrong).forEach(function (id) {
@@ -1724,7 +1779,7 @@
 
   VIEWS.wrong = function () {
     var all = wrongEntries();
-    var retryable = all.filter(function (e) { return !e.id.match(/-g\d|num-|jrn-|tbl-/); });
+    var retryable = all.filter(function (e) { return isRetryable(e.id); });
     var h = '<div class="view-in"><div class="spread mb-16"><div>' +
       '<div class="eyebrow accent">错题本</div>' +
       '<h1 class="h1 mb-4">全部错题 · ' + all.length + ' 道</h1>' +
@@ -1761,7 +1816,7 @@
     var list = $('#wrongList');
     var filter = 'all';
     /* 生成题 id 每次不同，无法按 id 重练；只取题库里的静态题 */
-    var retryable = all.filter(function (e) { return !/^(num|jrn|tbl)-|^(q|en|ex)-[a-z0-9-]*-g\d/.test(e.id); });
+    var retryable = all.filter(function (e) { return isRetryable(e.id); });
 
     function paint() {
       var items = all.filter(function (e) { return filter === 'all' || String(e.s.ch) === String(filter); });
@@ -2342,7 +2397,12 @@
     var b = $('#resetAll');
     if (b) b.addEventListener('click', function () {
       if (!confirm('确定清空所有学习记录？此操作不可撤销。')) return;
-      store.del('state'); S = Object.assign({}, DEFAULT_STATE); renderRail(); render();
+      store.del('state');
+      /* 深拷贝并回挂 window.App.S：只重绑局部变量的话，
+         quiz.js 通过 App.S 拿到的还是旧对象，清空会被下一次作答写回来。 */
+      S = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      window.App.S = S;
+      renderRail(); render();
       toast('已清空');
     });
   }

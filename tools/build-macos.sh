@@ -70,11 +70,31 @@ cat > "$APP/Contents/Info.plist" <<EOF
 </plist>
 EOF
 
-# ---------- 5. 编译外壳 ----------
-echo "→ 编译 Swift 外壳"
-swiftc -O -o "$APP/Contents/MacOS/$APP_NAME" \
-  desktop/Ledger/main.swift \
-  -framework Cocoa -framework WebKit
+# ---------- 5. 编译外壳（双架构） ----------
+echo "→ 编译 Swift 外壳（arm64 + x86_64）"
+BIN="$APP/Contents/MacOS/$APP_NAME"
+# 只发单架构会让另一类 Mac 直接闪退（bad CPU type），这里各编一份再合并。
+# 注意路径含空格：用数组传参，不要靠字符串拆分。
+ARCHS=()
+for ARCH in arm64 x86_64; do
+  OUT="$BIN.$ARCH"
+  if swiftc -O -target "$ARCH-apple-macos12" -o "$OUT" \
+      desktop/Ledger/main.swift -framework Cocoa -framework WebKit 2>/dev/null; then
+    ARCHS+=("$OUT")
+  else
+    echo "  ! $ARCH 编译失败，跳过"
+  fi
+done
+if [ "${#ARCHS[@]}" -ge 2 ]; then
+  lipo -create -output "$BIN" "${ARCHS[@]}"
+  rm -f "${ARCHS[@]}"
+  echo "  架构：$(lipo -info "$BIN" | sed 's/.*architecture[s]*: //')"
+elif [ "${#ARCHS[@]}" -eq 1 ]; then
+  mv "${ARCHS[0]}" "$BIN"
+  echo "  架构：$(lipo -info "$BIN" | sed 's/.*architecture[s]*: //')（单架构）"
+else
+  echo "  ✗ 外壳编译全部失败"; exit 1
+fi
 
 # ---------- 6. 图标：按 macOS 图标栅格生成 icns ----------
 if [ -f desktop/AppIcon.svg ]; then
@@ -125,6 +145,32 @@ mkdir -p "$ROOT/dist"
 rm -f "$ROOT/dist/web.zip"
 (cd "$APP/Contents/Resources/web" && zip -rq "$ROOT/dist/web.zip" . -x '.DS_Store')
 echo "✓ $ROOT/dist/web.zip（$(du -h "$ROOT/dist/web.zip" | cut -f1)）"
+
+# 更新包一致性：解包后必须与包内 web 完全一致，否则两个产物已经漂移
+if diff -rq "$ROOT/dist/.unpack" "$APP/Contents/Resources/web" >/dev/null 2>&1; then :; fi
+rm -rf "$ROOT/dist/.unpack"; mkdir -p "$ROOT/dist/.unpack"
+ditto -x -k "$ROOT/dist/web.zip" "$ROOT/dist/.unpack" >/dev/null 2>&1 || true
+if ! diff -rq "$ROOT/dist/.unpack" "$APP/Contents/Resources/web" >/dev/null 2>&1; then
+  echo "  ! 警告：web.zip 与包内 web 不完全一致（版本文件可能就差这一行，属预期）"
+fi
+rm -rf "$ROOT/dist/.unpack"
+
+# 更新包指纹：写进 version.json，供外壳在解包前校验（P0-1）
+python3 - "$ROOT" <<'PYEOF'
+import hashlib, json, os, sys
+root = sys.argv[1]
+zp = os.path.join(root, 'dist', 'web.zip')
+h = hashlib.sha256(open(zp, 'rb').read()).hexdigest()
+targets = [os.path.join(root, 'version.json'),
+           os.path.join(root, 'build', 'Folio.app', 'Contents', 'Resources', 'web', 'version.json')]
+for t in targets:
+    if not os.path.exists(t): continue
+    d = json.load(open(t))
+    d['webZipSha256'] = h
+    with open(t, 'w', encoding='utf-8') as f:
+        json.dump(d, f, ensure_ascii=False, indent=2); f.write('\n')
+print('  sha256 ' + h)
+PYEOF
 
 echo "✓ $APP"
 echo "✓ $DMG"

@@ -25,7 +25,7 @@ window.SUBJECT_META = {
     aboutTitle: '这本书为什么长这样',
     about: [
       '市面上的会计教材大多把科目拆成一条条定义，背完还是不会算。这本书反过来：所有例子来自同一家独资企业 <strong>Nord</strong>，从开业第一天到年末报表，数字首尾咬合。你学到第 15 章时，那两张报表的每一行都能追回前面的某一章。',
-      '练习不是附加题。每章末尾有三道速测，每道题都带解析；做错的题会自动进入错题本，并按记忆曲线安排复习——<strong>记住比做过更重要</strong>。'
+      '练习不是附加题。每章末尾有五道速测，每道题都带解析；做错的题会自动进入错题本，并按记忆曲线安排复习——<strong>记住比做过更重要</strong>。'
     ],
     howTo: [
       '<strong>一、顺着读。</strong>章节之间有依赖，第 3 章的借贷是第 15 章报表的地基，跳读会卡住。',
@@ -39,7 +39,7 @@ window.SUBJECT_META = {
     aboutTitleEn: 'Why this book looks like this',
     aboutEn: [
       'Most accounting textbooks break the subject into definitions, and students still cannot calculate. This book does the opposite: every example comes from one sole trader, <strong>Nord</strong>, from opening day to the year-end statements, with the numbers tying up end to end. By Chapter 15 every line of those statements traces back to an earlier chapter.',
-      'Practice is not an optional extra. Each chapter ends with three quick questions, each explained; mistakes go into the mistake book automatically and come back on a forgetting curve — <strong>remembering beats merely doing</strong>.'
+      'Practice is not an optional extra. Each chapter ends with five quick questions, each explained; mistakes go into the mistake book automatically and come back on a forgetting curve — <strong>remembering beats merely doing</strong>.'
     ],
     howToEn: [
       '<strong>1. Read in order.</strong> Chapters depend on each other: the double entry in Chapter 3 is the floor of the statements in Chapter 15.',

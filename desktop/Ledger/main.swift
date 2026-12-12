@@ -10,6 +10,7 @@
 // ============================================================
 import Cocoa
 import WebKit
+import CryptoKit
 
 let APP_NAME = "Desk"
 let REPO = "Leica-Shen/Folio"
@@ -19,6 +20,27 @@ let RAW_VER = "https://raw.githubusercontent.com/\(REPO)/main/version.json"
 /// 只含网页本体的压缩包（约 4–6 MB）。整个仓库 zip 有几十 MB，
 /// 国内线路实测只有 ~32 KB/s，会让人以为「卡在下载中」。
 let RAW_WEB = "https://raw.githubusercontent.com/\(REPO)/main/dist/web.zip"
+
+/// 下载包的 sha256，用于解包前校验（P0-1）。
+/// 没有校验时，改写 raw 上的 zip 就能往任何一个已装的 App 里注入任意 JS。
+func sha256Hex(_ url: URL) -> String? {
+    guard let data = try? Data(contentsOf: url) else { return nil }
+    let digest = SHA256.hash(data: data)
+    return digest.map { String(format: "%02x", $0) }.joined()
+}
+
+/// 从仓库根目录的 version.json 取 web.zip 的指纹
+func fetchExpectedSha(_ done: @escaping (String?) -> Void) {
+    var req = URLRequest(url: URL(string: RAW_VER)!)
+    req.timeoutInterval = 10
+    req.cachePolicy = .reloadIgnoringLocalCacheData
+    URLSession.shared.dataTask(with: req) { data, _, _ in
+        guard let data = data,
+              let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let sha = j["webZipSha256"] as? String, !sha.isEmpty else { done(nil); return }
+        done(sha)
+    }.resume()
+}
 
 struct Release {
     let tag: String
@@ -345,21 +367,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                ③ api zipball（会计入每小时 60 次配额，仅作兜底） */
             let zip = RAW_WEB + "?t=" + String(Int(Date().timeIntervalSince1970))
             guard let url = URL(string: zip) else { self.reportFail("找不到下载地址"); return }
-            self.progress("下载中 0%")
-            let cands = [url,
-                         URL(string: "https://codeload.github.com/\(REPO)/zip/refs/tags/\(name)")!,
-                         URL(string: "https://api.github.com/repos/\(REPO)/zipball/\(name)")!]
-            self.download(cands, index: 0, attempt: 1) { tmp in
-                guard let tmp = tmp else { return }
-                /* URLSession 的临时文件在回调返回后会被删掉，先搬到固定位置 */
-                let stable = supportDir().appendingPathComponent("incoming.zip")
-                try? FileManager.default.removeItem(at: stable)
-                guard (try? FileManager.default.copyItem(at: tmp, to: stable)) != nil else {
-                    self.reportFail("下载完成但无法保存临时文件（磁盘空间不足？）")
-                    return
+            self.progress("校验准备")
+            fetchExpectedSha { expect in
+                self.progress("下载中 0%")
+                let cands = [url,
+                             URL(string: "https://codeload.github.com/\(REPO)/zip/refs/tags/\(name)")!,
+                             URL(string: "https://api.github.com/repos/\(REPO)/zipball/\(name)")!]
+                self.download(cands, index: 0, attempt: 1) { tmp in
+                    guard let tmp = tmp else { return }
+                    /* URLSession 的临时文件在回调返回后会被删掉，先搬到固定位置 */
+                    let stable = supportDir().appendingPathComponent("incoming.zip")
+                    try? FileManager.default.removeItem(at: stable)
+                    guard (try? FileManager.default.copyItem(at: tmp, to: stable)) != nil else {
+                        self.reportFail("下载完成但无法保存临时文件（磁盘空间不足？）")
+                        return
+                    }
+                    /* 只校验主源（raw 的 web.zip）。降级到 codeload/api 拿到的是整仓 zip，
+                       结构不同，不适用同一指纹，因此不做该项校验。 */
+                    self.progress("解包中")
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        self.unpackAndSwap(stable, expectSha: expect)
+                    }
                 }
-                self.progress("解包中")
-                DispatchQueue.global(qos: .userInitiated).async { self.unpackAndSwap(stable) }
             }
         }
     }
@@ -396,8 +425,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         task.resume()
     }
 
-    func unpackAndSwap(_ zip: URL) {
+    func unpackAndSwap(_ zip: URL, expectSha: String?) {
         progress("解包中")
+        /* 先验指纹再动手：不匹配的包连解都不解 */
+        if let expect = expectSha {
+            guard let got = sha256Hex(zip) else { reportFail("无法读取下载包，已取消"); return }
+            if got.lowercased() != expect.lowercased() {
+                reportFail("更新包校验失败（指纹不符），已取消安装。\n期望 \(expect.prefix(12))… 实际 \(got.prefix(12))…")
+                return
+            }
+        }
         let fm = FileManager.default
         let work = supportDir().appendingPathComponent("incoming", isDirectory: true)
         try? fm.removeItem(at: work)

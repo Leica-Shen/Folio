@@ -16,9 +16,9 @@
 <link rel="stylesheet" href="assets/theme.css">
 <link rel="stylesheet" href="assets/views.css">
 <link rel="stylesheet" href="assets/ux.css">
-<link rel="stylesheet" href="assets/skin-warm.css" id="skinWarm">
-<!-- 书页皮肤按需加载：默认不加载，切换时动态注入 -->
-<link rel="stylesheet" href="" id="skinBook" disabled>
+<link rel="stylesheet" href="assets/motion.css">
+<!-- 皮肤：单一 link，applySkin() 只改 href，五套皮互不叠加 -->
+<link rel="stylesheet" href="assets/skin-warm.css" id="skinTheme">
 </head>
 <body>
 <div class="app">
@@ -31,6 +31,7 @@
 
 <!-- 1. core -->
 <script src="assets/util.js"></script>
+<script src="data/skins.js"></script>
 <script src="data/subjects.js"></script>
 <script src="assets/boot-data.js"></script>
 
@@ -153,6 +154,7 @@
 <script src="assets/flash.js"></script>
 <script src="assets/i18n.js"></script>
 <script src="assets/onboard.js"></script>
+<script src="assets/motion.js"></script>
 <script src="assets/update.js"></script>
 
 <script>
