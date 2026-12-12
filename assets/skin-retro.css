@@ -264,3 +264,7 @@ table.acct tr:hover td { background: rgba(255,62,165,.06); }
   padding: 8px 10px;
 }
 .select:focus, .input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 18px -6px rgba(255,62,165,.8); }
+
+/* 首启教程：斜切角与霓虹描边 */
+.ob-card { border: 1px solid rgba(53,230,255,.4); border-radius: 0; background: rgba(27,12,48,.9); }
+.ob-card.is-on, .ob-card.on { border-color: var(--accent); box-shadow: 0 0 30px -8px rgba(255,62,165,.8); }

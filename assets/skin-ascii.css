@@ -259,3 +259,7 @@ table.acct td.num { color: var(--accent-hover); }
 .kmap-node.on, .kmap-node.current, .kmap-node[aria-current] { color: var(--accent); border-color: var(--line-strong); background: rgba(88,255,154,.10); }
 .kmap-node.on *, .kmap-node.current * { color: var(--accent); }
 body { padding-bottom: 30px; }
+
+/* 首启教程：方框与提示符 */
+.ob-card { border: 1px solid var(--line); border-radius: 0; background: #06100c; }
+.ob-card.is-on, .ob-card.on { border-color: var(--accent); background: rgba(88,255,154,.07); }

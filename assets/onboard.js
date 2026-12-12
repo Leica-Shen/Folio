@@ -85,8 +85,11 @@
 
       '<section class="ob-page" data-page="0">' +
       '<div class="ob-eyebrow">' + T('第一步 · 选一门功课', 'Step 1 · Pick a subject') + '</div>' +
-      '<h2 class="ob-title">' + T('Folio上有两门课，先选一门。', 'Two subjects on this desk — pick one to start.') + '</h2>' +
-      '<p class="ob-sub">' + T('随时可以在顶栏切换，两门课的进度各自独立，不会串。', 'You can switch anytime from the top bar. Progress is kept separately for each.') + '</p>' +
+      '<h2 class="ob-title">' + (function () {
+        var n = (window.SUBJECT_ORDER || ['acct']).length;
+        return T('Folio 上有 ' + n + ' 门课，先选一门。', 'There are ' + n + ' subjects on this desk — pick one to start.');
+      })() + '</h2>' +
+      '<p class="ob-sub">' + T('随时可以在顶栏切换，每门课的进度各自独立，不会串。', 'You can switch anytime from the top bar. Progress is kept separately for each subject.') + '</p>' +
       '<div class="ob-cards">' + cards + '</div>' +
       '</section>' +
 
