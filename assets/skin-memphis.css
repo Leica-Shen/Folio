@@ -245,3 +245,13 @@ table.acct tbody tr:nth-child(2n) td { background: #fff2d6; }
 .bi-en, .bi-inline { line-height: 1.65; letter-spacing: .01em; text-shadow: none; opacity: .82; }
 /* 内容区垫一层半透明纸，避免网点从字里透出来 */
 .main { background: rgba(255,253,246,.9); }
+
+/* 表单控件：粗描边 + 硬阴影，与卡片同一套语言 */
+.select, .input, .gloss-search input {
+  border: 2px solid #141414;
+  border-radius: 12px;
+  background: #fffdf6;
+  box-shadow: 2px 2px 0 #141414;
+  padding: 8px 10px;
+}
+.select:focus, .input:focus { outline: none; box-shadow: 3px 3px 0 #ff3b30; }
