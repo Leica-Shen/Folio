@@ -138,7 +138,11 @@
     var now = Date.now();
     function langOk(q) {
       var ql = q.lang || 'zh';
-      return lang === 'en' ? ql === 'en' : ql !== 'en';
+      if (lang === 'en') return ql === 'en';
+      /* 中文模式默认只出中英对照题；打开开关后，把英文原题（真题层）也放进池子，
+         题干保持英文原文——这比假装有中译更诚实，也让可用题量翻倍。 */
+      if (ql === 'en') return !!cfg.includeEn && !!(q.source && q.source.kind === 'real');
+      return true;
     }
 
     /* 错题本模式：只取错题，按错得多的优先 */

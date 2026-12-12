@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '3.12.0';
+  var APP_VERSION = '3.12.1';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -1621,6 +1621,7 @@
     var nZh = D.qs.filter(function (q) { return (q.lang || 'zh') !== 'en'; }).length;
     var nEn = D.qs.filter(function (q) { return q.lang === 'en'; }).length;
     var nReal = D.qs.filter(function (x) { return x.source && x.source.kind === 'real'; }).length;
+    var nRealEn = D.qs.filter(function (x) { return x.lang === 'en' && x.source && x.source.kind === 'real'; }).length;
     var lang = store.get('quizLang', 'zh');
 
     var EN = isEnMode();
@@ -1695,6 +1696,10 @@
       '</div>' +
       '<div class="row gap-10 mt-20">' +
       '<label class="chk" style="height:36px"><input type="checkbox" id="quizInterleave" checked><span>' + T.interleave + '</span></label>' +
+      (nRealEn ? '<label class="chk" style="height:36px"><input type="checkbox" id="quizIncludeEn"' +
+        (store.get('includeEnReal', false) ? ' checked' : '') + '><span>' + (isEnMode()
+          ? 'Include English-only past papers (' + nRealEn + ')'
+          : '包含英文原题（真题 ' + nRealEn + ' 道，无中文译文）') + '</span></label>' : '') +
       '<button class="btn btn-primary" id="startQuiz">' + icon('target') + T.start + '</button>' +
       '<button class="btn btn-ghost" id="startWrong">' + T.wrongBook + '</button>' +
       '</div></div>';
@@ -2372,9 +2377,11 @@
       var type = $('#quizType').value;
       var count = parseInt($('#quizCount').value, 10);
       var mode = $('#quizMode').value;
+      if ($('#quizIncludeEn')) store.set('includeEnReal', $('#quizIncludeEn').checked);
       window.Quiz.begin({
         ch: ch, type: type, count: count, mode: mode, wrong: false, lang: currentLang(),
         src: $('#quizSrc') ? $('#quizSrc').value : 'all',
+        includeEn: $('#quizIncludeEn') ? $('#quizIncludeEn').checked : false,
         interleave: ch === 0 && $('#quizInterleave') && $('#quizInterleave').checked
       });
     });
