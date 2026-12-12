@@ -250,3 +250,7 @@ table.acct tr:hover td { background: rgba(255,62,165,.06); }
   opacity: .9;
 }
 .skin-tagline::before { content: "// "; color: var(--ok); }
+
+/* 内容区压暗一层，星点不从字里透出 */
+.main { background: linear-gradient(180deg, rgba(13,6,24,.62), rgba(13,6,24,.72)); }
+.bi-en, .bi-inline { opacity: .8; }
