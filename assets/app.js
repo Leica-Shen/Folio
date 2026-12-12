@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '3.13.0';
+  var APP_VERSION = '3.13.1';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -598,13 +598,23 @@
 
   /* 皮肤是「人」的偏好，不是「学科」的进度：存在全局键里，
      否则切一次学科就被打回默认（旧版正是如此）。 */
+  /* 全局键统一用 JSON 编码，避免「写裸串、读 JSON」错位 */
+  function skinGet() {
+    try {
+      var raw = localStorage.getItem('desk.skin');
+      if (raw == null) return null;
+      try { return JSON.parse(raw); } catch (e) { return raw; }
+    } catch (e) { return null; }
+  }
+  function skinSet(v) {
+    try { localStorage.setItem('desk.skin', JSON.stringify(v)); } catch (e) {}
+  }
   function skinId() {
-    var want = null;
-    try { want = localStorage.getItem('desk.skin'); } catch (e) {}
+    var want = skinGet();
     if (!want) {
       /* 老用户：把当前学科记下的皮肤迁移成全局值 */
       want = store.get('skin', 'warm');
-      try { localStorage.setItem('desk.skin', want); } catch (e) {}
+      skinSet(want);
     }
     return (window.skinById && window.skinById(want).id) || 'warm';
   }
@@ -633,6 +643,9 @@
       });
     }
     if (window.Motion) window.Motion.theme(id);
+    /* 新三套皮肤自己决定明暗，顶栏的深浅切换对它们没有意义，直接隐藏 */
+    var tb = document.getElementById('themeBtn');
+    if (tb) tb.style.display = (id === 'warm' || id === 'book') ? '' : 'none';
     document.dispatchEvent(new CustomEvent('skinchange', { detail: id }));
   }
 
@@ -761,7 +774,7 @@
       if (!b) return;
       var picked = b.getAttribute('data-skin');
       store.set('skin', picked);
-      try { localStorage.setItem('desk.skin', picked); } catch (e) {}
+      skinSet(picked);
       $$('#skinSeg [data-skin]').forEach(function (x) { x.classList.toggle('on', x === b); });
       applySkin();
       applySkinViews();
@@ -2521,6 +2534,10 @@
     if (host) host.innerHTML = renderTopbar();
     // rebind
     var s = $('#searchBtn'); if (s) s.addEventListener('click', openSearch);
+    /* 语言开关由 i18n.js 注入，顶栏 innerHTML 一换就没了，必须让它补回 */
+    if (window.I18N && window.I18N.paint) window.I18N.paint();
+    var thb = document.getElementById('themeBtn');
+    if (thb) thb.style.display = (skinId() === 'warm' || skinId() === 'book') ? '' : 'none';
     var sb = $('#settingsBtn'); if (sb) sb.addEventListener('click', openSettings);
     var tb = $('#themeBtn'); if (tb) tb.addEventListener('click', function () {
       var cur = document.documentElement.getAttribute('data-theme');

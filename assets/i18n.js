@@ -360,6 +360,7 @@
 
   window.I18N = {
     boot: boot, set: set, toggle: toggle, lang: lang, isEn: isEn,
+    paint: paintSwitcher,   /* 顶栏重绘后把「中/EN」按钮补回去 */
     apply: applyText, translate: translate,
     stats: function () {
       return { dict: Object.keys(dict).length, pats: pats.length };

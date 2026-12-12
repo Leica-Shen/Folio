@@ -255,3 +255,9 @@ table.acct tbody tr:nth-child(2n) td { background: #fff2d6; }
   padding: 8px 10px;
 }
 .select:focus, .input:focus { outline: none; box-shadow: 3px 3px 0 #ff3b30; }
+
+/* 首启教程的卡片也要是孟菲斯：粗描边 + 硬阴影 + 选中态 */
+.ob-card { border: 3px solid #141414; border-radius: 18px; box-shadow: var(--sh-1); background: #fffdf6; }
+.ob-card:hover { transform: translate(-2px,-2px); box-shadow: var(--sh-2); }
+.ob-card.is-on, .ob-card.on { border-color: #141414; background: #ffe3df; box-shadow: 4px 4px 0 #ff3b30; }
+.ob-card-name, .ob-title { font-family: Georgia, serif; font-weight: 800; }
