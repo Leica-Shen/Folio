@@ -240,3 +240,8 @@ table.acct tbody tr:nth-child(2n) td { background: #fff2d6; }
   font-size: .78rem;
   transform: rotate(-1.2deg);
 }
+
+/* 英文影子：锁定行高与字距，避免与小字号衬线回退打架 */
+.bi-en, .bi-inline { line-height: 1.65; letter-spacing: .01em; text-shadow: none; opacity: .82; }
+/* 内容区垫一层半透明纸，避免网点从字里透出来 */
+.main { background: rgba(255,253,246,.9); }
