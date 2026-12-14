@@ -9,7 +9,7 @@
 
 | 项 | 值 |
 |---|---|
-| 根目录 | ` ./` |
+| 根目录 | `./` |
 | 入口 | `index.html` |
 | 运行方式 | 双击 `index.html`，`file://` 直接打开；无需构建、无需服务器、无需联网 |
 | 远程仓库 | `github.com/Leica-Shen/Folio`（public，MIT；旧名 accounting-studio，GitHub 侧已改名，旧链自动跳转） |

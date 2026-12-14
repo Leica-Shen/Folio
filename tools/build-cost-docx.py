@@ -18,7 +18,7 @@ from docx.enum.section import WD_SECTION
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
-OUT = " ./docs/Folio 项目消耗报告 2026-12-11.docx"
+OUT = os.path.join(os.path.dirname(__file__), "..", "docs", "Folio 项目消耗报告 2026-12-11.docx")
 
 INK = RGBColor(0x1F, 0x2A, 0x24)
 MUTED = RGBColor(0x5A, 0x66, 0x60)
