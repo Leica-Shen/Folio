@@ -6,8 +6,8 @@ name: Release
 # 这样仓库本身不存二进制（build/ 仍在 .gitignore 里），但 Release 页面有包。
 
 on:
-  push:
-    tags: ['v*']
+  # 只在手动触发：仓库所属账号目前没有 macOS 分钟数，tag 自动发布会 1 秒被取消。
+  # 有分钟数（或自托管 runner）后，把 push: tags 放开即可。
   workflow_dispatch:
 
 permissions:
