@@ -14,7 +14,7 @@
 | 运行方式 | 双击 `index.html`，`file://` 直接打开；无需构建、无需服务器、无需联网 |
 | 远程仓库 | `github.com/Leica-Shen/Folio`（public，MIT；旧名 accounting-studio，GitHub 侧已改名，旧链自动跳转） |
 | 当前版本 | `3.12.0`（`assets/app.js` 的 `APP_VERSION`，`tools/write-version.js` 写入 `version.json`） |
-| 发布包（macOS） | `build/Folio-v<版本>-macOS.dmg`、`build/Folio.app`；Windows 为 `build/Folio-v<版本>-Windows.zip` |
+| 发布包（macOS） | 本机 `build/Folio-v<版本>-macOS.dmg`（`build/` 已 gitignore，**不在仓库里**）；打 tag 后由 `.github/workflows/release.yml` 在 Actions 里构建并挂到 GitHub Releases |
 | 已安装 | `~/Applications/Folio.app`（启动台与程序坞可见） |
 | 目录约定 | `data/` 放内容，`assets/` 放引擎与样式，`tools/` 放开发脚本，`desktop/` 放 macOS 外壳 |
 

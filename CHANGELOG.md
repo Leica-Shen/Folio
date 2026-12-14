@@ -3,6 +3,12 @@
 > 每个版本三条以内说清「这次改了什么」。`tools/write-version.js` 会把最新一节写进 `version.json` 的 `notes`，
 > 网页与桌面端的「检查更新」就靠它告诉用户这次更新的大致内容。
 
+## 3.13.2 — 2026-12-12
+
+- 发布渠道：新增 `.github/workflows/release.yml`，打 tag 即由 Actions 构建通用二进制 DMG 与 `web.zip` 并挂到 GitHub Releases（此前仓库里根本没有 DMG，`build/` 被 gitignore）
+- 未知路由不再静默停在原 hash：回落首页并把地址栏规范化
+- README / HANDOVER 写明「DMG 在 Releases，不在仓库」
+
 ## 3.13.1 — 2026-12-12
 
 - 修「点深色/浅色切换后语言开关消失」：顶栏重绘会抹掉 i18n 注入的「中/EN」按钮，改为重绘后自动补回

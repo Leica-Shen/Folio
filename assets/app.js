@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '3.13.1';
+  var APP_VERSION = '3.13.2';
   window.APP_VERSION = APP_VERSION;
   var U = window.U;
   var $ = U.$, $$ = U.$$, esc = U.esc, inline = U.inline, num = U.num,
@@ -2326,6 +2326,11 @@
 
   function render() {
     var r = U.parseHash();
+    /* 未知路由：回到首页并把地址栏改干净，别留一个打不开的 hash */
+    if (!VIEWS[r.view]) {
+      r = { view: 'home', param: null, query: {} };
+      try { history.replaceState(null, '', '#/home'); } catch (e) { location.hash = '#/home'; }
+    }
     var fn = VIEWS[r.view] || VIEWS.home;
     var host = $('#view');
     try {

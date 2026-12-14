@@ -1,0 +1,50 @@
+name: Release
+
+# 打 tag 就自动出包并挂到 Release：
+#   · build/Folio-v<版本>-macOS.dmg   —— 给人下载安装
+#   · dist/web.zip                    —— 给 App 内的「检查更新」下载
+# 这样仓库本身不存二进制（build/ 仍在 .gitignore 里），但 Release 页面有包。
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 版本自检
+        run: |
+          V=$(grep -o "APP_VERSION = '[0-9.]*'" assets/app.js | head -1 | sed "s/.*'\(.*\)'/\1/")
+          echo "app.js=$V tag=${GITHUB_REF_NAME}"
+          [ "v$V" = "${GITHUB_REF_NAME}" ] || echo "::warning::tag 与 APP_VERSION 不一致"
+
+      - name: 出包（通用二进制 + DMG + web.zip）
+        run: bash tools/build-macos.sh
+
+      - name: 校验产物
+        run: |
+          ls -lh build/*.dmg dist/web.zip
+          lipo -info build/Folio.app/Contents/MacOS/Desk
+          python3 - <<'PY'
+          import hashlib, json
+          h = hashlib.sha256(open('dist/web.zip','rb').read()).hexdigest()
+          v = json.load(open('version.json')).get('webZipSha256')
+          print('zip', h[:16], 'json', (v or '')[:16])
+          assert h == v, 'web.zip 指纹与 version.json 不一致'
+          PY
+
+      - name: 附到 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            build/*.dmg
+            dist/web.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true
