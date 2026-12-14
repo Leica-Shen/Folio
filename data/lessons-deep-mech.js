@@ -49,8 +49,8 @@ window.LESSONS_EXTRA.mech = window.LESSONS_EXTRA.mech || {};
         ],
         [
           "竖直上抛",
-          "整段用 a = −9.8，或分上下两段",
-          "最高点 v = 0，但 a 仍是 −9.8"
+          "整段用 a = −g（g 按题给），或分上下两段",
+          "最高点 v = 0，但 a 仍是 −g"
         ]
       ],
       "notes": "这张表只解决「第一步」。真正决定对错的是正方向与「能不能分段」两条。"
@@ -755,8 +755,8 @@ window.LESSONS_EXTRA.mech = window.LESSONS_EXTRA.mech || {};
         ],
         [
           "Vertical throw",
-          "Whole motion with a = −9.8, or split at the top",
-          "v = 0 at the top, but a is still −9.8"
+          "Whole motion with a = −g (g as given), or split at the top",
+          "v = 0 at the top, but a is still −g"
         ]
       ],
       "notes": "This table only settles the first move. Right or wrong is decided by the positive direction and by whether the motion may be split."

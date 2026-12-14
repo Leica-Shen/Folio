@@ -51,7 +51,10 @@
 /* ---------- 屏幕与扫描线 ---------- */
 body {
   background: #04080a;
-  font-family: var(--mono);
+  /* 等宽只负责拉丁与界面；中文与数学符号靠后面的回退字体，
+     否则 θ、√、₂ 这类字形会被替换成「0」或豆腐块 */
+  font-family: var(--mono), "PingFang SC", "Hiragino Sans GB", "Apple Symbols",
+    "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif;
   letter-spacing: .01em;
   text-shadow: 0 0 6px rgba(88, 255, 154, .28);
 }

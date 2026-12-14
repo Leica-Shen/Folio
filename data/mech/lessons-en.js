@@ -5,7 +5,7 @@
    Block types used: prose / callout / steps / worked / table.
    British mechanics English: maths, metre, centimetre, trolley;
    symbols untouched (v = u + at, μR, m s⁻²).
-   g = 9.8 m s⁻² unless the question says otherwise.
+   g = 9.8 m s⁻² unless the question says otherwise (the CIE 9709 data booklet uses g = 10; use whatever the question states).
    ============================================================ */
 window.LESSONS_EN = window.LESSONS_EN || {};
 
@@ -31,7 +31,7 @@ window.LESSONS_EN[1] = {
         ['v missing', 's = ut + ½at²', 'u and a given, distance wanted'],
         ['a missing', 's = (u + v)t / 2', 'first and last velocities both given'],
         ['several stages', 'write each stage, the speed at the join is shared', 'cruise then brake'],
-        ['vertical motion', 'the same four, with a = ±9.8', 'throwing up, free fall']
+        ['vertical motion', 'the same four, with a = ±g (up positive → −g)', 'throwing up, free fall']
       ],
       notes: 'Before choosing an equation, count the knowns: of u, v, a, s and t three are given, and of the remaining two one is wanted while the other is exactly the symbol that must not appear.' },
     { t: 'worked', title: 'Braking: cruise first, then slow down, join the two', body:
