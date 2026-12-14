@@ -74,7 +74,7 @@
 
 界面区分两类来源：`source.kind: 'real'` 显示「真题 · 0452/11 2023 Q14」，`'style'` 显示「仿真 · P1」。
 
-真题随仓库分发（按维护者决定）；`data/questions-pastpaper.local.js` 是可选的个人本地层，格式见 `data/questions-pastpaper.local.example.js`，已被 `.gitignore` 排除，不会进公开仓库。
+真题随仓库分发；`data/questions-pastpaper.local.js` 是可选的个人本地层，格式见 `data/questions-pastpaper.local.example.js`，已被 `.gitignore` 排除，不会进公开仓库。
 
 ## 自检
 

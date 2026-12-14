@@ -2,7 +2,7 @@
    questions-pastpaper.local.js — 真题本地层（自动生成，勿手改）
    生成器：tools/extract-pastpaper.js
    来源：Cambridge IGCSE Accounting 0452 Paper 1 历年试卷与官方评分标准
-   本文件已按维护者决定开放，随仓库分发；来源为剑桥官方试卷与评分标准。
+   本文件随仓库分发；来源为剑桥官方试卷与评分标准。
    题目数：887    生成时间：2026-12-11
    ============================================================ */
 window.QUESTIONS = (window.QUESTIONS || []).concat([

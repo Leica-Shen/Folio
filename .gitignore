@@ -3,7 +3,7 @@
 node_modules/
 *.log
 
-# 临时/私有文件（真题层已按维护者决定开放，不再排除）
+# 临时/私有文件（真题层已随仓库分发，不再排除）
 *.local.js
 data/questions-pastpaper.local.js
 

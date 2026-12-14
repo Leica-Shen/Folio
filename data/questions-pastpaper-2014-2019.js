@@ -2,7 +2,7 @@
    questions-pastpaper-old.local.js — 旧版式历年卷选择题（自动生成，勿手改）
    生成器：tools/extract-pastpaper-old.js
    来源：Cambridge IGCSE Accounting 0452 Paper 1（2014–2019），官方评分标准
-   本文件已按维护者决定开放，随仓库分发。
+   本文件随仓库分发。
    题量：230    生成时间：2026-12-11
    ============================================================ */
 window.QUESTIONS = (window.QUESTIONS || []).concat([
