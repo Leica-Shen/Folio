@@ -10,7 +10,7 @@ const { app, BrowserWindow, Menu, dialog, shell, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
-const REPO = 'Leica-Shen/accounting-studio';
+const REPO = 'Leica-Shen/Folio';
 const RAW_VER = `https://raw.githubusercontent.com/${REPO}/main/version.json`;
 
 function currentVersion() {

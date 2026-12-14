@@ -41,7 +41,7 @@ if (!fs.existsSync(CHROME)) {
 /* 皮肤也要查：书页皮肤的文案走另一套视图函数，默认皮肤查不到它 */
 const SKIN = process.argv.includes('--book') ? 'book' : 'warm';
 
-const harness = path.join(ROOT, '_check-en.html');
+const probePage = path.join(ROOT, '_check-en.html');
 const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 /* 语言与皮肤在启动时读入，所以必须在 <head> 里先写好，再让应用脚本跑 */
 const prep = `<script>try{var K='desk.v1.'+${JSON.stringify(SUB)};
@@ -108,14 +108,14 @@ const inject = `
 })();
 </script>`;
 
-fs.writeFileSync(harness, src.replace('<head>', '<head>' + prep).replace('</body>', inject + '</body>'), 'utf8');
+fs.writeFileSync(probePage, src.replace('<head>', '<head>' + prep).replace('</body>', inject + '</body>'), 'utf8');
 
 let dom = '';
 try {
   dom = execFileSync(CHROME, ['--headless=new', '--disable-gpu', '--virtual-time-budget=45000',
-    '--dump-dom', 'file://' + harness + '?sub=' + SUB], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    '--dump-dom', 'file://' + probePage + '?sub=' + SUB], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 } finally {
-  fs.unlinkSync(harness);
+  fs.unlinkSync(probePage);
 }
 
 if (SKIN === 'book' && dom.indexOf('skin-book.css') < 0) {
